@@ -8,6 +8,7 @@ local LEFT_STICK_DISMISS_ZONE = 0.4
 local CENTER_FACETS = 64
 local CENTER_RADIUS_INSET = 2
 local CENTER_BORDER_WIDTH = 6
+local CENTER_DETAIL_ZOOM = 0.42
 local WARNING_ARC_FACETS = 6
 local IDLE_TIMEOUT_MS = 5000
 local IDLE_FADE_MS = 700
@@ -25,11 +26,16 @@ local function centerSpan(center, radius, y)
     return center - halfWidth, halfWidth * 2
 end
 
-local function drawCenterText(wheel, value, center, radius, y, color, alpha)
+local function drawCenterText(wheel, value, center, radius, y, color, alpha, bold)
     local x, width = centerSpan(center, radius, y + 8)
     wheel:setStencilRect(x, y, width, 18)
-    wheel:drawText(value, x, y, color[1], color[2], color[3],
-        opacity(wheel, alpha), UIFont.Small)
+    if bold then
+        wheel:drawTextZoomed(value, x, y, CENTER_DETAIL_ZOOM,
+            color[1], color[2], color[3], opacity(wheel, alpha), UIFont.SdfBold)
+    else
+        wheel:drawText(value, x, y, color[1], color[2], color[3],
+            opacity(wheel, alpha), UIFont.Small)
+    end
     wheel:clearStencilRect()
 end
 
@@ -401,14 +407,14 @@ function Wheel:prerender()
                 center + (twoDetails and -18 or -4))
             if status.first then
                 drawCenterText(self, status.first, center, contentRadius,
-                    center + (twoDetails and -9 or 5), DETAIL, 0.78)
+                    center + (twoDetails and -9 or 5), DETAIL, 0.78, true)
             end
             if twoDetails then
                 drawCenterDivider(self, center, contentRadius, center + 12)
             end
             if status.second then
                 drawCenterText(self, status.second, center, contentRadius,
-                    center + (twoDetails and 20 or 5), DETAIL, 0.78)
+                    center + (twoDetails and 20 or 5), DETAIL, 0.78, true)
             end
             if status.ratio then
                 local barY = center + (twoDetails and 45 or 35)

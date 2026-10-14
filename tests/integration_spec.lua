@@ -32,7 +32,7 @@ getPlayerRadialMenu = function() return { isReallyVisible = function() return F.
 ISVehicleMenu = { getVehicleToInteractWith = function(current)
     return current:getVehicle() or current.nearVehicle
 end }
-UIFont = { Small = "Small", Code = "Code" }
+UIFont = { Small = "Small", Code = "Code", SdfBold = "SdfBold" }
 getTexture = function(path)
     assert(path == "media/ui/RadioButtonCircle.png")
     return { path = path }
@@ -57,20 +57,23 @@ function ISPanelJoypad:drawPolygon(_, ...)
         alpha = values[12], red = values[9], green = values[10], blue = values[11] }
 end
 function ISPanelJoypad:drawTextureScaledAspect() end
-local function recordText(self, value, x, y, red, green, blue, alpha, alignment, font)
+local function recordText(self, value, x, y, red, green, blue, alpha, alignment, font, zoom)
     assert(x >= 0 and x < self.width and y >= 0 and y < self.height)
     self.drawnTexts = self.drawnTexts or {}
     self.drawnTexts[#self.drawnTexts + 1] = value
     self.textRecords = self.textRecords or {}
     self.textRecords[#self.textRecords + 1] = { value = value, x = x, y = y,
         red = red, green = green, blue = blue, alpha = alpha,
-        alignment = alignment, font = font }
+        alignment = alignment, font = font, zoom = zoom }
 end
 function ISPanelJoypad:drawTextCentre(value, x, y, red, green, blue, alpha, font)
     recordText(self, value, x, y, red, green, blue, alpha, "center", font)
 end
 function ISPanelJoypad:drawText(value, x, y, red, green, blue, alpha, font)
     recordText(self, value, x, y, red, green, blue, alpha, "left", font)
+end
+function ISPanelJoypad:drawTextZoomed(value, x, y, zoom, red, green, blue, alpha, font)
+    recordText(self, value, x, y, red, green, blue, alpha, "left", font, zoom)
 end
 function ISPanelJoypad:setStencilRect(x, y, width, height)
     assert(x >= 0 and y >= 0 and x + width <= self.width and y + height <= self.height)
@@ -245,10 +248,12 @@ for _, record in ipairs(wheel.textRecords) do
             "center readout must stay padded inside its curved border")
         local title = record.value == rifle.name
         local color = title and Theme.light1 or Theme.light3
-        assert(record.font == UIFont.Small and record.red == color[1]
+        assert(record.font == (title and UIFont.Small or UIFont.SdfBold)
+            and ((title and record.zoom == nil) or (not title and record.zoom == 0.42))
+            and record.red == color[1]
             and record.green == color[2] and record.blue == color[3]
             and record.alpha == (title and 0.94 or 0.78),
-            "central text must use native semibold type with quieter data values")
+            "central status values must use native bold type with quieter color")
     end
 end
 assert(titleX and ammoX and conditionX and titleX > ammoX and conditionX > ammoX,
