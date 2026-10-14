@@ -18,6 +18,12 @@ isoToScreenY = function(_, x, y) return 400 + (x + y) * 10 end
 getCore = function() return { getZoom = function() return 1 end } end
 isGamePaused = function() return false end
 UIFont = { Small = "Small", Medium = "Medium", Dialogue = "Dialogue" }
+getTextManager = function()
+    return { getFontHeight = function(_, font)
+        assert(font == UIFont.Dialogue)
+        return 20
+    end }
+end
 RadialReach = { wheels = {} }
 
 local Data = require "RadialReach/SideStatusData"
@@ -62,16 +68,23 @@ assert(panel.side == -1 and panel.texts[2].side == "right"
     "facing screen-right must place the readout left with a slight facing skew")
 assert(panel.texts[2].font == "Dialogue",
     "slightly smaller native text must remain legible at 1280x800")
+assert(panel.rowHeight == 23 and panel.texts[4].y - panel.texts[2].y == 23,
+    "all rows must share spacing derived from the active font")
+assert(panel.rects[5].y == panel.texts[2].y + 5,
+    "the ammo icon must center on the visible glyphs, not the line box")
 for _, rect in ipairs(panel.rects) do
     assert(rect.width <= 12, "side readout must not draw a panel background or edge")
 end
 F.forwardX, F.forwardY = 0, 1
 panel.texts = nil
+panel.rects = nil
 panel:update()
 panel:prerender()
 assert(panel.side == 1 and panel.texts[2].side == "left"
     and panel.texts[4].side == "left" and panel.x > 640,
     "facing screen-left must move the panel right and left-align its numbers")
+assert(panel.rects[5].y == panel.texts[2].y + 5,
+    "icon and text must keep the same vertical center on either side")
 RadialReach.wheels[0] = { open = true }
 panel:update()
 assert(#panel.rows == 0, "the side readout must disappear while the radial is open")
