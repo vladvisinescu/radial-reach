@@ -168,15 +168,15 @@ function Providers.build(player, now)
         entries[8] = { label = "Vehicle", placeholder = "Vehicle",
             action = "vehicle", enabled = Vehicle.available(player) }
     end
-    -- Keep non-weapon sectors in their existing clockwise order. Place
-    -- attached weapons in hotbar-slot order counterclockwise from the top.
+    -- The native Weapon display category excludes tool weapons such as
+    -- hammers and screwdrivers, which belong in the clockwise area.
     local weapons, others = {}, {}
     for index = 1, maxSector do
         if (index ~= 6 or showFood) and (index ~= 7 or showContext)
             and (index ~= 8 or showVehicle) then
             local entry = entries[index]
-            if entry.action == "equipment" and entry.item.IsWeapon
-                and entry.item:IsWeapon() then
+            if entry.action == "equipment" and entry.item.getDisplayCategory
+                and entry.item:getDisplayCategory() == "Weapon" then
                 weapons[#weapons + 1] = entry
             else
                 others[#others + 1] = entry

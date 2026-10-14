@@ -25,17 +25,25 @@ local function byAction(entries, action)
     return find(entries, function(entry) return entry.action == action end)
 end
 local entries = Providers.build(player, 100)
-assert(entries[1].item == rifle and entries[#entries].item == hammer
-    and entries[#entries - 1].item == pistol and bySlot(entries, 8).enabled == false,
-    "attached weapons must run counterclockwise from the top in native slot order")
+assert(entries[1].item == rifle and entries[2].item == hammer
+    and entries[#entries].item == pistol and bySlot(entries, 8).enabled == false,
+    "only Weapon category attachments run counterclockwise; tool weapons stay right")
 assert(entries[1].action == "equipment" and not entries[1].children
-    and entries[#entries].action == "equipment" and not entries[#entries].children,
+    and entries[2].action == "equipment" and not entries[2].children,
     "each hotbar item must expose its default action directly")
-assert(entries[4].label == "Food" and entries[5].action == "context" and entries[5].enabled,
+assert(entries[5].label == "Food" and entries[6].action == "context" and entries[6].enabled,
     "food and context gateways must keep their order in the clockwise area")
-assert(entries[2].placeholder == "Slot 4" and entries[3].placeholder == "Slot 5"
-    and entries[4].placeholder == "Food" and entries[5].placeholder == "Actions"
-    and entries[6].placeholder == "Vehicle", "empty sectors must explain their positions")
+assert(entries[3].placeholder == "Slot 4" and entries[4].placeholder == "Slot 5"
+    and entries[5].placeholder == "Food" and entries[6].placeholder == "Actions"
+    and entries[7].placeholder == "Vehicle", "empty sectors must explain their positions")
+local screwdriver = F.item("Base.Screwdriver", "HandWeapon", "ToolWeapon")
+table.insert(player.inventory.values, screwdriver)
+hotbar.attachedItems[4] = screwdriver
+local toolEntries = Providers.build(player, 100)
+assert(toolEntries[1].item == rifle and toolEntries[2].item == hammer
+    and toolEntries[3].item == screwdriver and toolEntries[#toolEntries].item == pistol,
+    "screwdrivers and hammers must remain clockwise even though both are native weapons")
+hotbar.attachedItems[4] = nil
 local options = PZAPI.ModOptions.Dict.RadialReach
 assert(options and #PZAPI.ModOptions.Data == 1
     and options.dict.FoodSector.value and options.dict.ContextSector.value
@@ -45,8 +53,8 @@ for _, hidden in ipairs({ "FoodSector", "ContextSector", "VehicleSector" }) do
     options.dict[hidden]:setValue(false)
     local compact = Providers.build(player, 100)
     assert(#compact == 11 and compact[1].item == rifle
-        and compact[#compact].item == hammer
-        and compact[#compact - 1].item == pistol,
+        and compact[2].item == hammer
+        and compact[#compact].item == pistol,
         "removing any one category must give its slice to the remaining sectors")
     for _, entry in ipairs(compact) do
         assert(entry.action ~= ({ FoodSector = "food", ContextSector = "context",
@@ -62,7 +70,7 @@ options.dict.ContextSector:setValue(false)
 options.dict.VehicleSector:setValue(false)
 local equipmentOnly = Providers.build(player, 100)
 assert(#equipmentOnly == 9 and equipmentOnly[1].item == rifle
-    and equipmentOnly[#equipmentOnly].item == hammer
+    and equipmentOnly[2].item == hammer
     and bySlot(equipmentOnly, 9).enabled == false,
     "turning off all three categories must leave nine evenly spaced hotbar sectors")
 options.dict.FoodSector:setValue(true)
@@ -127,7 +135,7 @@ player.vehicle = nil
 hotbar.attachedItems[6] = nil
 hotbar.attachedItems[1] = nil
 entries = Providers.build(player, 150)
-assert(entries[1].item == hammer and entries[#entries].item == pistol
+assert(entries[1].item == pistol and bySlot(entries, 2).item == hammer
     and bySlot(entries, 1).enabled == false,
     "removing a shortcut must preserve its placeholder and weapon ordering")
 hotbar.attachedItems[3] = nil
@@ -270,4 +278,24 @@ assert(inSecondHand[#inSecondHand].item == nextTool,
 recentHotbar.attachedItems[3] = nextTool
 assert(#Providers.build(recentPlayer, 306) == #original,
     "attaching the recent item to the hotbar must remove its duplicate sector")
+
+local firstGun = F.item("Base.FirstGun", "HandWeapon", "Weapon")
+local secondGun = F.item("Base.SecondGun", "HandWeapon", "Weapon")
+local oldRecent = F.item("Base.OldLooseTool", "HandWeapon", "ToolWeapon")
+local newRecent = F.item("Base.NewLooseTool", "HandWeapon", "ToolWeapon")
+local mixedPlayer = F.player(2,
+    { firstGun, secondGun, hammer, screwdriver, oldRecent, newRecent })
+F.hotbars[2].attachedItems = { [1] = firstGun, [2] = hammer,
+    [3] = screwdriver, [4] = secondGun }
+Providers.observeEquipped(mixedPlayer, oldRecent)
+Providers.observeEquipped(mixedPlayer, newRecent)
+local mixed = Providers.build(mixedPlayer, 400)
+local recentCount = 0
+for _, entry in ipairs(mixed) do
+    if entry.action == "recentEquipment" then recentCount = recentCount + 1 end
+end
+assert(recentCount == 1 and mixed[#mixed].item == newRecent
+    and mixed[1].item == firstGun and mixed[2].item == hammer
+    and mixed[3].item == screwdriver and mixed[#mixed - 1].item == secondGun,
+    "only one loose item is Recent; attached tool weapons stay clockwise")
 print("[RadialReach test] curated shortcuts, stable sectors and native action dispatch passed")

@@ -33,9 +33,11 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   Dropping or otherwise losing the exact item removes Recent and restores the
   original layout on the next open.
 - A custom transient radial gives each numbered hotbar slot its own sector.
-  Attached weapons, identified by Build 42's item weapon type, start at the top
-  and run counterclockwise in saved slot order. Other attached items, empty
-  slots, Food, Nearby actions and Vehicle keep their relative clockwise order.
+  Attached items with Build 42's `Weapon` display category start at the top
+  and run counterclockwise in saved slot order. `ToolWeapon` items, including
+  hammers and screwdrivers, stay on the right in the clockwise area. Other
+  attached items, empty slots, Food, Nearby actions and Vehicle keep their
+  relative clockwise order.
   Further mod-added slots also get direct sectors.
   A second weapon from Plysken Attachments Reborn therefore appears directly,
   without a More weapons menu. Removing an item leaves its empty slot visible
@@ -273,7 +275,9 @@ code, permanent bar and NeatUI dependency are not bundled.
   moving it into a hand, just like clicking its vanilla hotbar slot.
   With Plysken Attachments Reborn, attach two weapons including one to a bag;
   confirm both appear as direct sectors from the top counterclockwise in saved
-  slot order. Check that empty sectors stay dim and cannot hover, and that ammo, condition and other
+  slot order. Attach a hammer and screwdriver and confirm both stay clockwise
+  to the right; only the last loose tool belongs in Recent. Check that empty
+  sectors stay dim and cannot hover, and that ammo, condition and other
   applicable status appear only in the center for the selected item. Check the
   center disk against a bright scene and verify the text is readable without glow.
   Compare the muted idle sectors with the selected sector and check that the
