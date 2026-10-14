@@ -612,14 +612,14 @@ function radio:getDeviceData()
 end
 checkCenterResource(radio, "BATTERY  50%")
 
-local hotbar = { playerNum = 0, setVisible = function(self, value) self.visible = value end,
-    toolRender = { setVisible = function(self, value) self.visible = value end } }
-assert(ISHotbar.update(hotbar) == "NATIVE_HOTBAR" and not hotbar.visible and not hotbar.toolRender.visible
-    and JoypadState.players[1] == F.joypad, "hotbar hiding must preserve its normal update and controller state")
+local hotbar = { playerNum = 0, setVisible = function(self, value) self.visible = value end }
+assert(ISHotbar.update(hotbar) == "NATIVE_HOTBAR" and hotbar.visible
+    and JoypadState.players[1] == F.joypad,
+    "Radial Reach must leave native hotbar updates and controller state alone")
 JoypadState.players[1] = nil
 ISHotbar.update(hotbar)
-assert(not hotbar.visible and not hotbar.toolRender.visible and nativeHotbar == 2,
-    "keyboard/mouse hotbar must be hidden while its normal update continues")
+assert(hotbar.visible and nativeHotbar == 2,
+    "keyboard/mouse play must keep the vanilla hotbar visible")
 
 assert(loot:renderdetails(false) == "NATIVE_LOOT" and dots == 1 and texts[1] == "Nails (2)",
     "loot dots must annotate names without changing text, rows or vanilla return values")

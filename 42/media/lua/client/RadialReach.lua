@@ -91,14 +91,6 @@ JoypadControllerData.onPressButton = function(self, button)
     return pressButton(self, button)
 end
 
-local updateHotbar = ISHotbar.update
-ISHotbar.update = function(self, ...)
-    local result = updateHotbar(self, ...)
-    self:setVisible(false)
-    if self.toolRender then self.toolRender:setVisible(false) end
-    return result
-end
-
 LootDots.install()
 Events.OnContainerUpdate.Add(Inventory.invalidate)
 Events.OnClothingUpdated.Add(Inventory.invalidate)

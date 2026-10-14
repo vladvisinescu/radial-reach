@@ -13,10 +13,10 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   The index covers main inventory, equipped items, worn bags and nested carried
   bags. World storage is excluded. Names, sorting, selection and item data stay
   unchanged.
-- The vanilla hotbar is hidden for mouse and controller, including its hover
-  tooltip. Saved slot assignments and number-key shortcuts still use the native
-  equip action.
-  Selecting a hotbar item directly performs its native equip/put-away action.
+- The vanilla hotbar follows the game's normal visibility rules while Radial
+  Reach is enabled. Saved slot assignments and number-key shortcuts still use
+  the native equip action. Selecting a radial hotbar item directly performs its
+  native equip/put-away action.
   Actual equip eligibility is checked when the user confirms, so opening while
   a timed action finishes does not leave its shortcut permanently disabled.
 - A custom transient radial gives each numbered hotbar slot its own fixed sector:
@@ -96,7 +96,7 @@ rollback copy.
 Unit/integration checks cover nested inventory, exact types, cache reuse and
 invalidation, latch/release, submenu back/cancel, missing items, native dispatch,
 vehicle radial capture and target revalidation, center suggestions, focus restoration, controller
-hotbar hiding, render-only loot dots and 1280×800 geometry. Kahlua, mod
+vanilla hotbar coexistence, render-only loot dots and 1280×800 geometry. Kahlua, mod
 compatibility, controller feel and visuals require in-game testing. In this
 session the user tests on the Mac; confirm Deck checksum parity before testing
 there.
@@ -134,6 +134,8 @@ code, permanent bar and NeatUI dependency are not bundled.
 - Use a controller at 1280×800. Test quick release, latch, right-stick selection,
   left-stick movement to dismiss, R1 versus R2, back at each depth, cancel while still holding left, pause and
   controller disconnect. No release or directional selection should execute.
+- Check that the vanilla hotbar appears during mouse and keyboard play, while
+  the game still applies its usual controller visibility behavior.
 - Assign weapons/tools to hotbar slots through the normal inventory menu. Test
   equipping, putting away, broken or dropped items, and a changed assignment.
   With Plysken Attachments Reborn, attach two weapons including one to a bag;
