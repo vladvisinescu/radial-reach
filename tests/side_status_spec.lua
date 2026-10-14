@@ -11,8 +11,17 @@ function player:getY() return 10 end
 function player:getZ() return 0 end
 function player:getForwardDirectionX() return F.forwardX end
 function player:getForwardDirectionY() return F.forwardY end
+function player:isAiming() return F.aiming or false end
 F.forwardX, F.forwardY = 1, 0
 F.now = 10000
+F.mouseX, F.mouseY = 400, 300
+getMouseX = function() return F.mouseX end
+getMouseY = function() return F.mouseY end
+isSteamRunningOnSteamDeck = function() return F.steamDeck or false end
+isSystemMacOS = function() return F.desktop ~= false end
+isSystemWindows = function() return false end
+isSystemLinux = function() return false end
+JoypadState = { players = {} }
 isoToScreenX = function(_, x, y) return 640 + (x - y) * 20 end
 isoToScreenY = function(_, x, y) return 400 + (x + y) * 10 end
 getCore = function() return { getZoom = function() return 1 end } end
@@ -128,6 +137,44 @@ F.now = F.now + 20
 panel:update()
 assert(panel.side == 1 and panel.opacity == 1,
     "reversing direction during a fade should recover without a side jump")
+F.aiming = true
+F.mouseX, F.mouseY = 400, 300
+panel.texts = nil
+panel:update()
+panel:prerender()
+assert(panel.cursorMode and panel.x == 480 and panel.y == 300 - panel.height / 2
+    and panel.texts[2].side == "left" and panel.opacity == 1,
+    "desktop mouse aiming must put the full readout to the cursor's right")
+local cursorTextX = panel.texts[2].x
+F.mouseX = 500
+F.forwardX, F.forwardY = 1, 0
+panel.texts = nil
+panel:update()
+panel:prerender()
+assert(panel.cursorMode and panel.x == 580 and panel.side == 1
+    and panel.texts[2].x == cursorTextX and panel.texts[2].side == "left",
+    "cursor mode must follow the cursor without changing sides or text alignment")
+F.mouseX = 1180
+panel:update()
+assert(panel.cursorMode and panel.opacity == 0,
+    "cursor readout should hide when it cannot fit to the cursor's right")
+F.mouseX = 400
+F.steamDeck = true
+panel:update()
+assert(not panel.cursorMode and panel.x < 640,
+    "Steam Deck must retain player-relative placement while aiming")
+F.steamDeck = false
+JoypadState.players[1] = {}
+panel:update()
+assert(not panel.cursorMode and panel.x < 640,
+    "controller play must retain player-relative placement while aiming")
+JoypadState.players[1] = nil
+F.desktop = false
+panel:update()
+assert(not panel.cursorMode,
+    "non-desktop platforms must not use cursor placement")
+F.desktop = true
+F.aiming = false
 RadialReach.wheels[0] = { open = true }
 panel:update()
 assert(#panel.rows == 0, "the side readout must disappear while the radial is open")
@@ -249,4 +296,4 @@ assert(#panel.rows == 0, "the sleep row must have its own live Mod Option")
 options.SideSleep:setValue(true)
 assert(F.scans == inventoryScans, "side status must not index or scan inventory")
 
-print("[RadialReach test] fading side status, native indicators and live options passed")
+print("[RadialReach test] fading side status, desktop aim cursor and live options passed")

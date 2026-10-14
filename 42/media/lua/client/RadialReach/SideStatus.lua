@@ -8,6 +8,7 @@ SideStatus.panels = {}
 local WIDTH, ICON_SIZE, ICON_GAP, ICON_MARGIN, BAR_WIDTH = 112, 12, 10, 7, 64
 local TEXT_INSET = ICON_MARGIN + ICON_SIZE + ICON_GAP
 local FADE_HALF_MS = 45
+local AIM_OFFSET_X, AIM_MIN_OFFSET_X = 80, 20
 local TEXT = { 0.96, 0.96, 0.92 }
 local SHADOW = { 0, 0, 0 }
 local COLORS = {
@@ -27,6 +28,14 @@ local COLORS = {
 
 local function clamp(value, low, high)
     return math.max(low, math.min(high, value))
+end
+
+local function canUseAimCursor(playerNum)
+    if playerNum ~= 0 or isSteamRunningOnSteamDeck()
+        or not (isSystemMacOS() or isSystemWindows() or isSystemLinux()) then
+        return false
+    end
+    return not (JoypadState and JoypadState.players and JoypadState.players[playerNum + 1])
 end
 
 local function drawIcon(panel, kind, x, y, color, opacity)
@@ -105,11 +114,38 @@ function SideStatus:update()
         or player:getVehicle() or isGamePaused() or (wheel and wheel.open) then
         self.rows = {}
         self.fade = nil
+        self.cursorMode = false
         return
     end
     local now = getTimestampMs()
     self.rows = Data.rows(player, now, Options.enabled)
-    if #self.rows == 0 then self.fade = nil; return end
+    if #self.rows == 0 then
+        self.fade = nil
+        self.cursorMode = false
+        return
+    end
+
+    local zoom = math.max(0.5, getCore():getZoom(self.playerNum))
+    local height = #self.rows * self.rowHeight + 4
+    self:setHeight(height)
+    local left, top = getPlayerScreenLeft(self.playerNum), getPlayerScreenTop(self.playerNum)
+    local right = left + getPlayerScreenWidth(self.playerNum)
+    local bottom = top + getPlayerScreenHeight(self.playerNum)
+    if player:isAiming() and canUseAimCursor(self.playerNum) then
+        local cursorX, cursorY = getMouseX(), getMouseY()
+        self.cursorMode = true
+        self.fade = nil
+        -- Keep the readout on the cursor's right, even near the viewport edge.
+        local availableX = right - WIDTH - 6
+        self.opacity = cursorX + AIM_MIN_OFFSET_X <= availableX and 1 or 0
+        if self.opacity > 0 then
+            self:setX(math.floor(math.min(cursorX + AIM_OFFSET_X, availableX) + 0.5))
+            self:setY(math.floor(clamp(cursorY - height / 2,
+                top + 6, bottom - height - 6) + 0.5))
+        end
+        return
+    end
+    self.cursorMode = false
 
     local px, py, pz = player:getX(), player:getY(), player:getZ()
     local screenX = isoToScreenX(self.playerNum, px, py, pz)
@@ -134,12 +170,6 @@ function SideStatus:update()
     self.side = self.fade > 0 and 1 or self.fade < 0 and -1 or targetSide
     self.opacity = math.abs(self.fade)
 
-    local zoom = math.max(0.5, getCore():getZoom(self.playerNum))
-    local height = #self.rows * self.rowHeight + 4
-    self:setHeight(height)
-    local left, top = getPlayerScreenLeft(self.playerNum), getPlayerScreenTop(self.playerNum)
-    local right = left + getPlayerScreenWidth(self.playerNum)
-    local bottom = top + getPlayerScreenHeight(self.playerNum)
     local x = screenX + self.side * 34 / zoom
     if self.side < 0 then x = x - WIDTH end
     self:setX(math.floor(clamp(x, left + 6, right - WIDTH - 6) + 0.5))
@@ -150,6 +180,7 @@ end
 function SideStatus:prerender()
     if not self.rows or #self.rows == 0 or self.opacity <= 0 then return end
     local opacity = self.opacity
+    local side = self.cursorMode and 1 or self.side
     for index, row in ipairs(self.rows) do
         local y = 2 + (index - 1) * self.rowHeight
         local color = COLORS[row.kind]
@@ -157,7 +188,7 @@ function SideStatus:prerender()
         local iconY = textY + math.floor((self.fontHeight - ICON_SIZE) / 2) + 1
         local barY = textY + math.floor((self.fontHeight - 6) / 2) + 1
         local iconX, valueX
-        if self.side > 0 then
+        if side > 0 then
             iconX = ICON_MARGIN
             valueX = TEXT_INSET
         else
@@ -167,10 +198,10 @@ function SideStatus:prerender()
         drawIcon(self, row.kind, iconX + 1, iconY + 1, SHADOW, opacity)
         drawIcon(self, row.kind, iconX, iconY, color, opacity)
         if row.kind == "sleep" then
-            local barX = self.side > 0 and valueX or valueX - BAR_WIDTH
-            drawSleepBar(self, barX, barY, BAR_WIDTH, row.fill, self.side, color, opacity)
+            local barX = side > 0 and valueX or valueX - BAR_WIDTH
+            drawSleepBar(self, barX, barY, BAR_WIDTH, row.fill, side, color, opacity)
         else
-            drawValue(self, row.value, valueX, textY, self.side, opacity)
+            drawValue(self, row.value, valueX, textY, side, opacity)
         end
     end
 end
