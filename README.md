@@ -26,7 +26,8 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   and cannot be highlighted. When a hotbar item is selected, the center shows
   loaded/capacity ammo (including a chambered round), weapon condition, or a
   relevant charge, contents, or radio battery level. The center uses a dark disk
-  with warm text and muted accents based on Zom-Boy's green/orange palette,
+  with a smooth round outline, warm text and muted accents based on Zom-Boy's
+  green/orange palette,
   with no runtime dependency on Zom-Boy.
 - Food, Context and Vehicle occupy fixed lower anchors. Choose a food item to
   eat one full portion immediately through the native timed action, including
@@ -107,7 +108,7 @@ The inventory index is rebuilt on UI/container changes and, while requested by
 visible loot UI, at most once per second as a fallback for changes with no Lua
 event. No idle tick scanner is installed. Radial inventory/target context is
 gathered on opening or explicit confirmation. Geometry is cached per menu page;
-the ring uses approximately 48 polygon draws only while open.
+the ring uses approximately 48 polygon draws and the center uses 128, only while open.
 
 ## Prototype boundary
 

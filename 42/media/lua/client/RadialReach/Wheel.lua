@@ -4,6 +4,7 @@ local Providers = require "RadialReach/Providers"
 local CenterAction = require "RadialReach/CenterAction"
 local Wheel = ISPanelJoypad:derive("RadialReachWheel")
 local LEFT_STICK_DISMISS_ZONE = 0.4
+local CENTER_FACETS = 64
 local GREEN = { 0.34, 0.56, 0.36 }
 local ORANGE = { 0.73, 0.43, 0.25 }
 local TEXT = { 0.82, 0.84, 0.78 }
@@ -79,6 +80,28 @@ function Wheel:rebuildGeometry()
         geometry.y = layout.center + math.sin(direction) * radius
         self.geometry[index] = geometry
     end
+    -- Cache a sufficiently fine center disk and outline so the edge reads as
+    -- round at 1280x800 without recalculating trigonometry every frame.
+    local center = layout.center
+    local radius = layout.inner - 7
+    self.centerFaces = {}
+    for facet = 1, CENTER_FACETS do
+        local first = (facet - 1) * math.pi * 2 / CENTER_FACETS
+        local last = facet * math.pi * 2 / CENTER_FACETS
+        local x1, y1 = math.cos(first), math.sin(first)
+        local x2, y2 = math.cos(last), math.sin(last)
+        self.centerFaces[facet] = {
+            fill = { center, center,
+                center + x1 * radius, center + y1 * radius,
+                center + x2 * radius, center + y2 * radius,
+                center, center },
+            outline = {
+                center + x1 * (radius - 2), center + y1 * (radius - 2),
+                center + x1 * radius, center + y1 * radius,
+                center + x2 * radius, center + y2 * radius,
+                center + x2 * (radius - 2), center + y2 * (radius - 2) },
+        }
+    end
 end
 
 function Wheel:close()
@@ -91,6 +114,7 @@ function Wheel:close()
     self.session.selected = nil
     self.centerAction = nil
     self.geometry = {}
+    self.centerFaces = {}
     if getJoypadFocus(self.playerNum) == self then
         setJoypadFocus(self.playerNum, nil)
         setPlayerButtonsActive(self.playerNum, true)
@@ -213,19 +237,14 @@ function Wheel:prerender()
     local hover = centerReady and self.inputMode == "mouse"
         and (self:getMouseX() - center) ^ 2 + (self:getMouseY() - center) ^ 2 <= radius * radius
     local accent = self.notice and ORANGE or GREEN
-    for facet = 1, 16 do
-        local first = (facet - 1) * math.pi / 8
-        local last = facet * math.pi / 8
-        self:drawPolygon(nil, center, center,
-            center + math.cos(first) * radius, center + math.sin(first) * radius,
-            center + math.cos(last) * radius, center + math.sin(last) * radius,
-            center, center, hover and 0.10 or 0.055, hover and 0.17 or 0.075,
+    for _, face in ipairs(self.centerFaces) do
+        local fill, outline = face.fill, face.outline
+        self:drawPolygon(nil, fill[1], fill[2], fill[3], fill[4],
+            fill[5], fill[6], fill[7], fill[8],
+            hover and 0.10 or 0.055, hover and 0.17 or 0.075,
             hover and 0.11 or 0.07, 0.98)
-        self:drawPolygon(nil,
-            center + math.cos(first) * (radius - 2), center + math.sin(first) * (radius - 2),
-            center + math.cos(first) * radius, center + math.sin(first) * radius,
-            center + math.cos(last) * radius, center + math.sin(last) * radius,
-            center + math.cos(last) * (radius - 2), center + math.sin(last) * (radius - 2),
+        self:drawPolygon(nil, outline[1], outline[2], outline[3], outline[4],
+            outline[5], outline[6], outline[7], outline[8],
             accent[1], accent[2], accent[3],
             (centerReady or highlighted or self.notice) and 0.72 or 0.35)
     end

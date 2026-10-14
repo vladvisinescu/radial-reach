@@ -130,7 +130,7 @@ assert(wheel and wheel.isRadialReachWheel and not F.buttonsActive)
 assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
     and wheel.y + wheel.height <= 800, "the wheel must fit the entire Steam Deck viewport")
 wheel:prerender()
-assert(#wheel.drawing <= 80, "cached radial and center geometry must keep active draw calls bounded")
+assert(#wheel.drawing <= 200, "cached radial and center geometry must keep active draw calls bounded")
 assert(wheel.drawing[1].alpha == 0.94 and wheel.drawing[5].alpha == 0.14
     and wheel.drawing[49].alpha == 0.98,
     "active sectors, empty sectors and the dark center must have distinct opacity")
@@ -506,7 +506,7 @@ centerProvider.execute = function() centerCalls = centerCalls + 1 end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
 wheel:prerender()
-assert(#wheel.drawing <= 80, "the filled center must keep render work bounded")
+assert(#wheel.drawing <= 200, "the filled center must keep render work bounded")
 local middle = wheel.layoutData.center
 wheel:onMouseDown(middle, middle)
 wheel:onMouseUp(middle, middle)
