@@ -95,10 +95,8 @@ end
 local updateHotbar = ISHotbar.update
 ISHotbar.update = function(self, ...)
     local result = updateHotbar(self, ...)
-    if JoypadState.players[self.playerNum + 1] then
-        self:setVisible(false)
-        if self.toolRender then self.toolRender:setVisible(false) end
-    end
+    self:setVisible(false)
+    if self.toolRender then self.toolRender:setVisible(false) end
     return result
 end
 

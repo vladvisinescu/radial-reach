@@ -13,8 +13,9 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   The index covers main inventory, equipped items, worn bags and nested carried
   bags. World storage is excluded. Names, sorting, selection and item data stay
   unchanged.
-- The visible controller hotbar is hidden, including its hover tooltip. Saved
-  slot assignments still supply the equipment shortcuts and native equip action.
+- The vanilla hotbar is hidden for mouse and controller, including its hover
+  tooltip. Saved slot assignments and number-key shortcuts still use the native
+  equip action.
   Selecting a hotbar item directly performs its native equip/put-away action.
   Actual equip eligibility is checked when the user confirms, so opening while
   a timed action finishes does not leave its shortcut permanently disabled.
