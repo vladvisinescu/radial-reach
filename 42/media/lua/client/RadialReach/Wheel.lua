@@ -7,7 +7,7 @@ local Wheel = ISPanelJoypad:derive("RadialReachWheel")
 local LEFT_STICK_DISMISS_ZONE = 0.4
 local CENTER_FACETS = 64
 local CENTER_RADIUS_INSET = 2
-local CENTER_BORDER_WIDTH = 10
+local CENTER_BORDER_WIDTH = 6
 local WARNING_ARC_FACETS = 6
 local IDLE_TIMEOUT_MS = 5000
 local IDLE_FADE_MS = 700
@@ -379,7 +379,7 @@ function Wheel:prerender()
         self:drawPolygon(nil, outline[1], outline[2], outline[3], outline[4],
             outline[5], outline[6], outline[7], outline[8],
             accent[1], accent[2], accent[3],
-            opacity(self, (centerReady or highlighted or self.notice) and 0.45 or 0.22))
+            opacity(self, (centerReady or highlighted or self.notice) and 0.70 or 0.35))
     end
     -- A few faint scan lines suggest a terminal without adding text or UI
     -- outside the center disk.

@@ -154,9 +154,9 @@ assert(#wheel.drawing <= 200, "cached radial and center geometry must keep activ
 assert(#wheel.drawing == 48 and wheel.drawing[1].alpha == 0.78
     and wheel.drawing[5].alpha == 0.12 and not wheel.centerVisible,
     "controller opening must show sectors without the center before stick selection")
-assert(wheel.centerFaces[1].outline[3] - wheel.centerFaces[1].outline[1] == 10
+assert(wheel.centerFaces[1].outline[3] - wheel.centerFaces[1].outline[1] == 6
     and wheel.centerFaces[1].outline[3] == wheel.layoutData.center + wheel.layoutData.inner - 2,
-    "the green center border must be ten pixels wide and cover most of the inner gap")
+    "the green center border must be six pixels wide and cover most of the inner gap")
 local placeholders = {}
 for _, record in ipairs(wheel.textRecords or {}) do
     if record.value == "Slot 4" or record.value == "Slot 5" then
@@ -198,8 +198,8 @@ assert(wheel.open and wheel.idleOpacity == 1 and wheel.session.selected
 wheel.drawing = {}
 wheel:prerender()
 assert(wheel.drawing[49].alpha == 0.97 and wheel.drawing[50].red == Theme.green[1]
-    and wheel.drawing[50].alpha == 0.45,
-    "selection must reveal the dark center with a broad muted green border")
+    and wheel.drawing[50].alpha == 0.70,
+    "selection must reveal the dark center with a clearer green border")
 F.axisY = 0
 F.now = 5470
 wheel:update()
