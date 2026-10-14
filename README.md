@@ -25,15 +25,16 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   Plysken Attachments Reborn therefore appears directly, without a More weapons
   menu. Removing an item leaves its sector in place. Empty sectors are very dim
   and cannot be highlighted. When a hotbar item is selected, the center shows
-  loaded/capacity ammo (including a chambered round), weapon condition, or a
-  relevant charge, contents, or radio battery level. The center uses a dark disk
+  ammo count (including a chambered round), condition, or a relevant charge,
+  contents, or radio battery level. The center uses a dark disk
   with a smooth round outline, warm text and muted accents based on Zom-Boy's
-  green/orange palette,
-  with no runtime dependency on Zom-Boy.
-- Food, Context and Vehicle occupy fixed lower anchors. Choose a food item to
-  eat one full portion immediately through the native timed action, including
-  opening recipes, masks and normal restrictions. Context opens a radial submenu populated
-  from vanilla's nearby-object menu, including nested and mod-added actions.
+  green/orange palette, with left-aligned details and no runtime dependency on
+  Zom-Boy.
+- Food, Nearby actions and Vehicle occupy fixed lower anchors. Choose a food
+  item to eat one full portion immediately through the native timed action,
+  including opening recipes, masks and normal restrictions. A three-dot icon
+  opens vanilla's nearby-object actions inside the radial, including nested and
+  mod-added actions.
   Vehicle opens the choices from Build 42's native vehicle radial inside this
   wheel, including disabled choices. Vehicle targets and choices are rebuilt
   before dispatch. Disabled options remain disabled; targets and options are

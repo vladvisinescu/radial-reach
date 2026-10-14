@@ -101,7 +101,7 @@ function Providers.build(player, now)
         texture = state.food[1] and state.food[1]:getTex() or nil }
     local prompts = getButtonPrompts(player:getPlayerNum())
     local context = prompts and prompts:getInteractOptionsButtonObjects(nil) or nil
-    entries[7] = { label = "Context actions", action = "context", enabled = context ~= nil and not inVehicle }
+    entries[7] = { label = "Nearby actions", action = "context", enabled = context ~= nil and not inVehicle }
     entries[8] = { label = "Vehicle", action = "vehicle", enabled = Vehicle.available(player) }
     return entries
 end

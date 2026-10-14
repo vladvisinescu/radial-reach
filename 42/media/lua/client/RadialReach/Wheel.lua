@@ -5,6 +5,7 @@ local CenterAction = require "RadialReach/CenterAction"
 local Wheel = ISPanelJoypad:derive("RadialReachWheel")
 local LEFT_STICK_DISMISS_ZONE = 0.4
 local CENTER_FACETS = 64
+local CONTEXT_DOT = getTexture("media/ui/RadioButtonCircle.png")
 local GREEN = { 0.34, 0.56, 0.36 }
 local ORANGE = { 0.73, 0.43, 0.25 }
 local TEXT = { 0.82, 0.84, 0.78 }
@@ -17,14 +18,14 @@ local function equipmentStatus(item)
         local loaded, capacity = item:getCurrentAmmoCount() or 0, item:getMaxAmmo()
         if capacity and capacity > 0 then
             if item:haveChamber() and item:isRoundChambered() then loaded = loaded + 1 end
-            status.first = "AMMO  " .. tostring(loaded) .. "/" .. tostring(capacity)
+            status.first = "Ammo " .. tostring(loaded) .. "/" .. tostring(capacity)
         end
     end
     if item.IsWeapon and item:IsWeapon() and item.getCondition and item.getConditionMax then
         local current, maximum = item:getCondition(), item:getConditionMax()
         if current and maximum and maximum > 0 then
             status.ratio = math.max(0, math.min(1, current / maximum))
-            status.second = "CONDITION  " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
+            status.second = "Cond " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
         end
     elseif instanceof(item, "DrainableComboItem") and item.getCurrentUsesFloat then
         status.ratio = math.max(0, math.min(1, item:getCurrentUsesFloat() or 0))
@@ -224,8 +225,13 @@ function Wheel:prerender()
         if entry.texture then
             self:drawTextureScaledAspect(entry.texture, point.x - 18, point.y - 18,
                 36, 36, enabled and 1 or 0.12, 1, 1, 1)
+        elseif enabled and entry.action == "context" and CONTEXT_DOT then
+            for dot = -1, 1 do
+                self:drawTextureScaledAspect(CONTEXT_DOT, point.x + dot * 13 - 4,
+                    point.y - 4, 8, 8, 0.9, TEXT[1], TEXT[2], TEXT[3])
+            end
         elseif enabled then
-            local label = entry.action == "context" and "Context" or entry.label
+            local label = entry.action == "context" and "..." or entry.label
             self:drawTextCentre(label, point.x, point.y - 8,
                 TEXT[1], TEXT[2], TEXT[3], 1, UIFont.Small)
         end
@@ -251,26 +257,27 @@ function Wheel:prerender()
     local label = self.notice or (highlighted and highlighted.label)
         or (#self.session.pages == 1 and self.centerAction and self.centerAction.label)
     if label then
-        local textWidth = layout.inner * 1.8
+        local textWidth = layout.inner * 1.5
+        local textX = center - textWidth / 2
         local status = not self.notice and highlighted and highlighted.action == "equipment"
             and equipmentStatus(highlighted.item) or nil
         local hasStatus = status and (status.first or status.second)
-        self:setStencilRect(center - textWidth / 2, center - 48, textWidth, 92)
-        self:drawTextCentre(label, center, center + (hasStatus and -36 or -8),
+        self:setStencilRect(textX, center - 48, textWidth, 92)
+        self:drawText(label, textX, center + (hasStatus and -36 or -8),
             TEXT[1], TEXT[2], TEXT[3], 1, UIFont.Small)
         if hasStatus then
-            self:drawRect(center - 26, center - 16, 52, 2, 0.8,
+            self:drawRect(textX, center - 16, 52, 2, 0.8,
                 ORANGE[1], ORANGE[2], ORANGE[3])
             if status.first then
-                self:drawTextCentre(status.first, center, center - 8,
+                self:drawText(status.first, textX, center - 8,
                     DETAIL[1], DETAIL[2], DETAIL[3], 1, UIFont.Small)
             end
             if status.second then
-                self:drawTextCentre(status.second, center, center + (status.first and 13 or 1),
+                self:drawText(status.second, textX, center + (status.first and 13 or 1),
                     DETAIL[1], DETAIL[2], DETAIL[3], 1, UIFont.Small)
             end
             if status.ratio then
-                local barX, barY, barWidth = center - 40, center + 35, 80
+                local barX, barY, barWidth = textX, center + 35, textWidth
                 self:drawRect(barX, barY, barWidth, 5, 0.9, 0.02, 0.04, 0.03)
                 local color = status.ratio < 0.3 and ORANGE or GREEN
                 self:drawRect(barX, barY, barWidth * status.ratio, 5, 1,

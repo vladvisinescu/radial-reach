@@ -32,6 +32,10 @@ ISVehicleMenu = { getVehicleToInteractWith = function(current)
     return current:getVehicle() or current.nearVehicle
 end }
 UIFont = { Small = "Small" }
+getTexture = function(path)
+    assert(path == "media/ui/RadioButtonCircle.png")
+    return { path = path }
+end
 ISPanelJoypad = {}
 function ISPanelJoypad:derive()
     local class = {}; class.__index = class
@@ -51,13 +55,19 @@ function ISPanelJoypad:drawPolygon(_, ...)
     self.drawing[#self.drawing + 1] = { alpha = values[12], red = values[9] }
 end
 function ISPanelJoypad:drawTextureScaledAspect() end
-function ISPanelJoypad:drawTextCentre(value, x, y, red, green, blue)
-    assert(y >= 0 and y < self.height)
+local function recordText(self, value, x, y, red, green, blue, alignment)
+    assert(x >= 0 and x < self.width and y >= 0 and y < self.height)
     self.drawnTexts = self.drawnTexts or {}
     self.drawnTexts[#self.drawnTexts + 1] = value
     self.textRecords = self.textRecords or {}
     self.textRecords[#self.textRecords + 1] = { value = value, x = x, y = y,
-        red = red, green = green, blue = blue }
+        red = red, green = green, blue = blue, alignment = alignment }
+end
+function ISPanelJoypad:drawTextCentre(value, x, y, red, green, blue)
+    recordText(self, value, x, y, red, green, blue, "center")
+end
+function ISPanelJoypad:drawText(value, x, y, red, green, blue)
+    recordText(self, value, x, y, red, green, blue, "left")
 end
 function ISPanelJoypad:setStencilRect(x, y, width, height)
     assert(x >= 0 and y >= 0 and x + width <= self.width and y + height <= self.height)
@@ -163,10 +173,11 @@ wheel.drawnTexts, wheel.textRecords = {}, {}
 wheel:prerender()
 local foundAmmo, foundCondition = false, false
 for _, record in ipairs(wheel.textRecords) do
-    if record.value == "AMMO  8/15" then foundAmmo = true end
-    if record.value == "CONDITION  40%" then foundCondition = true end
-    if record.value:find("AMMO", 1, true) or record.value:find("CONDITION", 1, true) then
-        assert(record.x == wheel.layoutData.center
+    if record.value == "Ammo 8/15" then foundAmmo = true end
+    if record.value == "Cond 40%" then foundCondition = true end
+    if record.value:find("Ammo", 1, true) or record.value:find("Cond", 1, true) then
+        assert(record.alignment == "left"
+            and record.x == wheel.layoutData.center - wheel.layoutData.inner * 0.75
             and math.abs(record.y - wheel.layoutData.center) < wheel.layoutData.inner,
             "ammo and condition must render inside the central disk")
         assert(record.green < 0.8, "central status text must use a subdued palette")
@@ -554,8 +565,9 @@ local function checkCenterResource(item, expected)
     local found = false
     for _, record in ipairs(preview.textRecords or {}) do
         if record.value == expected then
-            assert(record.x == preview.layoutData.center,
-                "selected item resource status must render in the center")
+            assert(record.alignment == "left"
+                and record.x == preview.layoutData.center - preview.layoutData.inner * 0.75,
+                "selected item resource status must align left inside the center")
             found = true
         end
     end
