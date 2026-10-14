@@ -80,6 +80,8 @@ assert(panel.side == -1 and panel.texts[2].side == "right"
     "the whole readout must align vertically on the left without row-by-row shear")
 assert(panel.texts[2].font == "Dialogue" and panel.texts[2].alpha == 0.6,
     "normal player-side text must use the native font at 60% opacity")
+assert(panel.textInset == 24,
+    "normal side rows should place values five pixels beyond their icons")
 assert(panel.texts[2].red == Theme.light1[1]
     and panel.texts[2].green == Theme.light1[2]
     and panel.texts[2].blue == Theme.light1[3]
@@ -296,7 +298,7 @@ panel:update()
 panel:prerender()
 local shadow, fill = panel.rects[#panel.rects - 1], panel.rects[#panel.rects]
 assert(fill.width == math.floor(64 * 0.75 + 0.5)
-    and fill.x + fill.width == 112 - 29
+    and fill.x + fill.width == 112 - panel.textInset
     and shadow.x == fill.x + 1,
     "facing right should fill the sleep bar toward the right-aligned edge")
 F.forwardX, F.forwardY = 0, 1
@@ -306,7 +308,7 @@ panel:update()
 panel:prerender()
 fill = panel.rects[#panel.rects]
 assert(fill.width == math.floor(64 * 0.75 + 0.5)
-    and fill.x == 29,
+    and fill.x == panel.textInset,
     "facing left should fill the sleep bar from the left-aligned edge")
 for _, rect in ipairs(panel.rects) do
     assert(rect.width < 64, "the sleep bar must not draw a filled background track")

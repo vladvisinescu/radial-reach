@@ -29,13 +29,14 @@ local function drawCenterDivider(wheel, center, radius, y)
 end
 
 local function equipmentStatus(item)
-    if not item then return nil, nil end
+    if not item then return nil end
     local status = {}
     if item.isRanged and item:isRanged() then
         local loaded, capacity = item:getCurrentAmmoCount() or 0, item:getMaxAmmo()
         if capacity and capacity > 0 then
             if item:haveChamber() and item:isRoundChambered() then loaded = loaded + 1 end
             status.first = "Ammo " .. tostring(loaded) .. "/" .. tostring(capacity)
+            status.warning = loaded / capacity <= 0.25
         end
     end
     if item.IsWeapon and item:IsWeapon() and item.getCondition and item.getConditionMax then
@@ -43,10 +44,12 @@ local function equipmentStatus(item)
         if current and maximum and maximum > 0 then
             status.ratio = math.max(0, math.min(1, current / maximum))
             status.second = "Cond " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
+            status.warning = status.warning or status.ratio <= 0.25
         end
     elseif instanceof(item, "DrainableComboItem") and item.getCurrentUsesFloat then
         status.ratio = math.max(0, math.min(1, item:getCurrentUsesFloat() or 0))
         status.second = "CHARGE  " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
+        status.warning = status.ratio <= 0.20
     elseif item.getFluidContainer then
         local fluid = item:getFluidContainer()
         if fluid and fluid:getCapacity() > 0 then
@@ -54,13 +57,14 @@ local function equipmentStatus(item)
             status.second = "CONTENTS  " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
         end
     end
-    if not status.second and instanceof(item, "Radio") and item.getDeviceData then
+    if not status.second and item.getDeviceData then
         local device = item:getDeviceData()
         if device and device.getIsBatteryPowered and device.getHasBattery and device.getPower
             and device:getIsBatteryPowered() then
             status.ratio = device:getHasBattery()
                 and math.max(0, math.min(1, device:getPower() or 0)) or 0
             status.second = "BATTERY  " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
+            status.warning = status.ratio <= 0.20
         end
     end
     return status
@@ -96,6 +100,30 @@ function Wheel:rebuildGeometry()
         local radius = (layout.inner + layout.outer) / 2
         geometry.x = layout.center + math.cos(direction) * radius
         geometry.y = layout.center + math.sin(direction) * radius
+        local radialX, radialY = math.cos(direction), math.sin(direction)
+        local tangentX, tangentY = -radialY, radialX
+        local markerRadius, markerSize = layout.inner + 17, 5
+        local markerX = layout.center + radialX * markerRadius
+        local markerY = layout.center + radialY * markerRadius
+        geometry.equippedMarker = {
+            markerX + radialX * markerSize, markerY + radialY * markerSize,
+            markerX + tangentX * markerSize, markerY + tangentY * markerSize,
+            markerX - radialX * markerSize, markerY - radialY * markerSize,
+            markerX - tangentX * markerSize, markerY - tangentY * markerSize,
+        }
+        local warningHalf = math.min(0.13, step * 0.28)
+        local warningInner, warningOuter = layout.outer - 8, layout.outer - 2
+        local first, last = direction - warningHalf, direction + warningHalf
+        geometry.warningArc = {
+            layout.center + math.cos(first) * warningInner,
+            layout.center + math.sin(first) * warningInner,
+            layout.center + math.cos(first) * warningOuter,
+            layout.center + math.sin(first) * warningOuter,
+            layout.center + math.cos(last) * warningOuter,
+            layout.center + math.sin(last) * warningOuter,
+            layout.center + math.cos(last) * warningInner,
+            layout.center + math.sin(last) * warningInner,
+        }
         self.geometry[index] = geometry
     end
     -- Cache a sufficiently fine center disk and outline so the edge reads as
@@ -229,6 +257,7 @@ end
 function Wheel:prerender()
     local layout = self.layoutData
     local entries = Session.page(self.session).entries
+    local selectedStatus
     for index, entry in ipairs(entries) do
         local enabled = entry.enabled ~= false
         local selected = enabled and index == self.session.selected
@@ -260,6 +289,23 @@ function Wheel:prerender()
             self:drawTextCentre(label, point.x, point.y - 8,
                 tint[1], tint[2], tint[3],
                 selected and 0.96 or 0.68, UIFont.Small)
+        end
+        if enabled and entry.action == "equipment" then
+            local status = equipmentStatus(entry.item)
+            if selected then selectedStatus = status end
+            if self.character:getPrimaryHandItem() == entry.item
+                or self.character:getSecondaryHandItem() == entry.item then
+                local marker = point.equippedMarker
+                self:drawPolygon(nil, marker[1], marker[2], marker[3], marker[4],
+                    marker[5], marker[6], marker[7], marker[8],
+                    Theme.light1[1], Theme.light1[2], Theme.light1[3], 0.88)
+            end
+            if status.warning then
+                local arc = point.warningArc
+                self:drawPolygon(nil, arc[1], arc[2], arc[3], arc[4],
+                    arc[5], arc[6], arc[7], arc[8],
+                    ORANGE[1], ORANGE[2], ORANGE[3], 0.74)
+            end
         end
     end
     local center = layout.center
@@ -293,7 +339,7 @@ function Wheel:prerender()
     if label then
         local contentRadius = radius - 12
         local status = not self.notice and highlighted and highlighted.action == "equipment"
-            and equipmentStatus(highlighted.item) or nil
+            and selectedStatus or nil
         local hasStatus = status and (status.first or status.second)
         local twoDetails = hasStatus and status.first and status.second
         drawCenterText(self, "> " .. label, center, contentRadius,

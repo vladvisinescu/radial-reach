@@ -53,7 +53,8 @@ function ISPanelJoypad:onLoseJoypadFocus() end
 function ISPanelJoypad:drawPolygon(_, ...)
     local values = { ... }
     for index = 1, 8 do assert(values[index] >= 0 and values[index] <= self.width) end
-    self.drawing[#self.drawing + 1] = { alpha = values[12], red = values[9] }
+    self.drawing[#self.drawing + 1] = {
+        alpha = values[12], red = values[9], green = values[10], blue = values[11] }
 end
 function ISPanelJoypad:drawTextureScaledAspect() end
 local function recordText(self, value, x, y, red, green, blue, alpha, alignment, font)
@@ -217,6 +218,34 @@ for _, rect in ipairs(wheel.rects) do
 end
 assert(dividers == 2 and scanlines == 5 and progress == 2,
     "terminal readout must use subtle scan lines, dividers and a slim condition bar")
+local function countMarkers(preview)
+    local equipped, warning = 0, 0
+    for _, polygon in ipairs(preview.drawing) do
+        if polygon.red == Theme.light1[1] and polygon.green == Theme.light1[2]
+            and polygon.alpha == 0.88 then equipped = equipped + 1 end
+        if polygon.red == Theme.orange[1] and polygon.green == Theme.orange[2]
+            and polygon.alpha == 0.74 then warning = warning + 1 end
+    end
+    return equipped, warning
+end
+player.primary, rifle.ammo = rifle, 2
+wheel.drawing = {}
+wheel:prerender()
+local equipped, warning = countMarkers(wheel)
+assert(equipped == 1 and warning == 1 and #wheel.drawing <= 200,
+    "a held low-ammo weapon needs separate cream and orange markers within the draw budget")
+rifle.ammo, rifle.condition = 7, 2
+wheel.drawing = {}
+wheel:prerender()
+equipped, warning = countMarkers(wheel)
+assert(equipped == 1 and warning == 1,
+    "low weapon condition must use the orange resource mark")
+rifle.condition, player.primary = 4, nil
+wheel.drawing = {}
+wheel:prerender()
+equipped, warning = countMarkers(wheel)
+assert(equipped == 0 and warning == 0,
+    "normal and stowed items must not gain status markers")
 controller:onReleaseLeft()
 assert(not wheel.open and F.hotbars[0].equips == 1 and not F.joypad.focus
     and F.buttonsActive,
@@ -633,7 +662,7 @@ assert(centerCalls == 3 and not wheel.open,
 centerProvider.pick, centerProvider.prepare, centerProvider.execute =
     originalPick, originalPrepare, originalExecute
 
-local function checkCenterResource(item, expected)
+local function checkCenterResource(item, expected, expectWarning)
     player.inventory.values[#player.inventory.values + 1] = item
     F.hotbars[0].attachedItems[2] = item
     F.keys = {}
@@ -653,24 +682,33 @@ local function checkCenterResource(item, expected)
         end
     end
     assert(found, "selected item must show its applicable resource level")
+    local _, warning = countMarkers(preview)
+    assert(warning == (expectWarning and 1 or 0),
+        "resource marks must reflect current item charge without extra inventory scans")
     preview:close()
     F.hotbars[0].attachedItems[2] = nil
     player.inventory.values[#player.inventory.values] = nil
 end
 local flashlight = F.item("Base.Flashlight", "DrainableComboItem", "Tool")
-function flashlight:getCurrentUsesFloat() return 0.65 end
+flashlight.charge = 0.65
+function flashlight:getCurrentUsesFloat() return self.charge end
 checkCenterResource(flashlight, "CHARGE  65%")
+flashlight.charge = 0.12
+checkCenterResource(flashlight, "CHARGE  12%", true)
 local bottle = F.item("Base.WaterBottle", "InventoryItem", "Container")
 function bottle:getFluidContainer()
     return { getAmount = function() return 0.4 end, getCapacity = function() return 1 end }
 end
 checkCenterResource(bottle, "CONTENTS  40%")
 local radio = F.item("Base.Radio", "Radio", "Tool")
+radio.charge = 0.5
 function radio:getDeviceData()
     return { getIsBatteryPowered = function() return true end,
-        getHasBattery = function() return true end, getPower = function() return 0.5 end }
+        getHasBattery = function() return true end, getPower = function() return self.charge end }
 end
 checkCenterResource(radio, "BATTERY  50%")
+radio.charge = 0.10
+checkCenterResource(radio, "BATTERY  10%", true)
 
 local hotbar = { playerNum = 0, setVisible = function(self, value) self.visible = value end,
     toolRender = { setVisible = function(self, value) self.visible = value end } }

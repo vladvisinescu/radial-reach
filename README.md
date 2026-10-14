@@ -30,6 +30,11 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   slot names; unavailable Food, Actions and Vehicle sectors show faint purpose
   labels. These sectors remain very dim and cannot be highlighted. Sector fills,
   icons and labels use muted colors, with the selected sector kept clearer.
+  A small cream diamond near the inner rim marks a hotbar item held in either
+  hand. A short, thicker orange mark on the outer rim flags low loaded ammo
+  (25% or less, including a chambered round), low drainable or radio charge
+  (20% or less), or low weapon condition (25% or less). The two marks can appear
+  together and update while the wheel is open.
   When a hotbar item is selected, the center shows
   ammo count (including a chambered round), condition, or a relevant charge,
   contents, or radio battery level. The center uses a near-black disk with a
@@ -70,7 +75,8 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   controller play;
   those keep the player-relative readout while aiming.
   Gruvbox cream text and colored icons share rows sized from the active font, with icon centers
-  aligned to the visible glyphs and equal spacing on either side. A small dark
+  aligned to the visible glyphs. Normal player-relative rows keep a five-pixel
+  icon-to-value gap; mouse-aim rows keep their existing spacing. A small dark
   shadow aids readability; there is no panel fill or accent edge behind them.
   Status text uses 60% opacity beside the player and while mouse aiming.
   It shows only applicable values: equipped weapon ammo (including a chambered
@@ -222,6 +228,10 @@ code, permanent bar and NeatUI dependency are not bundled.
   center disk against a bright scene and verify the text is readable without glow.
   Compare the muted idle sectors with the selected sector and check that the
   center's code-font readout and faint scan lines remain legible at 1280×800.
+  Hold a slotted weapon, then put it away: its cream diamond should appear and
+  disappear. Check that an almost empty gun, a badly worn weapon and a
+  nearly drained flashlight or radio gain an orange outer-rim mark, which
+  clears after replenishing or replacing the resource.
 - Loot a world container with exact matches and same-named different full types.
   Add/remove copies in nested backpacks and fanny packs; Gruvbox green dots
   should update without recoloring vanilla loot text.

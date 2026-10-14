@@ -6,7 +6,7 @@ local Theme = require "RadialReach/Theme"
 local SideStatus = ISPanel:derive("RadialReachSideStatus")
 SideStatus.panels = {}
 
-local WIDTH, ICON_SIZE, ICON_GAP, ICON_MARGIN, BAR_WIDTH = 112, 12, 10, 7, 64
+local WIDTH, ICON_SIZE, ICON_GAP, ICON_MARGIN, BAR_WIDTH = 112, 12, 5, 7, 64
 local TEXT_INSET = ICON_MARGIN + ICON_SIZE + ICON_GAP
 local AIM_TEXT_INSET = ICON_MARGIN + ICON_SIZE + 6
 local FADE_HALF_MS = 45
