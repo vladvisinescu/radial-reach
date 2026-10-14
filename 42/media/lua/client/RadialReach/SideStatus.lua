@@ -64,9 +64,18 @@ local function drawIcon(panel, kind, x, y, color, opacity)
         panel:drawPolygon(nil, x + 5, y, x + 10, y + 6,
             x + 5, y + 12, x, y + 6, red, green, blue, solid)
     elseif kind == "radar" then
-        panel:drawRect(x + 4, y, 3, 3, solid, red, green, blue)
-        panel:drawRect(x, y + 9, 3, 3, soft, red, green, blue)
-        panel:drawRect(x + 8, y + 9, 3, 3, soft, red, green, blue)
+        -- An uneven head and broken jaw read as a zombie at this icon size.
+        panel:drawRect(x + 3, y, 5, 2, solid, red, green, blue)
+        panel:drawRect(x + 2, y + 2, 8, 2, solid, red, green, blue)
+        panel:drawRect(x + 1, y + 4, 3, 2, solid, red, green, blue)
+        panel:drawRect(x + 5, y + 4, 2, 2, solid, red, green, blue)
+        panel:drawRect(x + 8, y + 4, 3, 2, solid, red, green, blue)
+        panel:drawRect(x + 1, y + 6, 10, 1, solid, red, green, blue)
+        panel:drawRect(x + 2, y + 7, 8, 1, solid, red, green, blue)
+        panel:drawRect(x + 3, y + 8, 6, 2, soft, red, green, blue)
+        panel:drawRect(x + 3, y + 10, 2, 2, soft, red, green, blue)
+        panel:drawRect(x + 6, y + 10, 3, 1, soft, red, green, blue)
+        panel:drawRect(x + 7, y + 11, 2, 1, soft, red, green, blue)
     elseif kind == "light" then
         panel:drawRect(x + 3, y + 2, 6, 8, solid, red, green, blue)
         panel:drawRect(x + 5, y, 2, 2, solid, red, green, blue)

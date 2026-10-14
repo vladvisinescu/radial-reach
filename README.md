@@ -69,7 +69,8 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   active hand-held light, player health below 90, bleeding count, endurance
   below 30, hunger or thirst above 50, a sleep bar at the two highest native
   Tired levels, and a positive recent Zom-Boy radar
-  contact count. Values are short and have small icons but no percent signs.
+  contact count. Values are short and have small icons but no percent signs;
+  the zombie count uses a tiny head silhouette.
   The sleep bar fills toward maximum fatigue, mirrors its fill direction
   when the readout changes sides, and uses a small endpoint instead of a
   background track.
