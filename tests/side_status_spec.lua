@@ -328,9 +328,45 @@ F.aiming = true
 player.primary = rifle
 rifle.ammo, rifle.chambered = 7, true
 rifle.condition = 1
+local idleStart = F.now
+panel:update()
+assert(valueFor(panel.rows, "condition") == "10" and panel.cursorMode
+    and panel.idleOpacity == 1,
+    "stopping must keep ordinary status visible during the idle delay")
+F.now = idleStart + 19999
+panel:update()
+assert(panel.idleOpacity == 1 and valueFor(panel.rows, "condition") == "10",
+    "the default idle delay must last a full 20 seconds")
+F.now = idleStart + 21500
+panel:update()
+panel.texts = nil
+panel:prerender()
+local conditionAlpha
+for _, drawn in ipairs(panel.texts) do
+    if drawn.value == "10" and drawn.red == Theme.light1[1] then
+        conditionAlpha = drawn.alpha
+    end
+end
+assert(math.abs(panel.idleOpacity - 0.5) < 0.001
+    and math.abs(conditionAlpha - 0.3) < 0.001,
+    "ordinary rows must fade over three seconds after the delay")
+rifle.ammo, rifle.chambered = 1, false
+panel:update()
+panel.texts = nil
+panel:prerender()
+local criticalAlpha
+for _, drawn in ipairs(panel.texts) do
+    if drawn.value == "1" and drawn.red == Theme.light1[1] then
+        criticalAlpha = drawn.alpha
+    end
+end
+assert(math.abs(criticalAlpha - 0.6) < 0.001,
+    "critical ammo must remain fully readable while ordinary rows fade")
+rifle.ammo, rifle.chambered = 7, true
+F.now = idleStart + 23000
 panel:update()
 assert(#panel.rows == 0 and not panel.cursorMode,
-    "idle or stationary actions must hide ordinary ammo, condition and fatigue, even while aiming")
+    "stationary actions must hide ordinary rows after the full delay and fade")
 F.aiming = false
 rifle.ammo, rifle.chambered = 1, false
 panel:update()
@@ -415,6 +451,33 @@ panel:update()
 assert(valueFor(panel.rows, "condition") == "10"
     and #panel.rows >= 3,
     "moving must restore ordinary condition, ammo and fatigue rows")
+options.SideStatusQuickHide:setValue(true)
+F.moving = false
+local quickStart = F.now
+panel:update()
+F.now = quickStart + 5000
+panel:update()
+assert(panel.idleOpacity == 1 and valueFor(panel.rows, "condition") == "10",
+    "the short-delay Mod Option must hold ordinary rows for five seconds")
+F.now = quickStart + 6500
+panel:update()
+assert(math.abs(panel.idleOpacity - 0.5) < 0.001,
+    "the short delay must retain the same three-second fade")
+F.now = quickStart + 8000
+panel:update()
+assert(#panel.rows == 0, "ordinary rows must hide after the short delay and fade")
+F.moving = true
+panel:update()
+assert(valueFor(panel.rows, "condition") == "10",
+    "moving must restore faded ordinary rows immediately")
+options.SideStatusQuickHide:setValue(false)
+F.moving = false
+local restoredStart = F.now
+panel:update()
+F.now = restoredStart + 8000
+panel:update()
+assert(panel.idleOpacity == 1 and valueFor(panel.rows, "condition") == "10",
+    "switching the live Mod Option off must restore the 20-second delay")
 assert(F.scans == inventoryScans, "side status must not index or scan inventory")
 
 print("[RadialReach test] fading side status, desktop aim cursor and live options passed")

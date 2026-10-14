@@ -93,12 +93,14 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   Tired levels, and a positive recent Zom-Boy radar
   contact count. Values are short and have small icons but no percent signs;
   the zombie count uses a tiny head silhouette.
-  While the character is still, including reading, eating and sitting, ordinary
-  rows disappear. Only urgent rows remain: an empty or nearly empty equipped
-  gun (15% or less), a jam, health at 30 or below, two or more bleeding parts
-  or a neck bleed,
-  a bite, bullet wound, deep wound or fracture, or a zombie currently targeting
-  the player. A low-condition item alone never keeps the readout visible.
+  When the character stops moving, including to read, eat or sit, ordinary rows
+  remain for 20 seconds by default, then fade out over 3 seconds. A live Mod
+  Option shortens the delay to 5 seconds. Critical rows stay fully visible
+  throughout the fade and afterward: an empty or nearly empty equipped gun
+  (15% or less), a jam, health at 30 or below, two or more bleeding parts or a
+  neck bleed, a bite, bullet wound, deep wound or fracture, or a zombie
+  currently targeting the player. Low item condition alone cannot keep the
+  readout visible after the fade.
   The targeting warning checks the native last attacker and spotted list for a
   current target; it does not run a separate zombie scan. Serious wounds and
   targeting warnings have their own live Mod Options.
@@ -216,10 +218,12 @@ code, permanent bar and NeatUI dependency are not bundled.
   during play, then the master switch; confirm the panel never intercepts
   clicks or controller actions. Compare the Gruvbox warning, resource and
   radar colors over both dark and bright scenery.
-  Stand still, read, eat and sit: ordinary rows should vanish. Confirm critical
+  Stand still, read, eat and sit: ordinary rows should remain for 20 seconds,
+  fade out over 3 seconds, and return immediately on movement. Turn on the
+  short-delay Mod Option and repeat with a 5-second wait. Confirm critical
   ammo, a jam, very low health, multiple bleeding parts, serious wounds and a
   zombie targeting the character remain visible while still, then clear when
-  resolved. Low weapon condition alone should stay hidden until moving.
+  resolved. Low weapon condition alone should fade out after the chosen delay.
 - Press Y with the wheel open near a car, trailer, powered oven, locked door with Pry Open,
   and outdoors in darkness with an inactive equipped light. Move away or change
   the target before pressing; stale suggestions should not dispatch. With a

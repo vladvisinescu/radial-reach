@@ -10,6 +10,7 @@ local WIDTH, ICON_SIZE, ICON_GAP, ICON_MARGIN, BAR_WIDTH = 112, 12, 5, 7, 64
 local TEXT_INSET = ICON_MARGIN + ICON_SIZE + ICON_GAP
 local AIM_TEXT_INSET = ICON_MARGIN + ICON_SIZE + 6
 local FADE_HALF_MS = 45
+local IDLE_FADE_MS = 3000
 local AIM_OFFSET_X, AIM_MIN_OFFSET_X = 80, 20
 local TEXT = Theme.light1
 local SHADOW = Theme.dark0
@@ -156,12 +157,23 @@ function SideStatus:update()
         self.rows = {}
         self.fade = nil
         self.cursorMode = false
+        self.idleSinceMs = nil
+        self.idleOpacity = 1
         return
     end
     local now = getTimestampMs()
     self.rows = Data.rows(player, now, Options.enabled)
-    if not player:isPlayerMoving() then
-        self.rows = Data.stationaryRows(self.rows)
+    if player:isPlayerMoving() then
+        self.idleSinceMs = nil
+        self.idleOpacity = 1
+    else
+        self.idleSinceMs = self.idleSinceMs or now
+        local delay = Options.enabled("sideStatusQuickHide") and 5000 or 20000
+        local elapsed = math.max(0, now - self.idleSinceMs - delay)
+        self.idleOpacity = 1 - clamp(elapsed / IDLE_FADE_MS, 0, 1)
+        if self.idleOpacity <= 0 then
+            self.rows = Data.stationaryRows(self.rows)
+        end
     end
     if #self.rows == 0 then
         self.fade = nil
@@ -230,11 +242,11 @@ function SideStatus:prerender()
         positionAtAimCursor(self)
     end
     if not self.rows or #self.rows == 0 or self.opacity <= 0 then return end
-    local opacity = self.opacity
-    local textOpacity = 0.60 * opacity
     local side = self.cursorMode and 1 or self.side
     local y = 2
     for _, row in ipairs(self.rows) do
+        local opacity = self.opacity * (row.critical and 1 or self.idleOpacity)
+        local textOpacity = 0.60 * opacity
         local ammoAim = self.cursorMode and row.kind == "ammo"
         local font = ammoAim and UIFont.Large or self.font
         local fontHeight = ammoAim and self.aimAmmoFontHeight or self.fontHeight
@@ -251,13 +263,15 @@ function SideStatus:prerender()
             iconX = WIDTH - ICON_MARGIN - ICON_SIZE
             valueX = WIDTH - self.textInset
         end
-        drawIcon(self, row.kind, iconX + 1, iconY + 1, SHADOW, opacity)
-        drawIcon(self, row.kind, iconX, iconY, color, opacity)
-        if row.kind == "sleep" then
-            local barX = side > 0 and valueX or valueX - BAR_WIDTH
-            drawSleepBar(self, barX, barY, BAR_WIDTH, row.fill, side, color, opacity)
-        else
-            drawValue(self, row.value, valueX, textY, side, textOpacity, font)
+        if opacity > 0 then
+            drawIcon(self, row.kind, iconX + 1, iconY + 1, SHADOW, opacity)
+            drawIcon(self, row.kind, iconX, iconY, color, opacity)
+            if row.kind == "sleep" then
+                local barX = side > 0 and valueX or valueX - BAR_WIDTH
+                drawSleepBar(self, barX, barY, BAR_WIDTH, row.fill, side, color, opacity)
+            else
+                drawValue(self, row.value, valueX, textY, side, textOpacity, font)
+            end
         end
         y = y + height
     end
@@ -270,6 +284,7 @@ function SideStatus:new(playerNum)
     local rowHeight = math.max(fontHeight, ICON_SIZE) + 3
     local panel = ISPanel.new(self, 0, 0, WIDTH, rowHeight + 4)
     panel.playerNum, panel.side, panel.rows = playerNum, 1, {}
+    panel.idleOpacity = 1
     panel.font, panel.fontHeight, panel.rowHeight = UIFont.Dialogue, fontHeight, rowHeight
     panel.normalFontHeight, panel.normalRowHeight = fontHeight, rowHeight
     panel.aimFontHeight = aimFontHeight
