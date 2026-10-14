@@ -28,13 +28,15 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   Plysken Attachments Reborn therefore appears directly, without a More weapons
   menu. Removing an item leaves its sector in place. Empty sectors show faint
   slot names; unavailable Food, Actions and Vehicle sectors show faint purpose
-  labels. These sectors remain very dim and cannot be highlighted. When a hotbar item is selected, the center shows
+  labels. These sectors remain very dim and cannot be highlighted. Sector fills,
+  icons and labels use muted colors, with the selected sector kept clearer.
+  When a hotbar item is selected, the center shows
   ammo count (including a chambered round), condition, or a relevant charge,
-  contents, or radio battery level. The center uses a dark disk
-  with a smooth round outline and a watch-like readout: text rows follow the
-  inner curve with padding, and slim separators divide the details. Warm text
-  and muted accents use Zom-Boy's green/orange palette without a runtime
-  dependency on Zom-Boy.
+  contents, or radio battery level. The center uses a near-black disk with a
+  smooth round outline and a terminal-like readout: native code font, a prompt
+  marker, faint scan lines and slim green separators. Text rows follow the
+  inner curve with padding. Muted green and orange accents echo Zom-Boy's
+  palette without a runtime dependency on Zom-Boy.
 - With all three lower menus enabled, Food, Nearby actions and Vehicle occupy
   fixed lower anchors. Choose a food
   item to eat one full portion immediately through the native timed action,
@@ -216,6 +218,8 @@ code, permanent bar and NeatUI dependency are not bundled.
   that empty sectors stay dim and cannot hover, and that ammo, condition and other
   applicable status appear only in the center for the selected item. Check the
   center disk against a bright scene and verify the text is readable without glow.
+  Compare the muted idle sectors with the selected sector and check that the
+  center's code-font readout and faint scan lines remain legible at 1280×800.
 - Loot a world container with exact matches and same-named different full types.
   Add/remove copies in nested backpacks and fanny packs; dots should update.
 - Test food from a bag, masks, unsuitable food, opening recipes, a too-full player,

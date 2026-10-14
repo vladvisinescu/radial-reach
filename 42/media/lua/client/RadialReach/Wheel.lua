@@ -6,10 +6,11 @@ local Wheel = ISPanelJoypad:derive("RadialReachWheel")
 local LEFT_STICK_DISMISS_ZONE = 0.4
 local CENTER_FACETS = 64
 local CONTEXT_DOT = getTexture("media/ui/RadioButtonCircle.png")
-local GREEN = { 0.34, 0.56, 0.36 }
-local ORANGE = { 0.73, 0.43, 0.25 }
-local TEXT = { 0.82, 0.84, 0.78 }
-local DETAIL = { 0.68, 0.75, 0.68 }
+local GREEN = { 0.40, 0.59, 0.42 }
+local ORANGE = { 0.64, 0.46, 0.33 }
+local TEXT = { 0.69, 0.81, 0.69 }
+local DETAIL = { 0.52, 0.70, 0.55 }
+local SECTOR_TEXT = { 0.70, 0.75, 0.70 }
 
 local function centerSpan(center, radius, y)
     local offset = y - center
@@ -20,13 +21,13 @@ end
 local function drawCenterText(wheel, value, center, radius, y, color)
     local x, width = centerSpan(center, radius, y + 8)
     wheel:setStencilRect(x, y, width, 18)
-    wheel:drawText(value, x, y, color[1], color[2], color[3], 1, UIFont.Small)
+    wheel:drawText(value, x, y, color[1], color[2], color[3], 0.90, UIFont.Code)
     wheel:clearStencilRect()
 end
 
 local function drawCenterDivider(wheel, center, radius, y)
     local x, width = centerSpan(center, radius, y)
-    wheel:drawRect(x, y, width, 1, 0.38, ORANGE[1], ORANGE[2], ORANGE[3])
+    wheel:drawRect(x, y, width, 1, 0.30, GREEN[1], GREEN[2], GREEN[3])
 end
 
 local function equipmentStatus(item)
@@ -233,28 +234,33 @@ function Wheel:prerender()
     for index, entry in ipairs(entries) do
         local enabled = entry.enabled ~= false
         local selected = enabled and index == self.session.selected
-        local red, green, blue = 0.08, 0.10, 0.12
-        if selected then red, green, blue = 0.17, 0.31, 0.19 end
+        local red, green, blue = 0.055, 0.075, 0.07
+        if selected then red, green, blue = 0.12, 0.21, 0.15 end
         for _, face in ipairs(self.geometry[index].faces) do
             self:drawPolygon(nil, face[1], face[2], face[3], face[4], face[5], face[6],
-                face[7], face[8], red, green, blue, enabled and 0.94 or 0.14)
+                face[7], face[8], red, green, blue,
+                selected and 0.88 or enabled and 0.78 or 0.12)
         end
         local point = self.geometry[index]
         if not enabled and entry.placeholder then
             self:drawTextCentre(entry.placeholder, point.x, point.y - 8,
-                TEXT[1], TEXT[2], TEXT[3], 0.26, UIFont.Small)
+                SECTOR_TEXT[1], SECTOR_TEXT[2], SECTOR_TEXT[3], 0.20, UIFont.Small)
         elseif entry.texture then
             self:drawTextureScaledAspect(entry.texture, point.x - 18, point.y - 18,
-                36, 36, enabled and 1 or 0.12, 1, 1, 1)
+                36, 36, selected and 0.94 or enabled and 0.77 or 0.11,
+                selected and 0.88 or 0.72, selected and 0.94 or 0.77,
+                selected and 0.86 or 0.72)
         elseif enabled and entry.action == "context" and CONTEXT_DOT then
             for dot = -1, 1 do
                 self:drawTextureScaledAspect(CONTEXT_DOT, point.x + dot * 13 - 4,
-                    point.y - 4, 8, 8, 0.9, TEXT[1], TEXT[2], TEXT[3])
+                    point.y - 4, 8, 8, selected and 0.92 or 0.70,
+                    SECTOR_TEXT[1], SECTOR_TEXT[2], SECTOR_TEXT[3])
             end
         elseif enabled then
             local label = entry.action == "context" and "..." or entry.label
             self:drawTextCentre(label, point.x, point.y - 8,
-                TEXT[1], TEXT[2], TEXT[3], 1, UIFont.Small)
+                SECTOR_TEXT[1], SECTOR_TEXT[2], SECTOR_TEXT[3],
+                selected and 0.96 or 0.68, UIFont.Small)
         end
     end
     local center = layout.center
@@ -268,12 +274,19 @@ function Wheel:prerender()
         local fill, outline = face.fill, face.outline
         self:drawPolygon(nil, fill[1], fill[2], fill[3], fill[4],
             fill[5], fill[6], fill[7], fill[8],
-            hover and 0.10 or 0.055, hover and 0.17 or 0.075,
-            hover and 0.11 or 0.07, 0.98)
+            hover and 0.055 or 0.025, hover and 0.085 or 0.040,
+            hover and 0.060 or 0.035, 0.97)
         self:drawPolygon(nil, outline[1], outline[2], outline[3], outline[4],
             outline[5], outline[6], outline[7], outline[8],
             accent[1], accent[2], accent[3],
-            (centerReady or highlighted or self.notice) and 0.72 or 0.35)
+            (centerReady or highlighted or self.notice) and 0.62 or 0.28)
+    end
+    -- A few faint scan lines suggest a terminal without adding text or UI
+    -- outside the center disk.
+    for offset = -40, 40, 20 do
+        local lineX, lineWidth = centerSpan(center, radius - 10, center + offset)
+        self:drawRect(lineX, center + offset, lineWidth, 1, 0.07,
+            GREEN[1], GREEN[2], GREEN[3])
     end
     local label = self.notice or (highlighted and highlighted.label)
         or (#self.session.pages == 1 and self.centerAction and self.centerAction.label)
@@ -283,7 +296,7 @@ function Wheel:prerender()
             and equipmentStatus(highlighted.item) or nil
         local hasStatus = status and (status.first or status.second)
         local twoDetails = hasStatus and status.first and status.second
-        drawCenterText(self, label, center, contentRadius,
+        drawCenterText(self, "> " .. label, center, contentRadius,
             center + (twoDetails and -44 or hasStatus and -31 or -8), TEXT)
         if hasStatus then
             drawCenterDivider(self, center, contentRadius,
@@ -302,9 +315,9 @@ function Wheel:prerender()
             if status.ratio then
                 local barY = center + (twoDetails and 45 or 35)
                 local barX, barWidth = centerSpan(center, contentRadius, barY)
-                self:drawRect(barX, barY, barWidth, 2, 0.9, 0.02, 0.04, 0.03)
+                self:drawRect(barX, barY, barWidth, 2, 0.8, 0.02, 0.04, 0.03)
                 local color = status.ratio < 0.3 and ORANGE or GREEN
-                self:drawRect(barX, barY, barWidth * status.ratio, 2, 1,
+                self:drawRect(barX, barY, barWidth * status.ratio, 2, 0.82,
                     color[1], color[2], color[3])
             end
         end

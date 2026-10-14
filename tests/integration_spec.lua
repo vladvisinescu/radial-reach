@@ -31,7 +31,7 @@ getPlayerRadialMenu = function() return { isReallyVisible = function() return F.
 ISVehicleMenu = { getVehicleToInteractWith = function(current)
     return current:getVehicle() or current.nearVehicle
 end }
-UIFont = { Small = "Small" }
+UIFont = { Small = "Small", Code = "Code" }
 getTexture = function(path)
     assert(path == "media/ui/RadioButtonCircle.png")
     return { path = path }
@@ -55,19 +55,20 @@ function ISPanelJoypad:drawPolygon(_, ...)
     self.drawing[#self.drawing + 1] = { alpha = values[12], red = values[9] }
 end
 function ISPanelJoypad:drawTextureScaledAspect() end
-local function recordText(self, value, x, y, red, green, blue, alpha, alignment)
+local function recordText(self, value, x, y, red, green, blue, alpha, alignment, font)
     assert(x >= 0 and x < self.width and y >= 0 and y < self.height)
     self.drawnTexts = self.drawnTexts or {}
     self.drawnTexts[#self.drawnTexts + 1] = value
     self.textRecords = self.textRecords or {}
     self.textRecords[#self.textRecords + 1] = { value = value, x = x, y = y,
-        red = red, green = green, blue = blue, alpha = alpha, alignment = alignment }
+        red = red, green = green, blue = blue, alpha = alpha,
+        alignment = alignment, font = font }
 end
-function ISPanelJoypad:drawTextCentre(value, x, y, red, green, blue, alpha)
-    recordText(self, value, x, y, red, green, blue, alpha, "center")
+function ISPanelJoypad:drawTextCentre(value, x, y, red, green, blue, alpha, font)
+    recordText(self, value, x, y, red, green, blue, alpha, "center", font)
 end
-function ISPanelJoypad:drawText(value, x, y, red, green, blue, alpha)
-    recordText(self, value, x, y, red, green, blue, alpha, "left")
+function ISPanelJoypad:drawText(value, x, y, red, green, blue, alpha, font)
+    recordText(self, value, x, y, red, green, blue, alpha, "left", font)
 end
 function ISPanelJoypad:setStencilRect(x, y, width, height)
     assert(x >= 0 and y >= 0 and x + width <= self.width and y + height <= self.height)
@@ -77,10 +78,11 @@ function ISPanelJoypad:setWantKeyEvents(value) self.wantKeyEvents = value end
 function ISPanelJoypad:setForceCursorVisible(value) self.forceCursorVisible = value end
 function ISPanelJoypad:getMouseX() return F.mouseX or -1 end
 function ISPanelJoypad:getMouseY() return F.mouseY or -1 end
-function ISPanelJoypad:drawRect(x, y, width, height)
+function ISPanelJoypad:drawRect(x, y, width, height, alpha)
     assert(x >= 0 and y >= 0 and x + width <= self.width and y + height <= self.height)
     self.rects = self.rects or {}
-    self.rects[#self.rects + 1] = { x = x, y = y, width = width, height = height }
+    self.rects[#self.rects + 1] = { x = x, y = y, width = width,
+        height = height, alpha = alpha }
 end
 ISPanelJoypad.drawRectBorder = ISPanelJoypad.drawRect
 
@@ -144,13 +146,13 @@ assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
     and wheel.y + wheel.height <= 800, "the wheel must fit the entire Steam Deck viewport")
 wheel:prerender()
 assert(#wheel.drawing <= 200, "cached radial and center geometry must keep active draw calls bounded")
-assert(wheel.drawing[1].alpha == 0.94 and wheel.drawing[5].alpha == 0.14
-    and wheel.drawing[49].alpha == 0.98,
+assert(wheel.drawing[1].alpha == 0.78 and wheel.drawing[5].alpha == 0.12
+    and wheel.drawing[49].alpha == 0.97,
     "active sectors, empty sectors and the dark center must have distinct opacity")
 local placeholders = {}
 for _, record in ipairs(wheel.textRecords or {}) do
     if record.value == "Slot 4" or record.value == "Slot 5" then
-        assert(record.alignment == "center" and record.alpha == 0.26,
+        assert(record.alignment == "center" and record.alpha == 0.20,
             "empty shortcut labels must remain faint")
         placeholders[record.value] = true
     end
@@ -187,25 +189,27 @@ wheel:prerender()
 local titleX, ammoX, conditionX
 for _, record in ipairs(wheel.textRecords) do
     if record.alignment == "left" then
-        if record.value == rifle.name then titleX = record.x end
+        if record.value == "> " .. rifle.name then titleX = record.x end
         if record.value == "Ammo 8/15" then ammoX = record.x end
         if record.value == "Cond 40%" then conditionX = record.x end
         assert(record.x > wheel.layoutData.center - wheel.layoutData.inner
             and record.x < wheel.layoutData.center
             and math.abs(record.y - wheel.layoutData.center) < wheel.layoutData.inner,
             "center readout must stay padded inside its curved border")
-        assert(record.green < 0.85, "central text must use a subdued palette")
+        assert(record.font == UIFont.Code and record.green < 0.85 and record.alpha <= 0.90,
+            "central text must use muted terminal typography")
     end
 end
 assert(titleX and ammoX and conditionX and titleX > ammoX and conditionX > ammoX,
     "three center rows must follow the circle's curve and show ammo and condition")
-local dividers, progress = 0, 0
+local dividers, scanlines, progress = 0, 0, 0
 for _, rect in ipairs(wheel.rects) do
-    if rect.height == 1 then dividers = dividers + 1 end
+    if rect.height == 1 and rect.alpha == 0.30 then dividers = dividers + 1 end
+    if rect.height == 1 and rect.alpha == 0.07 then scanlines = scanlines + 1 end
     if rect.height == 2 then progress = progress + 1 end
 end
-assert(dividers == 2 and progress == 2,
-    "watch readout must use two hairline dividers and a slim condition bar")
+assert(dividers == 2 and scanlines == 5 and progress == 2,
+    "terminal readout must use subtle scan lines, dividers and a slim condition bar")
 controller:onReleaseLeft()
 assert(not wheel.open and F.hotbars[0].equips == 1 and not F.joypad.focus
     and F.buttonsActive,
