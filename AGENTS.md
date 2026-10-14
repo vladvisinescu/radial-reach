@@ -25,6 +25,7 @@ APIs. Automated checks run on the Mac with `/opt/homebrew/bin/lua` and
 Sync `42/` to both the Mac local mod and the known Steam Deck Proton destination
 using `./scripts/sync-previews.sh`, then confirm checksum parity. The separate
 `./scripts/activate-previews.sh` swaps preview enablement from the old mod ID
-to `RadialReach` after a backup; use it only with the game stopped. Never copy
+to `RadialReach` after a backup. `./scripts/migrate-save-mods.sh` updates
+save-specific mod lists with backups. Use both only with the game stopped. Never copy
 tests/docs/scripts to the Deck payload. Do not launch or control Project Zomboid
 or Steam without the user's explicit request. The user performs in-game tests.

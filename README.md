@@ -89,9 +89,11 @@ with `./scripts/validate.sh`, using Homebrew Lua/luac (or `LUA_BIN` and
 checks on pushes and pull requests. Then run `./scripts/sync-previews.sh`. It
 syncs only the `42/` payload and verifies checksum parity on the Mac and Deck.
 The Deck copy lives in the active internal Steam-library Proton prefix for app
-108600. On first migration, run `./scripts/activate-previews.sh` with the game
-stopped; it backs up both `default.txt` files and replaces only the old mod ID.
-Neither script launches the game. Keep the old checkout as a rollback copy.
+108600. On first migration, run `./scripts/activate-previews.sh` and
+`./scripts/migrate-save-mods.sh` with the game stopped. They back up both
+`default.txt` files and each affected save's `mods.txt`, replacing only the old
+mod ID. None of these scripts launches the game. Keep the old checkout as a
+rollback copy.
 
 Unit/integration checks cover nested inventory, exact types, cache reuse and
 invalidation, latch/release, submenu back/cancel, missing items, native dispatch,
