@@ -51,7 +51,9 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   settings and are saved independently on the Mac and Deck.
 - A compact side readout follows the character. Facing screen-right puts it on
   the left with right-aligned values; facing screen-left moves it right and
-  left-aligns the values. The rows lean slightly with the facing direction.
+  left-aligns the values. The whole readout swings around its player-side edge
+  like a hinged flag as facing changes; it briefly fades while edge-on. Rows
+  stay vertically aligned instead of tracing the character's outline.
   Icons and light text share rows sized from the active font, with icon centers
   aligned to the visible glyphs and equal spacing on either side. A small dark
   shadow aids readability; there is no panel fill or accent edge behind them.
@@ -153,7 +155,9 @@ code, permanent bar and NeatUI dependency are not bundled.
   check that its sector is gone and the others fill the ring. Turn all three
   off to check the equipment-only wheel, then restore the desired settings.
 - Check the side readout while facing several directions. Confirm it swaps
-  sides and text alignment, leans slightly without covering the character,
+  sides and text alignment, swings as a single hinged plane while turning,
+  and does not trace the character's outline or cover the character. Check
+  that it reappears on the new side after the edge-on moment,
   and remains readable at 1280×800. Empty or inapplicable rows should vanish.
   Test an empty gun, a jammed/select-fire gun, a damaged weapon, an active
   flashlight in either hand, low health/endurance, bleeding, hunger/thirst,
