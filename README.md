@@ -65,6 +65,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   Icons and light text share rows sized from the active font, with icon centers
   aligned to the visible glyphs and equal spacing on either side. A small dark
   shadow aids readability; there is no panel fill or accent edge behind them.
+  Text uses 80% opacity beside the player and full opacity while mouse aiming.
   It shows only applicable values: equipped weapon ammo (including a chambered
   round), a jam, select-fire mode, weapon condition below 90, charge on an
   active hand-held light, player health below 90, bleeding count, endurance

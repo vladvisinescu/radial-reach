@@ -222,6 +222,7 @@ function SideStatus:prerender()
     end
     if not self.rows or #self.rows == 0 or self.opacity <= 0 then return end
     local opacity = self.opacity
+    local textOpacity = self.cursorMode and opacity or 0.80 * opacity
     local side = self.cursorMode and 1 or self.side
     local y = 2
     for _, row in ipairs(self.rows) do
@@ -247,7 +248,7 @@ function SideStatus:prerender()
             local barX = side > 0 and valueX or valueX - BAR_WIDTH
             drawSleepBar(self, barX, barY, BAR_WIDTH, row.fill, side, color, opacity)
         else
-            drawValue(self, row.value, valueX, textY, side, opacity, font)
+            drawValue(self, row.value, valueX, textY, side, textOpacity, font)
         end
         y = y + height
     end
