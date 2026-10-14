@@ -148,8 +148,8 @@ assert(panel.cursorMode and panel.x == 480 and panel.y == 300 - panel.height / 2
     and panel.texts[2].side == "left" and panel.opacity == 1,
     "desktop mouse aiming must put the full readout to the cursor's right")
 assert(panel.texts[2].font == "Large" and panel.texts[4].font == "Small"
-    and panel.rowHeight == 16 and panel.texts[4].y - panel.texts[2].y == 26
-    and panel.texts[2].x == 25 and panel.height == 46
+    and panel.rowHeight == 15 and panel.texts[4].y - panel.texts[2].y == 23
+    and panel.texts[2].x == 25 and panel.height == 42
     and panel.texts[2].alpha == 1 and panel.texts[4].alpha == 1,
     "aiming must enlarge only ammo and make room for it above the compact rows")
 local cursorTextX = panel.texts[2].x

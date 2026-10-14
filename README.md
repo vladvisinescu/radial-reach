@@ -56,11 +56,11 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   rows stay vertically aligned instead of tracing the character's outline.
   During mouse aiming on desktop, the whole readout instead sits to the right
   of the aiming cursor, normally 80 pixels away, with left-aligned values. It
-  uses a smaller native font with tighter row and icon spacing, except for a
-  larger ammo count, and follows
-  the cursor without changing sides. Near the right screen edge it
-  moves closer to the cursor, then hides if it cannot fit on the right. This
-  cursor placement is disabled on Steam Deck, consoles and controller play;
+  uses a smaller native font with compact vertical spacing, except for a larger
+  ammo count, and follows the cursor without changing sides. Near the right
+  screen edge it moves closer to the cursor, then hides if it cannot fit on
+  the right. Cursor placement is disabled on Steam Deck, consoles and
+  controller play;
   those keep the player-relative readout while aiming.
   Icons and light text share rows sized from the active font, with icon centers
   aligned to the visible glyphs and equal spacing on either side. A small dark

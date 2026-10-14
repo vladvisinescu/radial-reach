@@ -264,10 +264,10 @@ function SideStatus:new(playerNum)
     panel.font, panel.fontHeight, panel.rowHeight = UIFont.Dialogue, fontHeight, rowHeight
     panel.normalFontHeight, panel.normalRowHeight = fontHeight, rowHeight
     panel.aimFontHeight = aimFontHeight
-    panel.aimRowHeight = math.max(aimFontHeight, ICON_SIZE) + 2
+    panel.aimRowHeight = math.max(aimFontHeight - 1, ICON_SIZE + 3)
     panel.aimAmmoFontHeight = aimAmmoFontHeight
-    -- Large digits leave more space below their visible glyphs than Small.
-    panel.aimAmmoRowHeight = math.max(panel.aimRowHeight, aimAmmoFontHeight - 2)
+    -- Native fonts leave space below their visible glyphs; keep the rows close.
+    panel.aimAmmoRowHeight = math.max(panel.aimRowHeight, aimAmmoFontHeight - 5)
     panel.textInset = TEXT_INSET
     panel.background = false
     panel:initialise()
