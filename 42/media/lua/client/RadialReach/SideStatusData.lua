@@ -1,8 +1,8 @@
 local Data = {}
 
-local function add(rows, enabled, kind, value)
+local function add(rows, enabled, kind, value, critical)
     if value ~= nil and (not enabled or enabled(kind)) then
-        rows[#rows + 1] = { kind = kind, value = tostring(value) }
+        rows[#rows + 1] = { kind = kind, value = tostring(value), critical = critical or false }
     end
 end
 
@@ -61,6 +61,40 @@ local function lightCharge(item)
     return nil
 end
 
+local function seriousWound(body)
+    if not body.getBodyParts then return nil end
+    local parts = body:getBodyParts()
+    if not parts then return nil end
+    local wound
+    for i = 0, parts:size() - 1 do
+        local part = parts:get(i)
+        if part:bitten() then return "BITE" end
+        if part:haveBullet() then wound = wound or "BULLET" end
+        if part:isDeepWounded() then wound = wound or "DEEP" end
+        if part:getFractureTime() > 0 then wound = wound or "FRACTURE" end
+    end
+    return wound
+end
+
+local function zombieTargetsPlayer(zombie, player)
+    return zombie and zombie.getTarget and zombie:getTarget() == player
+end
+
+local function isTargeted(player)
+    if player.getLastTargettedBy
+        and zombieTargetsPlayer(player:getLastTargettedBy(), player) then return true end
+    if not player.getSpottedList then return false end
+    local spotted = player:getSpottedList()
+    if not spotted then return false end
+    for i = 0, spotted:size() - 1 do
+        local object = spotted:get(i)
+        if instanceof(object, "IsoZombie") and zombieTargetsPlayer(object, player) then
+            return true
+        end
+    end
+    return false
+end
+
 function Data.rows(player, now, enabled)
     local rows = {}
     local weapon = equippedWeapon(player)
@@ -69,9 +103,11 @@ function Data.rows(player, now, enabled)
             and (weapon:getMaxAmmo() or 0) > 0 then
             local loaded = weapon:getCurrentAmmoCount() or 0
             if weapon:haveChamber() and weapon:isRoundChambered() then loaded = loaded + 1 end
-            add(rows, enabled, "ammo", math.max(0, loaded))
+            local capacity = weapon:getMaxAmmo() + (weapon:haveChamber() and 1 or 0)
+            add(rows, enabled, "ammo", math.max(0, loaded),
+                loaded <= 0 or loaded / capacity <= 0.15)
             if weapon.isJammed and weapon:isJammed() then
-                add(rows, enabled, "jam", "JAM")
+                add(rows, enabled, "jam", "JAM", true)
             end
             if weapon.isSelectFire and weapon:isSelectFire() and weapon.getFireMode then
                 local mode = weapon:getFireMode()
@@ -95,14 +131,19 @@ function Data.rows(player, now, enabled)
         if body.getOverallBodyHealth then
             local health = body:getOverallBodyHealth()
             if health and health < 90 then
-                add(rows, enabled, "health", math.max(0, math.floor(health + 0.5)))
+                add(rows, enabled, "health", math.max(0, math.floor(health + 0.5)),
+                    health <= 30)
             end
         end
         if body.getNumPartsBleeding then
             local bleeding = body:getNumPartsBleeding()
             if bleeding and bleeding > 0 then
-                add(rows, enabled, "bleeding", math.floor(bleeding))
+                add(rows, enabled, "bleeding", math.floor(bleeding),
+                    bleeding >= 2 or (body.isNeckBleeding and body:isNeckBleeding()))
             end
+        end
+        if not enabled or enabled("wound") then
+            add(rows, enabled, "wound", seriousWound(body), true)
         end
     end
 
@@ -132,7 +173,18 @@ function Data.rows(player, now, enabled)
     end
     local count = radarCount(now)
     add(rows, enabled, "radar", count)
+    if (not enabled or enabled("threat")) and isTargeted(player) then
+        add(rows, enabled, "threat", "TARGET", true)
+    end
     return rows
+end
+
+function Data.stationaryRows(rows)
+    local critical = {}
+    for _, row in ipairs(rows) do
+        if row.critical then critical[#critical + 1] = row end
+    end
+    return critical
 end
 
 return Data

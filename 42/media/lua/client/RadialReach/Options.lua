@@ -21,6 +21,8 @@ local sectors = {
     thirst = modOptions:addTickBox("SideThirst", "Side: high thirst", true),
     sleep = modOptions:addTickBox("SideSleep", "Side: need sleep", true),
     radar = modOptions:addTickBox("SideRadar", "Side: Zom-Boy radar contacts", true),
+    threat = modOptions:addTickBox("SideThreat", "Side: zombie targeting you", true),
+    wound = modOptions:addTickBox("SideWound", "Side: serious wound", true),
 }
 
 local Options = {}

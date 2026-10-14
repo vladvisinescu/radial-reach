@@ -13,6 +13,7 @@ function player:getZ() return 0 end
 function player:getForwardDirectionX() return F.forwardX end
 function player:getForwardDirectionY() return F.forwardY end
 function player:isAiming() return F.aiming or false end
+function player:isPlayerMoving() return F.moving ~= false end
 F.forwardX, F.forwardY = 1, 0
 F.now = 10000
 F.mouseX, F.mouseY = 400, 300
@@ -320,6 +321,100 @@ options.SideSleep:setValue(false)
 panel:update()
 assert(#panel.rows == 0, "the sleep row must have its own live Mod Option")
 options.SideSleep:setValue(true)
+
+-- Stationary timed actions and resting share the native no-movement state.
+F.moving = false
+F.aiming = true
+player.primary = rifle
+rifle.ammo, rifle.chambered = 7, true
+rifle.condition = 1
+panel:update()
+assert(#panel.rows == 0 and not panel.cursorMode,
+    "idle or stationary actions must hide ordinary ammo, condition and fatigue, even while aiming")
+F.aiming = false
+rifle.ammo, rifle.chambered = 1, false
+panel:update()
+assert(#panel.rows == 1 and valueFor(panel.rows, "ammo") == "1",
+    "extremely low ammo must remain visible while stationary")
+rifle.ammo = 3
+panel:update()
+assert(#panel.rows == 0, "ammo above fifteen percent must not count as critical")
+rifle.jammed = true
+panel:update()
+assert(#panel.rows == 1 and valueFor(panel.rows, "jam") == "JAM",
+    "a jammed equipped weapon must remain visible while stationary")
+rifle.jammed = false
+player.bodyHealth, player.bleeding = 30, 0
+panel:update()
+assert(#panel.rows == 1 and valueFor(panel.rows, "health") == "30",
+    "very low health must remain visible while stationary")
+player.bodyHealth, player.bleeding = 70, 2
+panel:update()
+assert(#panel.rows == 1 and valueFor(panel.rows, "bleeding") == "2",
+    "multiple bleeding parts must remain visible while stationary")
+player.bleeding, player.neckBleeding = 1, true
+function player:getBodyDamage()
+    return { getOverallBodyHealth = function() return self.bodyHealth end,
+        getNumPartsBleeding = function() return self.bleeding end,
+        isNeckBleeding = function() return self.neckBleeding end }
+end
+panel:update()
+assert(#panel.rows == 1 and valueFor(panel.rows, "bleeding") == "1",
+    "a single neck bleed must also remain visible while stationary")
+player.neckBleeding = false
+player.bodyHealth, player.bleeding = 100, 0
+
+local part = { injury = nil }
+function part:bitten() return self.injury == "bite" end
+function part:haveBullet() return self.injury == "bullet" end
+function part:isDeepWounded() return self.injury == "deep" end
+function part:getFractureTime() return self.injury == "fracture" and 10 or 0 end
+function player:getBodyDamage()
+    return { getOverallBodyHealth = function() return self.bodyHealth end,
+        getNumPartsBleeding = function() return self.bleeding end,
+        isNeckBleeding = function() return self.neckBleeding end,
+        getBodyParts = function() return F.list({ part }) end }
+end
+for injury, expected in pairs({ bite = "BITE", bullet = "BULLET",
+    deep = "DEEP", fracture = "FRACTURE" }) do
+    part.injury = injury
+    panel:update()
+    assert(valueFor(panel.rows, "wound") == expected,
+        "serious native body-part injuries must remain visible while stationary")
+end
+options.SideWound:setValue(false)
+panel:update()
+assert(#panel.rows == 0, "the serious wound row must honor its live Mod Option")
+options.SideWound:setValue(true)
+part.injury = nil
+
+local zombie = { kind = "IsoZombie", target = player }
+function zombie:getTarget() return self.target end
+function player:getLastTargettedBy() return self.lastTargetedBy end
+function player:getSpottedList() return F.list(self.spotted or {}) end
+player.lastTargetedBy = zombie
+panel:update()
+assert(valueFor(panel.rows, "threat") == "TARGET",
+    "a zombie currently targeting the stationary player must show a warning")
+zombie.target = nil
+panel:update()
+assert(#panel.rows == 0, "a stale last-targeted reference must not show a warning")
+zombie.target = player
+player.lastTargetedBy = nil
+player.spotted = { zombie }
+panel:update()
+assert(valueFor(panel.rows, "threat") == "TARGET",
+    "a targeting zombie in the native spotted list must show a warning")
+options.SideThreat:setValue(false)
+panel:update()
+assert(#panel.rows == 0, "the targeting warning must honor its live Mod Option")
+options.SideThreat:setValue(true)
+player.spotted = {}
+F.moving = true
+panel:update()
+assert(valueFor(panel.rows, "condition") == "10"
+    and #panel.rows >= 3,
+    "moving must restore ordinary condition, ammo and fatigue rows")
 assert(F.scans == inventoryScans, "side status must not index or scan inventory")
 
 print("[RadialReach test] fading side status, desktop aim cursor and live options passed")

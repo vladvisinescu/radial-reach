@@ -26,6 +26,8 @@ local COLORS = {
     thirst = Theme.blue,
     sleep = Theme.purple,
     radar = Theme.green,
+    threat = Theme.red,
+    wound = Theme.red,
 }
 
 local function clamp(value, low, high)
@@ -75,7 +77,7 @@ local function drawIcon(panel, kind, x, y, color, opacity)
     elseif kind == "condition" then
         panel:drawPolygon(nil, x + 5, y, x + 10, y + 6,
             x + 5, y + 12, x, y + 6, red, green, blue, solid)
-    elseif kind == "radar" then
+    elseif kind == "radar" or kind == "threat" then
         -- An uneven head and broken jaw read as a zombie at this icon size.
         panel:drawRect(x + 3, y, 5, 2, solid, red, green, blue)
         panel:drawRect(x + 2, y + 2, 8, 2, solid, red, green, blue)
@@ -92,7 +94,7 @@ local function drawIcon(panel, kind, x, y, color, opacity)
         panel:drawRect(x + 3, y + 2, 6, 8, solid, red, green, blue)
         panel:drawRect(x + 5, y, 2, 2, solid, red, green, blue)
         panel:drawRect(x + 5, y + 10, 2, 2, solid, red, green, blue)
-    elseif kind == "health" then
+    elseif kind == "health" or kind == "wound" then
         panel:drawRect(x + 4, y, 4, 12, solid, red, green, blue)
         panel:drawRect(x, y + 4, 12, 4, solid, red, green, blue)
     elseif kind == "bleeding" or kind == "thirst" then
@@ -158,6 +160,9 @@ function SideStatus:update()
     end
     local now = getTimestampMs()
     self.rows = Data.rows(player, now, Options.enabled)
+    if not player:isPlayerMoving() then
+        self.rows = Data.stationaryRows(self.rows)
+    end
     if #self.rows == 0 then
         self.fade = nil
         self.cursorMode = false
