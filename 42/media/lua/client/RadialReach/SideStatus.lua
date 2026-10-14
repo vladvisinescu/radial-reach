@@ -38,6 +38,20 @@ local function canUseAimCursor(playerNum)
     return not (JoypadState and JoypadState.players and JoypadState.players[playerNum + 1])
 end
 
+local function positionAtAimCursor(panel)
+    local cursorX, cursorY = getMouseX(), getMouseY()
+    local right = getPlayerScreenLeft(panel.playerNum) + getPlayerScreenWidth(panel.playerNum)
+    local top = getPlayerScreenTop(panel.playerNum)
+    local bottom = top + getPlayerScreenHeight(panel.playerNum)
+    local height = #panel.rows * panel.rowHeight + 4
+    local availableX = right - WIDTH - 6
+    panel.opacity = cursorX + AIM_MIN_OFFSET_X <= availableX and 1 or 0
+    if panel.opacity <= 0 then return end
+    panel:setX(math.floor(math.min(cursorX + AIM_OFFSET_X, availableX) + 0.5))
+    panel:setY(math.floor(clamp(cursorY - height / 2,
+        top + 6, bottom - height - 6) + 0.5))
+end
+
 local function drawIcon(panel, kind, x, y, color, opacity)
     local red, green, blue = color[1], color[2], color[3]
     local solid, soft = 0.95 * opacity, 0.80 * opacity
@@ -132,17 +146,9 @@ function SideStatus:update()
     local right = left + getPlayerScreenWidth(self.playerNum)
     local bottom = top + getPlayerScreenHeight(self.playerNum)
     if player:isAiming() and canUseAimCursor(self.playerNum) then
-        local cursorX, cursorY = getMouseX(), getMouseY()
         self.cursorMode = true
         self.fade = nil
-        -- Keep the readout on the cursor's right, even near the viewport edge.
-        local availableX = right - WIDTH - 6
-        self.opacity = cursorX + AIM_MIN_OFFSET_X <= availableX and 1 or 0
-        if self.opacity > 0 then
-            self:setX(math.floor(math.min(cursorX + AIM_OFFSET_X, availableX) + 0.5))
-            self:setY(math.floor(clamp(cursorY - height / 2,
-                top + 6, bottom - height - 6) + 0.5))
-        end
+        self.opacity = 1
         return
     end
     self.cursorMode = false
@@ -178,6 +184,10 @@ function SideStatus:update()
 end
 
 function SideStatus:prerender()
+    -- UI update can run behind mouse rendering. Read the cursor at draw time.
+    if self.cursorMode and self.rows and #self.rows > 0 then
+        positionAtAimCursor(self)
+    end
     if not self.rows or #self.rows == 0 or self.opacity <= 0 then return end
     local opacity = self.opacity
     local side = self.cursorMode and 1 or self.side

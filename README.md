@@ -166,6 +166,7 @@ code, permanent bar and NeatUI dependency are not bundled.
   and remains readable at 1280×800. Empty or inapplicable rows should vanish.
   While aiming with the mouse, move the cursor around and turn the character:
   the entire readout should stay to the cursor's right with stable alignment.
+  Move the cursor quickly and check that the readout keeps pace smoothly.
   Try the right screen edge, where it should hide rather than cross left.
   On Steam Deck or with a controller, confirm it remains beside the player.
   Test an empty gun, a jammed/select-fire gun, a damaged weapon, an active

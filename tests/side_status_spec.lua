@@ -150,15 +150,19 @@ F.mouseX = 500
 F.forwardX, F.forwardY = 1, 0
 panel.texts = nil
 panel:update()
+F.mouseX = 520
 panel:prerender()
-assert(panel.cursorMode and panel.x == 580 and panel.side == 1
+assert(panel.cursorMode and panel.x == 600 and panel.side == 1
     and panel.texts[2].x == cursorTextX and panel.texts[2].side == "left",
-    "cursor mode must follow the cursor without changing sides or text alignment")
+    "drawing must use the latest cursor position without changing text alignment")
 F.mouseX = 1180
-panel:update()
+panel:prerender()
 assert(panel.cursorMode and panel.opacity == 0,
     "cursor readout should hide when it cannot fit to the cursor's right")
 F.mouseX = 400
+panel:prerender()
+assert(panel.cursorMode and panel.opacity == 1 and panel.x == 480,
+    "cursor readout should reappear as soon as it fits on a rendered frame")
 F.steamDeck = true
 panel:update()
 assert(not panel.cursorMode and panel.x < 640,
