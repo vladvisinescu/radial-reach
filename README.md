@@ -38,9 +38,9 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   When a hotbar item is selected, the center shows
   ammo count (including a chambered round), condition, or a relevant charge,
   contents, or radio battery level. The center uses a near-black disk with a
-  six-pixel clearer green ring and a terminal-like readout: native semibold text,
-  a plain item name, bold status values in a quieter color, faint scan lines and slim green
-  separators. Text rows follow the
+  six-pixel clearer green ring and a plain item name. Status rows use the
+  native small font with muted labels and brighter, right-aligned values.
+  Text rows follow the
   inner curve with padding. The wheel uses Gruvbox charcoal surfaces, warm
   cream text and green/orange accents from the
   [Gruvbox dark palette](https://github.com/morhetz/gruvbox/blob/master/colors/gruvbox.vim).
@@ -53,7 +53,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
 - With all three lower menus enabled, Food, Nearby actions and Vehicle occupy
   fixed lower anchors. Choose a food
   item to eat one full portion immediately through the native timed action,
-  including opening recipes, masks and normal restrictions. A list icon
+  including opening recipes, masks and normal restrictions. A muted list icon
   opens vanilla's nearby-object actions inside the radial, including nested and
   mod-added actions.
   Vehicle opens the choices from Build 42's native vehicle radial inside this
@@ -239,7 +239,7 @@ code, permanent bar and NeatUI dependency are not bundled.
   applicable status appear only in the center for the selected item. Check the
   center disk against a bright scene and verify the text is readable without glow.
   Compare the muted idle sectors with the selected sector and check that the
-  center's semibold item name, bold status values, clear green border and faint scan lines remain
+  center's semibold item name, brighter data values and clear green border remain
   legible at 1280×800. Leave the wheel idle for five seconds and check that it
   fades out smoothly; move the pointer or right stick during the fade and
   check that it remains open at full opacity.

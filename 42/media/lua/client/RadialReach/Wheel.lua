@@ -8,7 +8,6 @@ local LEFT_STICK_DISMISS_ZONE = 0.4
 local CENTER_FACETS = 64
 local CENTER_RADIUS_INSET = 2
 local CENTER_BORDER_WIDTH = 6
-local CENTER_DETAIL_ZOOM = 0.42
 local WARNING_ARC_FACETS = 6
 local IDLE_TIMEOUT_MS = 5000
 local IDLE_FADE_MS = 700
@@ -26,23 +25,22 @@ local function centerSpan(center, radius, y)
     return center - halfWidth, halfWidth * 2
 end
 
-local function drawCenterText(wheel, value, center, radius, y, color, alpha, bold)
+local function drawCenterText(wheel, value, center, radius, y, color, alpha)
     local x, width = centerSpan(center, radius, y + 8)
     wheel:setStencilRect(x, y, width, 18)
-    if bold then
-        wheel:drawTextZoomed(value, x, y, CENTER_DETAIL_ZOOM,
-            color[1], color[2], color[3], opacity(wheel, alpha), UIFont.SdfBold)
-    else
-        wheel:drawText(value, x, y, color[1], color[2], color[3],
-            opacity(wheel, alpha), UIFont.Small)
-    end
+    wheel:drawText(value, x, y, color[1], color[2], color[3],
+        opacity(wheel, alpha), UIFont.Small)
     wheel:clearStencilRect()
 end
 
-local function drawCenterDivider(wheel, center, radius, y)
-    local x, width = centerSpan(center, radius, y)
-    wheel:drawRect(x, y, width, 1, opacity(wheel, 0.30),
-        GREEN[1], GREEN[2], GREEN[3])
+local function drawCenterStatus(wheel, status, center, radius, y)
+    local x, width = centerSpan(center, radius, y + 8)
+    wheel:setStencilRect(x, y, width, 18)
+    wheel:drawText(status.label, x, y,
+        DETAIL[1], DETAIL[2], DETAIL[3], opacity(wheel, 0.62), UIFont.Small)
+    wheel:drawTextRight(status.value, x + width, y,
+        TEXT[1], TEXT[2], TEXT[3], opacity(wheel, 0.94), UIFont.Small)
+    wheel:clearStencilRect()
 end
 
 local function equipmentStatus(item)
@@ -52,7 +50,7 @@ local function equipmentStatus(item)
         local loaded, capacity = item:getCurrentAmmoCount() or 0, item:getMaxAmmo()
         if capacity and capacity > 0 then
             if item:haveChamber() and item:isRoundChambered() then loaded = loaded + 1 end
-            status.first = "Ammo " .. tostring(loaded) .. "/" .. tostring(capacity)
+            status.first = { label = "Ammo", value = tostring(loaded) .. "/" .. tostring(capacity) }
             status.warning = loaded / capacity <= 0.25
         end
     end
@@ -60,18 +58,21 @@ local function equipmentStatus(item)
         local current, maximum = item:getCondition(), item:getConditionMax()
         if current and maximum and maximum > 0 then
             status.ratio = math.max(0, math.min(1, current / maximum))
-            status.second = "Cond " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
+            status.second = { label = "Cond",
+                value = tostring(math.floor(status.ratio * 100 + 0.5)) .. "%" }
             status.warning = status.warning or status.ratio <= 0.25
         end
     elseif instanceof(item, "DrainableComboItem") and item.getCurrentUsesFloat then
         status.ratio = math.max(0, math.min(1, item:getCurrentUsesFloat() or 0))
-        status.second = "CHARGE  " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
+        status.second = { label = "CHARGE",
+            value = tostring(math.floor(status.ratio * 100 + 0.5)) .. "%" }
         status.warning = status.ratio <= 0.20
     elseif item.getFluidContainer then
         local fluid = item:getFluidContainer()
         if fluid and fluid:getCapacity() > 0 then
             status.ratio = math.max(0, math.min(1, fluid:getAmount() / fluid:getCapacity()))
-            status.second = "CONTENTS  " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
+            status.second = { label = "CONTENTS",
+                value = tostring(math.floor(status.ratio * 100 + 0.5)) .. "%" }
         end
     end
     if not status.second and item.getDeviceData then
@@ -80,7 +81,8 @@ local function equipmentStatus(item)
             and device:getIsBatteryPowered() then
             status.ratio = device:getHasBattery()
                 and math.max(0, math.min(1, device:getPower() or 0)) or 0
-            status.second = "BATTERY  " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
+            status.second = { label = "BATTERY",
+                value = tostring(math.floor(status.ratio * 100 + 0.5)) .. "%" }
             status.warning = status.ratio <= 0.20
         end
     end
@@ -338,7 +340,7 @@ function Wheel:prerender()
         elseif enabled and entry.action == "context" and CONTEXT_LIST then
             local tint = selected and Theme.light1 or Theme.light3
             self:drawTextureScaledAspect(CONTEXT_LIST, point.x - 18, point.y - 18,
-                36, 36, opacity(self, selected and 0.94 or 0.77),
+                36, 36, opacity(self, selected and 0.72 or 0.50),
                 tint[1], tint[2], tint[3])
         elseif enabled then
             local label = entry.action == "context" and "..." or entry.label
@@ -382,14 +384,6 @@ function Wheel:prerender()
             accent[1], accent[2], accent[3],
             opacity(self, (centerReady or highlighted or self.notice) and 0.70 or 0.35))
     end
-    -- A few faint scan lines suggest a terminal without adding text or UI
-    -- outside the center disk.
-    for offset = -40, 40, 20 do
-        local lineX, lineWidth = centerSpan(center,
-            radius - CENTER_BORDER_WIDTH - 5, center + offset)
-        self:drawRect(lineX, center + offset, lineWidth, 1, opacity(self, 0.07),
-            GREEN[1], GREEN[2], GREEN[3])
-    end
     local label = self.notice or (highlighted and highlighted.label)
         or (centerReady and self.centerAction.label)
     if label then
@@ -401,18 +395,13 @@ function Wheel:prerender()
         drawCenterText(self, label, center, contentRadius,
             center + (twoDetails and -44 or hasStatus and -31 or -8), TEXT, 0.94)
         if hasStatus then
-            drawCenterDivider(self, center, contentRadius,
-                center + (twoDetails and -18 or -4))
             if status.first then
-                drawCenterText(self, status.first, center, contentRadius,
-                    center + (twoDetails and -9 or 5), DETAIL, 0.78, true)
-            end
-            if twoDetails then
-                drawCenterDivider(self, center, contentRadius, center + 12)
+                drawCenterStatus(self, status.first, center, contentRadius,
+                    center + (twoDetails and -9 or 5))
             end
             if status.second then
-                drawCenterText(self, status.second, center, contentRadius,
-                    center + (twoDetails and 20 or 5), DETAIL, 0.78, true)
+                drawCenterStatus(self, status.second, center, contentRadius,
+                    center + (twoDetails and 20 or 5))
             end
             if status.ratio then
                 local barY = center + (twoDetails and 45 or 35)

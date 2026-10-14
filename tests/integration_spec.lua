@@ -32,7 +32,7 @@ getPlayerRadialMenu = function() return { isReallyVisible = function() return F.
 ISVehicleMenu = { getVehicleToInteractWith = function(current)
     return current:getVehicle() or current.nearVehicle
 end }
-UIFont = { Small = "Small", Code = "Code", SdfBold = "SdfBold" }
+UIFont = { Small = "Small", Code = "Code" }
 getTexture = function(path)
     assert(path == "media/ui/craftingMenus/Icon_List.png")
     return { path = path }
@@ -56,15 +56,19 @@ function ISPanelJoypad:drawPolygon(_, ...)
     self.drawing[#self.drawing + 1] = {
         alpha = values[12], red = values[9], green = values[10], blue = values[11] }
 end
-function ISPanelJoypad:drawTextureScaledAspect() end
-local function recordText(self, value, x, y, red, green, blue, alpha, alignment, font, zoom)
+function ISPanelJoypad:drawTextureScaledAspect(texture, x, y, width, height, alpha)
+    self.textureDraws = self.textureDraws or {}
+    self.textureDraws[#self.textureDraws + 1] = { texture = texture.path,
+        x = x, y = y, width = width, height = height, alpha = alpha }
+end
+local function recordText(self, value, x, y, red, green, blue, alpha, alignment, font)
     assert(x >= 0 and x < self.width and y >= 0 and y < self.height)
     self.drawnTexts = self.drawnTexts or {}
     self.drawnTexts[#self.drawnTexts + 1] = value
     self.textRecords = self.textRecords or {}
     self.textRecords[#self.textRecords + 1] = { value = value, x = x, y = y,
         red = red, green = green, blue = blue, alpha = alpha,
-        alignment = alignment, font = font, zoom = zoom }
+        alignment = alignment, font = font }
 end
 function ISPanelJoypad:drawTextCentre(value, x, y, red, green, blue, alpha, font)
     recordText(self, value, x, y, red, green, blue, alpha, "center", font)
@@ -72,8 +76,8 @@ end
 function ISPanelJoypad:drawText(value, x, y, red, green, blue, alpha, font)
     recordText(self, value, x, y, red, green, blue, alpha, "left", font)
 end
-function ISPanelJoypad:drawTextZoomed(value, x, y, zoom, red, green, blue, alpha, font)
-    recordText(self, value, x, y, red, green, blue, alpha, "left", font, zoom)
+function ISPanelJoypad:drawTextRight(value, x, y, red, green, blue, alpha, font)
+    recordText(self, value, x, y, red, green, blue, alpha, "right", font)
 end
 function ISPanelJoypad:setStencilRect(x, y, width, height)
     assert(x >= 0 and y >= 0 and x + width <= self.width and y + height <= self.height)
@@ -157,6 +161,13 @@ assert(#wheel.drawing <= 200, "cached radial and center geometry must keep activ
 assert(#wheel.drawing == 48 and wheel.drawing[1].alpha == 0.78
     and wheel.drawing[5].alpha == 0.12 and not wheel.centerVisible,
     "controller opening must show sectors without the center before stick selection")
+local contextIcon
+for _, draw in ipairs(wheel.textureDraws or {}) do
+    if draw.texture == "media/ui/craftingMenus/Icon_List.png" then contextIcon = draw end
+end
+assert(contextIcon and contextIcon.alpha == 0.50
+    and contextIcon.width == 36 and contextIcon.height == 36,
+    "the Context list icon must remain quieter than equipment icons")
 assert(wheel.centerFaces[1].outline[3] - wheel.centerFaces[1].outline[1] == 6
     and wheel.centerFaces[1].outline[3] == wheel.layoutData.center + wheel.layoutData.inner - 2,
     "the green center border must be six pixels wide and cover most of the inner gap")
@@ -236,36 +247,38 @@ F.axisY = -1
 wheel:update()
 wheel.drawnTexts, wheel.textRecords, wheel.rects = {}, {}, {}
 wheel:prerender()
-local titleX, ammoX, conditionX
+local titleX, ammoX, conditionX, ammoValueX, conditionValueX
 for _, record in ipairs(wheel.textRecords) do
-    if record.alignment == "left" then
+    if record.alignment == "left" or record.alignment == "right" then
         if record.value == rifle.name then titleX = record.x end
-        if record.value == "Ammo 8/15" then ammoX = record.x end
-        if record.value == "Cond 40%" then conditionX = record.x end
+        if record.value == "Ammo" then ammoX = record.x end
+        if record.value == "Cond" then conditionX = record.x end
+        if record.value == "8/15" then ammoValueX = record.x end
+        if record.value == "40%" then conditionValueX = record.x end
         assert(record.x > wheel.layoutData.center - wheel.layoutData.inner
-            and record.x < wheel.layoutData.center
+            and record.x < wheel.layoutData.center + wheel.layoutData.inner
             and math.abs(record.y - wheel.layoutData.center) < wheel.layoutData.inner,
             "center readout must stay padded inside its curved border")
         local title = record.value == rifle.name
-        local color = title and Theme.light1 or Theme.light3
-        assert(record.font == (title and UIFont.Small or UIFont.SdfBold)
-            and ((title and record.zoom == nil) or (not title and record.zoom == 0.42))
-            and record.red == color[1]
+        local value = record.alignment == "right"
+        local color = (title or value) and Theme.light1 or Theme.light3
+        assert(record.font == UIFont.Small and record.red == color[1]
             and record.green == color[2] and record.blue == color[3]
-            and record.alpha == (title and 0.94 or 0.78),
-            "central status values must use native bold type with quieter color")
+            and record.alpha == ((title or value) and 0.94 or 0.62),
+            "central data must use the slim font with brighter right-aligned values")
     end
 end
-assert(titleX and ammoX and conditionX and titleX > ammoX and conditionX > ammoX,
-    "three center rows must follow the circle's curve without a title prefix")
-local dividers, scanlines, progress = 0, 0, 0
+assert(titleX and ammoX and conditionX and ammoValueX and conditionValueX
+    and titleX > ammoX and conditionX > ammoX
+    and ammoValueX > ammoX and conditionValueX > conditionX,
+    "center data labels and values must stay on clear opposing edges of each row")
+local dividers, progress = 0, 0
 for _, rect in ipairs(wheel.rects) do
-    if rect.height == 1 and rect.alpha == 0.30 then dividers = dividers + 1 end
-    if rect.height == 1 and rect.alpha == 0.07 then scanlines = scanlines + 1 end
+    if rect.height == 1 then dividers = dividers + 1 end
     if rect.height == 2 then progress = progress + 1 end
 end
-assert(dividers == 2 and scanlines == 5 and progress == 2,
-    "terminal readout must use subtle scan lines, dividers and a slim condition bar")
+assert(dividers == 0 and progress == 2,
+    "center readout must omit horizontal decoration while keeping the condition bar")
 local function countMarkers(preview)
     local equipped, warningFaces = 0, 0
     for _, polygon in ipairs(preview.drawing) do
@@ -758,7 +771,7 @@ F.axisX = 0
 centerProvider.pick, centerProvider.prepare, centerProvider.execute =
     originalPick, originalPrepare, originalExecute
 
-local function checkCenterResource(item, expected, expectWarning)
+local function checkCenterResource(item, expectedLabel, expectedValue, expectWarning)
     player.inventory.values[#player.inventory.values + 1] = item
     F.hotbars[0].attachedItems[2] = item
     F.keys = {}
@@ -767,17 +780,16 @@ local function checkCenterResource(item, expected, expectWarning)
     local point = preview.geometry[2]
     preview:selectMouse(point.x, point.y)
     preview:prerender()
-    local found = false
+    local labelRow, valueRow
     for _, record in ipairs(preview.textRecords or {}) do
-        if record.value == expected then
-            assert(record.alignment == "left"
-                and record.x > preview.layoutData.center - preview.layoutData.inner
-                and record.x < preview.layoutData.center,
-                "selected item resource status must follow the center curve")
-            found = true
-        end
+        if record.value == expectedLabel then labelRow = record end
+        if record.value == expectedValue then valueRow = record end
     end
-    assert(found, "selected item must show its applicable resource level")
+    assert(labelRow and valueRow and labelRow.alignment == "left"
+        and valueRow.alignment == "right" and labelRow.y == valueRow.y
+        and labelRow.x < preview.layoutData.center
+        and valueRow.x > preview.layoutData.center,
+        "selected item resource must show its label and emphasized value on one row")
     local _, warning = countMarkers(preview)
     assert(warning == (expectWarning and 1 or 0),
         "resource marks must reflect current item charge without extra inventory scans")
@@ -788,23 +800,23 @@ end
 local flashlight = F.item("Base.Flashlight", "DrainableComboItem", "Tool")
 flashlight.charge = 0.65
 function flashlight:getCurrentUsesFloat() return self.charge end
-checkCenterResource(flashlight, "CHARGE  65%")
+checkCenterResource(flashlight, "CHARGE", "65%")
 flashlight.charge = 0.12
-checkCenterResource(flashlight, "CHARGE  12%", true)
+checkCenterResource(flashlight, "CHARGE", "12%", true)
 local bottle = F.item("Base.WaterBottle", "InventoryItem", "Container")
 function bottle:getFluidContainer()
     return { getAmount = function() return 0.4 end, getCapacity = function() return 1 end }
 end
-checkCenterResource(bottle, "CONTENTS  40%")
+checkCenterResource(bottle, "CONTENTS", "40%")
 local radio = F.item("Base.Radio", "Radio", "Tool")
 radio.charge = 0.5
 function radio:getDeviceData()
     return { getIsBatteryPowered = function() return true end,
         getHasBattery = function() return true end, getPower = function() return self.charge end }
 end
-checkCenterResource(radio, "BATTERY  50%")
+checkCenterResource(radio, "BATTERY", "50%")
 radio.charge = 0.10
-checkCenterResource(radio, "BATTERY  10%", true)
+checkCenterResource(radio, "BATTERY", "10%", true)
 
 local hotbar = { playerNum = 0, setVisible = function(self, value) self.visible = value end,
     toolRender = { setVisible = function(self, value) self.visible = value end } }
