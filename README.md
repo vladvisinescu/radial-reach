@@ -67,8 +67,10 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   disappears.
 
 ![Example showing the weapon, Recent, other attachment, Food, Nearby actions, Vehicle, empty slot and center areas](docs/radial-areas.png)
-- With all three lower menus enabled, Food, Nearby actions and Vehicle occupy
-  fixed lower anchors. Choose a food
+
+- When enabled, Nearby actions reserves the sector centered at the bottom of
+  the wheel. Food and Vehicle sit beside it when enabled. Empty hotbar sectors
+  move around those anchors as attached items change. Choose a food
   item to eat one full portion immediately through the native timed action,
   including opening recipes, masks and normal restrictions. A small, muted list icon
   opens vanilla's nearby-object actions inside the radial, including nested and
@@ -216,6 +218,8 @@ code, permanent bar and NeatUI dependency are not bundled.
 - Turn each Radial Reach Mod Option off while in game, reopen the wheel and
   check that its sector is gone and the others fill the ring. Turn all three
   off to check the equipment-only wheel, then restore the desired settings.
+- With Nearby actions enabled, check its list icon stays centered at the
+  bottom with and without a Recent item, and after hiding Food or Vehicle.
 - Equip a loose tool or weapon that is not attached to the hotbar. Open the
   wheel: with two attached weapons, Recent should appear between them in the
   counterclockwise group, with the rest of the ring unmoved. Put it away and select Recent to re-equip it through

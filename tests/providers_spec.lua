@@ -31,11 +31,14 @@ assert(entries[1].item == rifle and entries[2].item == hammer
 assert(entries[1].action == "equipment" and not entries[1].children
     and entries[2].action == "equipment" and not entries[2].children,
     "each hotbar item must expose its default action directly")
-assert(entries[5].label == "Food" and entries[6].action == "context" and entries[6].enabled,
-    "food and context gateways must keep their order in the clockwise area")
+assert(entries[6].label == "Food" and entries[7].action == "context" and entries[7].enabled,
+    "food must sit beside the reserved bottom-center context sector")
 assert(entries[3].placeholder == "Slot 4" and entries[4].placeholder == "Slot 5"
-    and entries[5].placeholder == "Food" and entries[6].placeholder == "Actions"
-    and entries[7].placeholder == "Vehicle", "empty sectors must explain their positions")
+    and entries[5].placeholder == "Slot 9"
+    and entries[6].placeholder == "Food" and entries[7].placeholder == "Actions"
+    and entries[8].placeholder == "Vehicle", "empty sectors must explain their positions")
+assert(math.abs(Session.new(entries, 0, 0).pages[1].angles[7].center - math.pi / 2) < 0.0001,
+    "context must be centered at six o'clock with weapon and tool attachments")
 local screwdriver = F.item("Base.Screwdriver", "HandWeapon", "ToolWeapon")
 table.insert(player.inventory.values, screwdriver)
 hotbar.attachedItems[4] = screwdriver
@@ -62,6 +65,12 @@ for _, hidden in ipairs({ "FoodSector", "ContextSector", "VehicleSector" }) do
             and entry.placeholder ~= ({ FoodSector = "Food", ContextSector = "Actions",
                 VehicleSector = "Vehicle" })[hidden],
             "a hidden category must leave no reserved placeholder")
+    end
+    if hidden ~= "ContextSector" then
+        local _, index = byAction(compact, "context")
+        assert(math.abs(Session.new(compact, 0, 0).pages[1].angles[index].center
+            - math.pi / 2) < 0.0001,
+            "the reserved context sector must remain bottom-center when other options hide")
     end
     options.dict[hidden]:setValue(true)
 end
@@ -225,6 +234,9 @@ Providers.observeEquipped(recentPlayer, recentTool)
 withRecent = Providers.build(recentPlayer, 302)
 local session = Session.new(withRecent, 0, 0)
 local angles = session.pages[1].angles
+local _, contextIndex = byAction(withRecent, "context")
+assert(math.abs(angles[contextIndex].center - math.pi / 2) < 0.0001,
+    "Recent must not move the reserved context sector away from six o'clock")
 for _, index in ipairs({ 1, #withRecent - 1, #withRecent }) do
     assert(math.abs(angles[index].span - originalAngles[1].span * 2 / 3) < 0.0001,
         "three equipment sectors must share exactly two original sector widths")
@@ -298,4 +310,8 @@ assert(recentCount == 1 and mixed[#mixed].item == newRecent
     and mixed[1].item == firstGun and mixed[2].item == hammer
     and mixed[3].item == screwdriver and mixed[#mixed - 1].item == secondGun,
     "only one loose item is Recent; attached tool weapons stay clockwise")
+local _, mixedContextIndex = byAction(mixed, "context")
+assert(math.abs(Session.new(mixed, 0, 0).pages[1].angles[mixedContextIndex].center
+    - math.pi / 2) < 0.0001,
+    "context remains bottom-center with two guns, attached tools and Recent")
 print("[RadialReach test] curated shortcuts, stable sectors and native action dispatch passed")

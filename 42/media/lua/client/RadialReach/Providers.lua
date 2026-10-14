@@ -76,6 +76,55 @@ local function slotForSector(sector)
     if sector > 12 then return sector - 3 end
 end
 
+local function isEmptySlot(entry)
+    return entry.enabled == false and entry.action == nil and entry.slot ~= nil
+end
+
+local function reserveContext(others, weaponCount)
+    local current
+    for index, entry in ipairs(others) do
+        if entry.action == "context" then current = index; break end
+    end
+    if not current then return end
+    local total = #others + weaponCount
+    local target = math.floor(total / 2) + 1 - (weaponCount > 0 and 1 or 0)
+    target = math.max(1, math.min(#others, target))
+    while current < target do
+        local from = current + 1
+        for index = from, #others do
+            if isEmptySlot(others[index]) then from = index; break end
+        end
+        local moved = table.remove(others, from)
+        local before = current
+        for index = 1, current - 1 do
+            if others[index].placeholder == "Food" then before = index; break end
+        end
+        table.insert(others, before, moved)
+        current = current + 1
+    end
+    while current > target do
+        local from = current - 1
+        for index = from, 1, -1 do
+            if isEmptySlot(others[index]) then from = index; break end
+        end
+        local moved = table.remove(others, from)
+        current = current - 1
+        local after = current + 1
+        if others[after] and others[after].action == "vehicle" then after = after + 1 end
+        table.insert(others, after, moved)
+    end
+end
+
+local function centerContext(visible)
+    local total, before, weight = 0, nil, nil
+    for _, entry in ipairs(visible) do
+        local span = entry.weight or 1
+        if entry.action == "context" then before, weight = total, span end
+        total = total + span
+    end
+    if before then visible.startOffset = total / 2 - before - (weight - 1) / 2 end
+end
+
 local function pages(choices, title)
     if #choices <= 8 then return choices end
     local result = {}
@@ -124,7 +173,7 @@ function Providers.build(player, now)
     end
     for index = 1, maxSector do
         local slot = slotForSector(index)
-        entries[index] = { label = "Unassigned", enabled = false,
+        entries[index] = { label = "Unassigned", enabled = false, slot = slot,
             placeholder = slot and "Slot " .. tostring(slot) or nil }
     end
     local state = Inventory.get(player, now, true)
@@ -184,6 +233,7 @@ function Providers.build(player, now)
         end
     end
     table.sort(weapons, function(left, right) return left.slot < right.slot end)
+    reserveContext(others, #weapons)
     local visible = {}
     if #weapons > 0 then visible[#visible + 1] = weapons[1] end
     for _, entry in ipairs(others) do visible[#visible + 1] = entry end
@@ -206,6 +256,7 @@ function Providers.build(player, now)
             table.insert(visible, 3, entry)
         end
     end
+    centerContext(visible)
     return visible
 end
 
