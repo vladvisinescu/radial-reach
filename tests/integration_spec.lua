@@ -207,9 +207,16 @@ end
 assert(dividers == 2 and progress == 2,
     "watch readout must use two hairline dividers and a slim condition bar")
 controller:onReleaseLeft()
-assert(wheel.open and wheel.session.latched, "right-stick selection must latch after D-pad release")
+assert(not wheel.open and F.hotbars[0].equips == 1 and not F.joypad.focus
+    and F.buttonsActive,
+    "releasing D-pad left on a selected root hotbar item must use it immediately")
+F.axisY = 0
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.axisY = -1; wheel:update()
 controller:onPressButton(Joypad.RBumper)
-assert(F.hotbars[0].equips == 1 and not F.joypad.focus and F.buttonsActive and #wheel.session.pages == 1,
+controller:onReleaseLeft()
+assert(F.hotbars[0].equips == 2 and not F.joypad.focus and F.buttonsActive and #wheel.session.pages == 1,
     "R1 on a saved hotbar item must dispatch its native default action directly")
 
 F.axisX, F.axisY = 0, 0
@@ -218,10 +225,26 @@ wheel = F.joypad.focus
 F.axisY = -1; wheel:update()
 controller:onReleaseLeft()
 F.rt = true; wheel:update()
-assert(not wheel.open and F.hotbars[0].equips == 2 and F.hotbars[0].equipped == rifle
+assert(not wheel.open and F.hotbars[0].equips == 3 and F.hotbars[0].equipped == rifle
     and not F.joypad.focus and F.buttonsActive,
     "a fresh R2 press must confirm a highlighted hotbar slot and restore gameplay")
 F.rt = false
+F.axisY = -1
+controller:onPressLeft()
+wheel = F.joypad.focus
+controller:onReleaseLeft()
+assert(not wheel.open and F.hotbars[0].equips == 3,
+    "opening with the right stick already held must not auto-select on release")
+F.axisY = 0
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.axisY = -1; wheel:update()
+F.hotbars[0].attachedItems[1] = nil
+controller:onReleaseLeft()
+assert(wheel.open and wheel.notice and F.hotbars[0].equips == 3,
+    "release confirmation must recheck a hotbar assignment changed while open")
+controller:onPressButton(Joypad.XButton)
+F.hotbars[0].attachedItems[1] = rifle
 F.axisY = 0
 ISInventoryPaneContextMenu = { eatItem = function(item, portion, playerNum)
     assert(item == apple and portion == 1 and playerNum == 0)
@@ -232,6 +255,8 @@ wheel = F.joypad.focus
 F.axisX, F.axisY = 0.5, math.sqrt(3) / 2 -- fixed Food anchor, sector 6
 wheel:update()
 controller:onReleaseLeft()
+assert(wheel.open and #wheel.session.pages == 1 and not F.eatCalls,
+    "releasing on a root menu sector must keep it open without consuming food")
 controller:onPressButton(Joypad.RBumper)
 assert(#wheel.session.pages == 2, "R1 must still open an actual menu entry")
 controller:onPressButton(Joypad.AButton)
@@ -418,10 +443,16 @@ wheel = F.joypad.focus
 F.axisX, F.axisY = 0, -1 -- fixed first hotbar slot
 wheel:update()
 controller:onReleaseLeft()
-assert(wheel.open and F.hotbars[0].equips == equips + 2,
-    "latching and D-pad release must not dispatch the direct hotbar action")
+assert(not wheel.open and F.hotbars[0].equips == equips + 3
+    and F.hotbars[0].equipped == crowbar,
+    "root hotbar release must dispatch the same native action as explicit confirmation")
+F.axisY = 0
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.axisY = -1; wheel:update()
 controller:onPressButton(Joypad.AButton)
-assert(not wheel.open and F.hotbars[0].equips == equips + 3 and F.hotbars[0].equipped == crowbar
+controller:onReleaseLeft()
+assert(not wheel.open and F.hotbars[0].equips == equips + 4 and F.hotbars[0].equipped == crowbar
     and not F.joypad.focus and F.buttonsActive,
     "A must equip the selected hotbar item directly and return focus to gameplay")
 

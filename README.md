@@ -91,11 +91,13 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
 Controller input:
 
 1. Hold D-pad left to open. Release without moving the right stick to dismiss.
-2. Move the **right stick** to latch the wheel. Release D-pad left and keep using
-   that same stick. Stick movement alone never equips or consumes anything.
-3. R2 uses the highlighted item or enters a menu on a fresh press. A and R1
-   also confirm highlighted sectors. With the right stick centered, A uses
-   the suggested center action; R2 and R1 leave it alone.
+2. Select a root-level hotbar item with the **right stick**, then release D-pad
+   left to use it immediately. A stick already held when the wheel opens must
+   return to center before it can select anything.
+3. Selecting a menu sector keeps the wheel open on D-pad release. Press R2 to
+   enter the menu or confirm a highlighted item inside it. A and R1 also
+   confirm highlighted sectors. With the right stick centered, A uses the
+   suggested center action; R2 and R1 leave it alone.
 4. B returns one level, or closes at the root. X cancels at any depth.
 5. Recenter the right stick after entering or leaving a submenu before selecting
    again. Moving the left stick closes the wheel and restores movement. Start
@@ -191,10 +193,12 @@ code, permanent bar and NeatUI dependency are not bundled.
 - Test Vehicle beside Context on foot near a car and while seated. Compare its
   choices with native V, confirm a safe action, try a disabled choice and move
   away from the car before confirming a choice. Vehicle release must stay inert.
-- Use a controller at 1280×800. Test quick release, latch, right-stick selection,
-  left-stick movement to dismiss, R2 selection and held-trigger suppression,
-  back at each depth, cancel while still holding left, pause and
-  controller disconnect. No release or directional selection should execute.
+- Use a controller at 1280×800. Test quick release, root hotbar release action,
+  and a right stick already held when opening. Select Food, Actions or Vehicle,
+  release D-pad left, and confirm the menu with R2. Check left-stick movement
+  to dismiss, held-trigger suppression, back at each depth, cancel while still
+  holding left, pause and controller disconnect. Release must not execute a
+  submenu or center suggestion.
 - Check that the vanilla hotbar appears during mouse and keyboard play, while
   the game still applies its usual controller visibility behavior.
 - Assign weapons/tools to hotbar slots through the normal inventory menu. Test

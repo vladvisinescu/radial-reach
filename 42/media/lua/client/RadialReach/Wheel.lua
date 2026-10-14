@@ -387,7 +387,18 @@ function Wheel:onJoypadDown(button)
 end
 
 function Wheel:onJoypadButtonReleased(button)
-    if button == Joypad.DPadLeft and Session.dismissOnRelease(self.session) then self:close() end
+    if button ~= Joypad.DPadLeft or not self.open then return end
+    if #self.session.pages == 1 and getJoypadFocus(self.playerNum) == self then
+        local x = self:sampleStick()
+        local entry = Session.highlighted(self.session)
+        if x ~= nil and entry and entry.enabled ~= false and entry.action
+            and entry.action ~= "context" and entry.action ~= "vehicle"
+            and not entry.children then
+            self:confirm()
+            return
+        end
+    end
+    if Session.dismissOnRelease(self.session) then self:close() end
 end
 
 function Wheel:onJoypadDirLeft() end
