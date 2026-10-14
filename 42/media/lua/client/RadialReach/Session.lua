@@ -6,7 +6,7 @@ local function page(entries, title)
     local total = 0
     for _, entry in ipairs(entries) do total = total + (entry.weight or 1) end
     local step = math.pi * 2 / math.max(1, total)
-    local start = -math.pi / 2 - step / 2
+    local start = -math.pi / 2 - step / 2 + step * (entries.startOffset or 0)
     local angles = {}
     local offset = 0
     for index, entry in ipairs(entries) do

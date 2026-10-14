@@ -28,7 +28,7 @@ end
 local function drawCenterText(wheel, value, center, radius, y, color, alpha)
     local x, width = centerSpan(center, radius, y + 8)
     wheel:setStencilRect(x, y, width, 18)
-    wheel:drawText(value, x, y, color[1], color[2], color[3],
+    wheel:drawTextCentre(value, center, y, color[1], color[2], color[3],
         opacity(wheel, alpha), UIFont.Small)
     wheel:clearStencilRect()
 end

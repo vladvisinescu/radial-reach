@@ -25,16 +25,22 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
 - Equipping a tool or weapon that is not assigned to the hotbar remembers that
   item as one **Recent** sector. It stays available after unequipping while the
   exact item remains carried, and selecting it uses the game's native timed
-  equip or unequip action. Hotbar assignments are untouched. Recent, slot 1
-  and slot 2 each take one third of the original combined space of slots 1
-  and 2; all other sectors keep their angles. Dropping or otherwise losing the
-  exact item removes Recent and restores the original layout on the next open.
-- A custom transient radial gives each numbered hotbar slot its own fixed sector:
-  slots 1–5 run clockwise from the top, and slots 6–9 run back around the other
-  side. Further mod-added slots also get direct sectors. A second weapon from
-  Plysken Attachments Reborn therefore appears directly, without a More weapons
-  menu. Removing an item leaves its sector in place. Empty sectors show faint
-  slot names; unavailable Food, Actions and Vehicle sectors show faint purpose
+  equip or unequip action. Hotbar assignments are untouched. With at least two
+  attached weapons, Recent appears between the first two weapons in the
+  counterclockwise group; those three each take one third of the first two
+  weapons' original combined space. With fewer weapons, Recent shares the
+  first two visible sectors as before. Other sectors keep their angles.
+  Dropping or otherwise losing the exact item removes Recent and restores the
+  original layout on the next open.
+- A custom transient radial gives each numbered hotbar slot its own sector.
+  Attached weapons, identified by Build 42's item weapon type, start at the top
+  and run counterclockwise in saved slot order. Other attached items, empty
+  slots, Food, Nearby actions and Vehicle keep their relative clockwise order.
+  Further mod-added slots also get direct sectors.
+  A second weapon from Plysken Attachments Reborn therefore appears directly,
+  without a More weapons menu. Removing an item leaves its empty slot visible
+  in the nonweapon area. Empty sectors show faint slot names; unavailable Food,
+  Actions and Vehicle sectors show faint purpose
   labels. These sectors remain very dim and cannot be highlighted. Sector fills,
   icons and labels use muted colors, with the selected sector kept clearer.
   A small cream diamond near the inner rim marks a hotbar item held in either
@@ -57,6 +63,8 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   The center shows selected-sector details while an active sector is selected.
   At neutral, it shows a suggested action when one is available; otherwise it
   disappears.
+
+![Example showing the weapon, Recent, other attachment, Food, Nearby actions, Vehicle, empty slot and center areas](docs/radial-areas.png)
 - With all three lower menus enabled, Food, Nearby actions and Vehicle occupy
   fixed lower anchors. Choose a food
   item to eat one full portion immediately through the native timed action,
@@ -207,8 +215,8 @@ code, permanent bar and NeatUI dependency are not bundled.
   check that its sector is gone and the others fill the ring. Turn all three
   off to check the equipment-only wheel, then restore the desired settings.
 - Equip a loose tool or weapon that is not attached to the hotbar. Open the
-  wheel: Recent should appear between the first two equipment slots, with the
-  rest of the ring unmoved. Put it away and select Recent to re-equip it through
+  wheel: with two attached weapons, Recent should appear between them in the
+  counterclockwise group, with the rest of the ring unmoved. Put it away and select Recent to re-equip it through
   the native action. Drop that exact item, reopen the wheel and confirm Recent
   disappears and the first two sectors regain their original size. An equipped
   hotbar item or a non-tool item should not replace Recent.
@@ -264,8 +272,8 @@ code, permanent bar and NeatUI dependency are not bundled.
   Attach a flashlight and confirm its radial sector toggles the light without
   moving it into a hand, just like clicking its vanilla hotbar slot.
   With Plysken Attachments Reborn, attach two weapons including one to a bag;
-  confirm both appear as direct sectors in their saved slot positions. Check
-  that empty sectors stay dim and cannot hover, and that ammo, condition and other
+  confirm both appear as direct sectors from the top counterclockwise in saved
+  slot order. Check that empty sectors stay dim and cannot hover, and that ammo, condition and other
   applicable status appear only in the center for the selected item. Check the
   center disk against a bright scene and verify the text is readable without glow.
   Compare the muted idle sectors with the selected sector and check that the

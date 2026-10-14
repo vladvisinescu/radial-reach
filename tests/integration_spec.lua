@@ -250,8 +250,14 @@ wheel.drawnTexts, wheel.textRecords, wheel.rects = {}, {}, {}
 wheel:prerender()
 local titleX, ammoX, conditionX, ammoValueX, conditionValueX
 for _, record in ipairs(wheel.textRecords) do
+    if record.value == rifle.name
+        and math.abs(record.y - wheel.layoutData.center) < wheel.layoutData.inner then
+        assert(record.alignment == "center" and record.x == wheel.layoutData.center
+            and record.font == UIFont.Small and record.alpha == 0.94,
+            "the selected item title must be centered in the disk")
+        titleX = record.x
+    end
     if record.alignment == "left" or record.alignment == "right" then
-        if record.value == rifle.name then titleX = record.x end
         if record.value == "Ammo" then ammoX = record.x end
         if record.value == "Cond" then conditionX = record.x end
         if record.value == "8/15" then ammoValueX = record.x end
@@ -260,12 +266,11 @@ for _, record in ipairs(wheel.textRecords) do
             and record.x < wheel.layoutData.center + wheel.layoutData.inner
             and math.abs(record.y - wheel.layoutData.center) < wheel.layoutData.inner,
             "center readout must stay padded inside its curved border")
-        local title = record.value == rifle.name
         local value = record.alignment == "right"
-        local color = (title or value) and Theme.light1 or Theme.light3
+        local color = value and Theme.light1 or Theme.light3
         assert(record.font == UIFont.Small and record.red == color[1]
             and record.green == color[2] and record.blue == color[3]
-            and record.alpha == ((title or value) and 0.94 or 0.62),
+            and record.alpha == (value and 0.94 or 0.62),
             "central data must use the slim font with brighter right-aligned values")
     end
 end
@@ -700,6 +705,12 @@ wheel:prerender()
 assert(#wheel.drawing <= 200 and wheel.centerVisible
     and table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
     "an available suggestion must appear in the center before any selection")
+local suggestionCentered = false
+for _, record in ipairs(wheel.textRecords or {}) do
+    if record.value == "Suggested action" and record.alignment == "center"
+        and record.x == wheel.layoutData.center then suggestionCentered = true end
+end
+assert(suggestionCentered, "center action titles must be centered in the disk")
 local middle = wheel.layoutData.center
 wheel:onMouseDown(middle, middle)
 wheel:onMouseUp(middle, middle)

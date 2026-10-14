@@ -168,24 +168,43 @@ function Providers.build(player, now)
         entries[8] = { label = "Vehicle", placeholder = "Vehicle",
             action = "vehicle", enabled = Vehicle.available(player) }
     end
-    -- Remove hidden categories before geometry is built. Every remaining
-    -- sector then receives an equal share of the ring on the next opening.
-    local visible = {}
+    -- Keep non-weapon sectors in their existing clockwise order. Place
+    -- attached weapons in hotbar-slot order counterclockwise from the top.
+    local weapons, others = {}, {}
     for index = 1, maxSector do
         if (index ~= 6 or showFood) and (index ~= 7 or showContext)
             and (index ~= 8 or showVehicle) then
-            visible[#visible + 1] = entries[index]
+            local entry = entries[index]
+            if entry.action == "equipment" and entry.item.IsWeapon
+                and entry.item:IsWeapon() then
+                weapons[#weapons + 1] = entry
+            else
+                others[#others + 1] = entry
+            end
         end
     end
+    table.sort(weapons, function(left, right) return left.slot < right.slot end)
+    local visible = {}
+    if #weapons > 0 then visible[#visible + 1] = weapons[1] end
+    for _, entry in ipairs(others) do visible[#visible + 1] = entry end
+    for index = #weapons, 2, -1 do visible[#visible + 1] = weapons[index] end
     local recent = recentItem(player, hotbar, state)
     if recent then
-        -- Three items share precisely the angular space of equipment sectors
-        -- one and two. Every other sector keeps its existing size and position.
-        visible[1].weight, visible[2].weight = 2 / 3, 2 / 3
         local entry = { label = recent:getDisplayName(), action = "recentEquipment",
             item = recent, texture = recent:getTex(), weight = 2 / 3 }
         if inVehicle then entry.enabled = false end
-        table.insert(visible, 3, entry)
+        if #weapons >= 2 then
+            -- The first two attached weapons straddle the top seam. Squeeze
+            -- Recent between them without shifting any other sector.
+            visible[1].weight, visible[#visible].weight = 2 / 3, 2 / 3
+            visible[#visible + 1] = entry
+            visible.startOffset = 1 / 3
+        else
+            -- With fewer than two attached weapons, retain the original
+            -- Recent layout beside the first two equipment positions.
+            visible[1].weight, visible[2].weight = 2 / 3, 2 / 3
+            table.insert(visible, 3, entry)
+        end
     end
     return visible
 end

@@ -11,18 +11,31 @@ local player = F.player(0, { rifle, pistol, hammer, extra, apple })
 local hotbar = F.hotbars[0]
 hotbar.attachedItems = { [1] = rifle, [3] = pistol, [2] = hammer }
 F.prompts[0].available = true
+local function find(entries, predicate)
+    for index, entry in ipairs(entries) do
+        if predicate(entry) then return entry, index end
+    end
+end
+local function bySlot(entries, slot)
+    return find(entries, function(entry)
+        return entry.slot == slot or entry.placeholder == "Slot " .. slot
+    end)
+end
+local function byAction(entries, action)
+    return find(entries, function(entry) return entry.action == action end)
+end
 local entries = Providers.build(player, 100)
-assert(entries[1].item == rifle and entries[3].item == pistol
-    and entries[2].item == hammer and entries[11].enabled == false,
-    "numbered hotbar slots must keep fixed positions with empty sectors left in place")
+assert(entries[1].item == rifle and entries[#entries].item == hammer
+    and entries[#entries - 1].item == pistol and bySlot(entries, 8).enabled == false,
+    "attached weapons must run counterclockwise from the top in native slot order")
 assert(entries[1].action == "equipment" and not entries[1].children
-    and entries[2].action == "equipment" and not entries[2].children,
+    and entries[#entries].action == "equipment" and not entries[#entries].children,
     "each hotbar item must expose its default action directly")
-assert(entries[6].label == "Food" and entries[7].action == "context" and entries[7].enabled,
-    "food and context gateways must occupy fixed lower sectors")
-assert(entries[4].placeholder == "Slot 4" and entries[5].placeholder == "Slot 5"
-    and entries[6].placeholder == "Food" and entries[7].placeholder == "Actions"
-    and entries[8].placeholder == "Vehicle", "fixed sectors must explain empty positions")
+assert(entries[4].label == "Food" and entries[5].action == "context" and entries[5].enabled,
+    "food and context gateways must keep their order in the clockwise area")
+assert(entries[2].placeholder == "Slot 4" and entries[3].placeholder == "Slot 5"
+    and entries[4].placeholder == "Food" and entries[5].placeholder == "Actions"
+    and entries[6].placeholder == "Vehicle", "empty sectors must explain their positions")
 local options = PZAPI.ModOptions.Dict.RadialReach
 assert(options and #PZAPI.ModOptions.Data == 1
     and options.dict.FoodSector.value and options.dict.ContextSector.value
@@ -32,9 +45,8 @@ for _, hidden in ipairs({ "FoodSector", "ContextSector", "VehicleSector" }) do
     options.dict[hidden]:setValue(false)
     local compact = Providers.build(player, 100)
     assert(#compact == 11 and compact[1].item == rifle
-        and compact[9].placeholder == "Slot 8"
-        and compact[10].placeholder == "Slot 7"
-        and compact[11].placeholder == "Slot 6",
+        and compact[#compact].item == hammer
+        and compact[#compact - 1].item == pistol,
         "removing any one category must give its slice to the remaining sectors")
     for _, entry in ipairs(compact) do
         assert(entry.action ~= ({ FoodSector = "food", ContextSector = "context",
@@ -50,7 +62,8 @@ options.dict.ContextSector:setValue(false)
 options.dict.VehicleSector:setValue(false)
 local equipmentOnly = Providers.build(player, 100)
 assert(#equipmentOnly == 9 and equipmentOnly[1].item == rifle
-    and equipmentOnly[6].placeholder == "Slot 9",
+    and equipmentOnly[#equipmentOnly].item == hammer
+    and bySlot(equipmentOnly, 9).enabled == false,
     "turning off all three categories must leave nine evenly spaced hotbar sectors")
 options.dict.FoodSector:setValue(true)
 options.dict.ContextSector:setValue(true)
@@ -59,15 +72,15 @@ for _, entry in ipairs(entries) do
     assert(entry.item ~= extra and (not entry.children or not entry.children[1] or entry.children[1].item ~= extra),
         "unassigned equippable inventory must not populate the equipment wheel")
 end
-local equip = entries[3]
+local equip = bySlot(entries, 3)
 assert(Providers.available(player, equip, 100))
 hotbar.allowed = false
 assert(not Providers.available(player, equip, 100)
-    and Providers.build(player, 100)[3].enabled ~= false,
+    and bySlot(Providers.build(player, 100), 3).enabled ~= false,
     "native busy states must prevent equipping without freezing the saved shortcut")
 Providers.execute(player, equip)
 assert(hotbar.activations == 0, "the native busy gate must still reject action dispatch")
-local busyEntry = Providers.build(player, 100)[3]
+local busyEntry = bySlot(Providers.build(player, 100), 3)
 hotbar.allowed = true
 assert(Providers.available(player, busyEntry, 101),
     "an equipment leaf built while busy must become available when the native action finishes")
@@ -80,7 +93,7 @@ local flashlight = F.item("Base.Flashlight", "InventoryItem", "Light")
 flashlight.activatable = true
 table.insert(player.inventory.values, flashlight)
 hotbar.attachedItems[4] = flashlight
-local lightEntry = Providers.build(player, 110)[4]
+local lightEntry = bySlot(Providers.build(player, 110), 4)
 assert(Providers.available(player, lightEntry, 110),
     "an attached activatable light must be available in its radial sector")
 Providers.execute(player, lightEntry)
@@ -95,30 +108,33 @@ assert(hotbar.activations == 3 and not flashlight.activated,
     "dispatch must ignore a hotbar slot whose assignment changed")
 hotbar.attachedItems[6] = extra
 local extraEntries = Providers.build(player, 120)
-assert(extraEntries[1].item == rifle and extraEntries[12].item == extra
-    and not extraEntries[1].children and not extraEntries[12].children,
+assert(extraEntries[1].item == rifle and bySlot(extraEntries, 6).item == extra
+    and not extraEntries[1].children and not bySlot(extraEntries, 6).children,
     "another weapon slot must have its own direct sector")
 hotbar.attachedItems[10] = extra
 extraEntries = Providers.build(player, 120)
-assert(extraEntries[13].item == extra and not extraEntries[13].children,
+assert(bySlot(extraEntries, 10).item == extra and not bySlot(extraEntries, 10).children,
     "additional modded hotbar slots must remain directly accessible")
 hotbar.attachedItems[10] = nil
 player.vehicle = {}
 entries = Providers.build(player, 121)
-assert(entries[1].enabled == false and entries[6].enabled == false
-    and entries[7].enabled == false and entries[8].enabled,
+assert(entries[1].enabled == false
+    and find(entries, function(entry) return entry.placeholder == "Food" end).enabled == false
+    and byAction(entries, "context").enabled == false
+    and byAction(entries, "vehicle").enabled,
     "a seated player must see only Vehicle as an active lower shortcut")
 player.vehicle = nil
 hotbar.attachedItems[6] = nil
 hotbar.attachedItems[1] = nil
 entries = Providers.build(player, 150)
-assert(entries[3].item == pistol and entries[1].enabled == false,
-    "removing a shortcut must not shift the other equipment sectors")
+assert(entries[1].item == hammer and entries[#entries].item == pistol
+    and bySlot(entries, 1).enabled == false,
+    "removing a shortcut must preserve its placeholder and weapon ordering")
 hotbar.attachedItems[3] = nil
 assert(not Providers.available(player, equip, 150), "a stale or missing hotbar item must fail revalidation")
 F.prompts[0].available = false
-assert(not Providers.available(player, entries[7], 200), "context availability must be rechecked at confirmation")
-local food = entries[6].children[1]
+assert(not Providers.available(player, byAction(entries, "context"), 200), "context availability must be rechecked at confirmation")
+local food = find(entries, function(entry) return entry.placeholder == "Food" end).children[1]
 assert(food.action == "food" and food.item == apple and not food.children,
     "choosing a food item must execute directly without another submenu")
 local eatCalls = {}
@@ -155,7 +171,8 @@ HandcraftLogic = { new = function()
 end }
 ISInventoryPaneContextMenu.getContainers = function() return {} end
 local cannedEntry
-for _, choice in ipairs(Providers.build(player, 210)[6].children) do
+for _, choice in ipairs(find(Providers.build(player, 210),
+    function(entry) return entry.placeholder == "Food" end).children) do
     if choice.item == canned then cannedEntry = choice end
 end
 assert(cannedEntry and Providers.available(player, cannedEntry, 210))
@@ -170,7 +187,7 @@ assert(not Providers.available(player, food, 200), "consumed or dropped food mus
 player.dead = true
 assert(not Providers.available(player, food, 200))
 
--- One remembered non-hotbar tool shares the angular space of slots 1 and 2.
+-- One remembered non-hotbar tool shares the angular space of the first two weapons.
 local saved = F.item("Base.Saved", "HandWeapon")
 local other = F.item("Base.Other", "HandWeapon")
 local recentTool = F.item("Base.Tool", "InventoryItem", "Tool")
@@ -186,31 +203,32 @@ assert(#Providers.build(recentPlayer, 301) == #original,
     "hotbar items and unrelated equipped items must not create a recent sector")
 Providers.observeEquipped(recentPlayer, recentTool)
 local withRecent = Providers.build(recentPlayer, 302)
-assert(#withRecent == #original + 1 and withRecent[3].item == recentTool
-    and withRecent[3].action == "recentEquipment"
-    and withRecent[1].item == saved and withRecent[2].item == other,
+assert(#withRecent == #original + 1 and withRecent[#withRecent].item == recentTool
+    and withRecent[#withRecent].action == "recentEquipment"
+    and withRecent[1].item == saved and withRecent[#withRecent - 1].item == other,
     "the last equipped non-hotbar tool must enter its own root sector")
 local nextTool = F.item("Base.NextTool", "HandWeapon", "ToolWeapon")
 recentPlayer.inventory.values[#recentPlayer.inventory.values + 1] = nextTool
 Providers.observeEquipped(recentPlayer, nextTool)
-assert(Providers.build(recentPlayer, 302)[3].item == nextTool,
+local replaced = Providers.build(recentPlayer, 302)
+assert(replaced[#replaced].item == nextTool,
     "equipping another loose weapon must replace the single recent item")
 Providers.observeEquipped(recentPlayer, recentTool)
 withRecent = Providers.build(recentPlayer, 302)
 local session = Session.new(withRecent, 0, 0)
 local angles = session.pages[1].angles
-for index = 1, 3 do
+for _, index in ipairs({ 1, #withRecent - 1, #withRecent }) do
     assert(math.abs(angles[index].span - originalAngles[1].span * 2 / 3) < 0.0001,
         "three equipment sectors must share exactly two original sector widths")
     Session.sample(session, math.cos(angles[index].center), math.sin(angles[index].center))
     assert(session.selected == index, "mouse and stick selection must match squeezed sectors")
 end
-for index = 4, #withRecent do
-    assert(math.abs(angles[index].center - originalAngles[index - 1].center) < 0.0001
-        and math.abs(angles[index].span - originalAngles[index - 1].span) < 0.0001,
+for index = 2, #withRecent - 2 do
+    assert(math.abs(angles[index].center - originalAngles[index].center) < 0.0001
+        and math.abs(angles[index].span - originalAngles[index].span) < 0.0001,
         "all other sectors must retain their original position and size")
 end
-local recentEntry = withRecent[3]
+local recentEntry = withRecent[#withRecent]
 assert(Providers.available(recentPlayer, recentEntry, 302))
 local nativeEquips, nativeUnequips = {}, {}
 ISInventoryPaneContextMenu.equipWeapon = function(item, primary, both, playerNum)
@@ -234,7 +252,7 @@ assert(not Providers.available(recentPlayer, recentEntry, 303),
     "a dropped recent item must fail confirmation revalidation")
 local restored = Providers.build(recentPlayer, 303)
 local restoredAngles = Session.new(restored, 0, 0).pages[1].angles
-assert(#restored == #original and restored[3].placeholder == original[3].placeholder,
+assert(#restored == #original and restored[#restored].item == original[#original].item,
     "losing the recent item must remove its slot")
 for index = 1, #restored do
     assert(math.abs(restoredAngles[index].center - originalAngles[index].center) < 0.0001,
@@ -246,7 +264,8 @@ recentPlayer.secondary = other
 assert(#Providers.build(recentPlayer, 304) == #original,
     "a hotbar item in the secondary hand must not become recent")
 recentPlayer.secondary = nextTool
-assert(Providers.build(recentPlayer, 305)[3].item == nextTool,
+local inSecondHand = Providers.build(recentPlayer, 305)
+assert(inSecondHand[#inSecondHand].item == nextTool,
     "a loose tool already in the secondary hand must be remembered on opening")
 recentHotbar.attachedItems[3] = nextTool
 assert(#Providers.build(recentPlayer, 306) == #original,
