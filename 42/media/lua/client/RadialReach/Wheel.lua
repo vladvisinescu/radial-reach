@@ -6,6 +6,8 @@ local Theme = require "RadialReach/Theme"
 local Wheel = ISPanelJoypad:derive("RadialReachWheel")
 local LEFT_STICK_DISMISS_ZONE = 0.4
 local CENTER_FACETS = 64
+local CENTER_RADIUS_INSET = 2
+local CENTER_BORDER_WIDTH = 10
 local WARNING_ARC_FACETS = 6
 local IDLE_TIMEOUT_MS = 5000
 local IDLE_FADE_MS = 700
@@ -144,7 +146,7 @@ function Wheel:rebuildGeometry()
     -- Cache a sufficiently fine center disk and outline so the edge reads as
     -- round at 1280x800 without recalculating trigonometry every frame.
     local center = layout.center
-    local radius = layout.inner - 7
+    local radius = layout.inner - CENTER_RADIUS_INSET
     self.centerFaces = {}
     for facet = 1, CENTER_FACETS do
         local first = (facet - 1) * math.pi * 2 / CENTER_FACETS
@@ -157,10 +159,12 @@ function Wheel:rebuildGeometry()
                 center + x2 * radius, center + y2 * radius,
                 center, center },
             outline = {
-                center + x1 * (radius - 5), center + y1 * (radius - 5),
+                center + x1 * (radius - CENTER_BORDER_WIDTH),
+                center + y1 * (radius - CENTER_BORDER_WIDTH),
                 center + x1 * radius, center + y1 * radius,
                 center + x2 * radius, center + y2 * radius,
-                center + x2 * (radius - 5), center + y2 * (radius - 5) },
+                center + x2 * (radius - CENTER_BORDER_WIDTH),
+                center + y2 * (radius - CENTER_BORDER_WIDTH) },
         }
     end
 end
@@ -364,9 +368,9 @@ function Wheel:prerender()
     if not self.centerVisible then return end
     local center = layout.center
     local highlighted = Session.highlighted(self.session)
-    local radius = layout.inner - 7
+    local radius = layout.inner - CENTER_RADIUS_INSET
     local centerReady = #self.session.pages == 1 and self.centerAction and not highlighted
-    local accent = self.notice and ORANGE or Theme.gray
+    local accent = self.notice and ORANGE or GREEN
     for _, face in ipairs(self.centerFaces) do
         local fill, outline = face.fill, face.outline
         self:drawPolygon(nil, fill[1], fill[2], fill[3], fill[4],
@@ -375,19 +379,20 @@ function Wheel:prerender()
         self:drawPolygon(nil, outline[1], outline[2], outline[3], outline[4],
             outline[5], outline[6], outline[7], outline[8],
             accent[1], accent[2], accent[3],
-            opacity(self, (centerReady or highlighted or self.notice) and 0.48 or 0.22))
+            opacity(self, (centerReady or highlighted or self.notice) and 0.45 or 0.22))
     end
     -- A few faint scan lines suggest a terminal without adding text or UI
     -- outside the center disk.
     for offset = -40, 40, 20 do
-        local lineX, lineWidth = centerSpan(center, radius - 10, center + offset)
+        local lineX, lineWidth = centerSpan(center,
+            radius - CENTER_BORDER_WIDTH - 5, center + offset)
         self:drawRect(lineX, center + offset, lineWidth, 1, opacity(self, 0.07),
             GREEN[1], GREEN[2], GREEN[3])
     end
     local label = self.notice or (highlighted and highlighted.label)
         or (centerReady and self.centerAction.label)
     if label then
-        local contentRadius = radius - 12
+        local contentRadius = radius - CENTER_BORDER_WIDTH - 7
         local status = not self.notice and highlighted and highlighted.action == "equipment"
             and selectedStatus or nil
         local hasStatus = status and (status.first or status.second)
@@ -452,7 +457,7 @@ function Wheel:onMouseDown(x, y)
     -- Match vanilla ISRadialMenu: an explicit press selects the action. A UI
     -- change can redirect the following release, so releases must be inert.
     local dx, dy = x - self.layoutData.center, y - self.layoutData.center
-    local centerRadius = self.layoutData.inner - 7
+    local centerRadius = self.layoutData.inner - CENTER_RADIUS_INSET
     if dx * dx + dy * dy > self.layoutData.outer * self.layoutData.outer then
         self:close()
     elseif dx * dx + dy * dy > centerRadius * centerRadius then
