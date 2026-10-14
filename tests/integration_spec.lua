@@ -34,7 +34,7 @@ ISVehicleMenu = { getVehicleToInteractWith = function(current)
 end }
 UIFont = { Small = "Small", Code = "Code", SdfBold = "SdfBold" }
 getTexture = function(path)
-    assert(path == "media/ui/RadioButtonCircle.png")
+    assert(path == "media/ui/craftingMenus/Icon_List.png")
     return { path = path }
 end
 ISPanelJoypad = {}

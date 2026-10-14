@@ -12,7 +12,7 @@ local CENTER_DETAIL_ZOOM = 0.42
 local WARNING_ARC_FACETS = 6
 local IDLE_TIMEOUT_MS = 5000
 local IDLE_FADE_MS = 700
-local CONTEXT_DOT = getTexture("media/ui/RadioButtonCircle.png")
+local CONTEXT_LIST = getTexture("media/ui/craftingMenus/Icon_List.png")
 local GREEN, ORANGE = Theme.green, Theme.orange
 local TEXT, DETAIL = Theme.light1, Theme.light3
 
@@ -335,13 +335,11 @@ function Wheel:prerender()
             self:drawTextureScaledAspect(entry.texture, point.x - 18, point.y - 18,
                 36, 36, opacity(self, selected and 0.94 or enabled and 0.77 or 0.11),
                 tint[1], tint[2], tint[3])
-        elseif enabled and entry.action == "context" and CONTEXT_DOT then
+        elseif enabled and entry.action == "context" and CONTEXT_LIST then
             local tint = selected and Theme.light1 or Theme.light3
-            for dot = -1, 1 do
-                self:drawTextureScaledAspect(CONTEXT_DOT, point.x + dot * 13 - 4,
-                    point.y - 4, 8, 8, opacity(self, selected and 0.92 or 0.70),
-                    tint[1], tint[2], tint[3])
-            end
+            self:drawTextureScaledAspect(CONTEXT_LIST, point.x - 18, point.y - 18,
+                36, 36, opacity(self, selected and 0.94 or 0.77),
+                tint[1], tint[2], tint[3])
         elseif enabled then
             local label = entry.action == "context" and "..." or entry.label
             local tint = selected and Theme.light1 or Theme.light3
