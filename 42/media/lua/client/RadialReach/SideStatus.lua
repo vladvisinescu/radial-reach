@@ -7,6 +7,7 @@ SideStatus.panels = {}
 
 local WIDTH, ICON_SIZE, ICON_GAP, ICON_MARGIN, BAR_WIDTH = 112, 12, 10, 7, 64
 local TEXT_INSET = ICON_MARGIN + ICON_SIZE + ICON_GAP
+local AIM_TEXT_INSET = ICON_MARGIN + ICON_SIZE + 6
 local FADE_HALF_MS = 45
 local AIM_OFFSET_X, AIM_MIN_OFFSET_X = 80, 20
 local TEXT = { 0.96, 0.96, 0.92 }
@@ -111,13 +112,13 @@ end
 
 local function drawValue(panel, value, x, y, side, opacity)
     if side > 0 then
-        panel:drawText(value, x + 1, y + 1, 0, 0, 0, 0.95 * opacity, UIFont.Dialogue)
-        panel:drawText(value, x, y, TEXT[1], TEXT[2], TEXT[3], opacity, UIFont.Dialogue)
+        panel:drawText(value, x + 1, y + 1, 0, 0, 0, 0.95 * opacity, panel.font)
+        panel:drawText(value, x, y, TEXT[1], TEXT[2], TEXT[3], opacity, panel.font)
     else
         panel:drawTextRight(value, x + 1, y + 1, 0, 0, 0,
-            0.95 * opacity, UIFont.Dialogue)
+            0.95 * opacity, panel.font)
         panel:drawTextRight(value, x, y, TEXT[1], TEXT[2], TEXT[3],
-            opacity, UIFont.Dialogue)
+            opacity, panel.font)
     end
 end
 
@@ -139,19 +140,30 @@ function SideStatus:update()
         return
     end
 
+    self.cursorMode = player:isAiming() and canUseAimCursor(self.playerNum)
+    if self.cursorMode then
+        self.font = UIFont.Small
+        self.fontHeight = self.aimFontHeight
+        self.rowHeight = self.aimRowHeight
+        self.textInset = AIM_TEXT_INSET
+    else
+        self.font = UIFont.Dialogue
+        self.fontHeight = self.normalFontHeight
+        self.rowHeight = self.normalRowHeight
+        self.textInset = TEXT_INSET
+    end
+
     local zoom = math.max(0.5, getCore():getZoom(self.playerNum))
     local height = #self.rows * self.rowHeight + 4
     self:setHeight(height)
     local left, top = getPlayerScreenLeft(self.playerNum), getPlayerScreenTop(self.playerNum)
     local right = left + getPlayerScreenWidth(self.playerNum)
     local bottom = top + getPlayerScreenHeight(self.playerNum)
-    if player:isAiming() and canUseAimCursor(self.playerNum) then
-        self.cursorMode = true
+    if self.cursorMode then
         self.fade = nil
         self.opacity = 1
         return
     end
-    self.cursorMode = false
 
     local px, py, pz = player:getX(), player:getY(), player:getZ()
     local screenX = isoToScreenX(self.playerNum, px, py, pz)
@@ -200,10 +212,10 @@ function SideStatus:prerender()
         local iconX, valueX
         if side > 0 then
             iconX = ICON_MARGIN
-            valueX = TEXT_INSET
+            valueX = self.textInset
         else
             iconX = WIDTH - ICON_MARGIN - ICON_SIZE
-            valueX = WIDTH - TEXT_INSET
+            valueX = WIDTH - self.textInset
         end
         drawIcon(self, row.kind, iconX + 1, iconY + 1, SHADOW, opacity)
         drawIcon(self, row.kind, iconX, iconY, color, opacity)
@@ -218,10 +230,15 @@ end
 
 function SideStatus:new(playerNum)
     local fontHeight = getTextManager():getFontHeight(UIFont.Dialogue)
+    local aimFontHeight = getTextManager():getFontHeight(UIFont.Small)
     local rowHeight = math.max(fontHeight, ICON_SIZE) + 3
     local panel = ISPanel.new(self, 0, 0, WIDTH, rowHeight + 4)
     panel.playerNum, panel.side, panel.rows = playerNum, 1, {}
-    panel.fontHeight, panel.rowHeight = fontHeight, rowHeight
+    panel.font, panel.fontHeight, panel.rowHeight = UIFont.Dialogue, fontHeight, rowHeight
+    panel.normalFontHeight, panel.normalRowHeight = fontHeight, rowHeight
+    panel.aimFontHeight = aimFontHeight
+    panel.aimRowHeight = math.max(aimFontHeight, ICON_SIZE) + 2
+    panel.textInset = TEXT_INSET
     panel.background = false
     panel:initialise()
     panel:instantiate()

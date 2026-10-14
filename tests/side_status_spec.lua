@@ -29,8 +29,9 @@ isGamePaused = function() return false end
 UIFont = { Small = "Small", Medium = "Medium", Dialogue = "Dialogue" }
 getTextManager = function()
     return { getFontHeight = function(_, font)
-        assert(font == UIFont.Dialogue)
-        return 20
+        if font == UIFont.Dialogue then return 20 end
+        if font == UIFont.Small then return 14 end
+        error("unexpected font")
     end }
 end
 RadialReach = { wheels = {} }
@@ -145,6 +146,10 @@ panel:prerender()
 assert(panel.cursorMode and panel.x == 480 and panel.y == 300 - panel.height / 2
     and panel.texts[2].side == "left" and panel.opacity == 1,
     "desktop mouse aiming must put the full readout to the cursor's right")
+assert(panel.texts[2].font == "Small" and panel.rowHeight == 16
+    and panel.texts[4].y - panel.texts[2].y == 16
+    and panel.texts[2].x == 25 and panel.height == 36,
+    "aiming must use smaller native text with tighter row and icon spacing")
 local cursorTextX = panel.texts[2].x
 F.mouseX = 500
 F.forwardX, F.forwardY = 1, 0
@@ -165,7 +170,8 @@ assert(panel.cursorMode and panel.opacity == 1 and panel.x == 480,
     "cursor readout should reappear as soon as it fits on a rendered frame")
 F.steamDeck = true
 panel:update()
-assert(not panel.cursorMode and panel.x < 640,
+assert(not panel.cursorMode and panel.x < 640
+    and panel.font == UIFont.Dialogue and panel.rowHeight == 23,
     "Steam Deck must retain player-relative placement while aiming")
 F.steamDeck = false
 JoypadState.players[1] = {}
@@ -179,6 +185,10 @@ assert(not panel.cursorMode,
     "non-desktop platforms must not use cursor placement")
 F.desktop = true
 F.aiming = false
+panel:update()
+assert(not panel.cursorMode and panel.font == UIFont.Dialogue
+    and panel.rowHeight == 23,
+    "leaving aim mode must restore the original font and spacing")
 RadialReach.wheels[0] = { open = true }
 panel:update()
 assert(#panel.rows == 0, "the side readout must disappear while the radial is open")
