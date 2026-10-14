@@ -240,7 +240,10 @@ function Wheel:prerender()
                 face[7], face[8], red, green, blue, enabled and 0.94 or 0.14)
         end
         local point = self.geometry[index]
-        if entry.texture then
+        if not enabled and entry.placeholder then
+            self:drawTextCentre(entry.placeholder, point.x, point.y - 8,
+                TEXT[1], TEXT[2], TEXT[3], 0.26, UIFont.Small)
+        elseif entry.texture then
             self:drawTextureScaledAspect(entry.texture, point.x - 18, point.y - 18,
                 36, 36, enabled and 1 or 0.12, 1, 1, 1)
         elseif enabled and entry.action == "context" and CONTEXT_DOT then

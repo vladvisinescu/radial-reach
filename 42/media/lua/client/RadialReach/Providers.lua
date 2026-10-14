@@ -27,6 +27,12 @@ local function sectorForSlot(slot)
     return slot + 3 -- Extra mod slots also remain direct sectors.
 end
 
+local function slotForSector(sector)
+    if sector <= 5 then return sector end
+    if sector >= 9 and sector <= 12 then return 18 - sector end
+    if sector > 12 then return sector - 3 end
+end
+
 local function pages(choices, title)
     if #choices <= 8 then return choices end
     local result = {}
@@ -70,7 +76,11 @@ function Providers.build(player, now)
         end
         table.sort(slots)
     end
-    for index = 1, maxSector do entries[index] = { label = "Unassigned", enabled = false } end
+    for index = 1, maxSector do
+        local slot = slotForSector(index)
+        entries[index] = { label = "Unassigned", enabled = false,
+            placeholder = slot and "Slot " .. tostring(slot) or nil }
+    end
     local state = Inventory.get(player, now, true)
     if hotbar then
         for _, slot in ipairs(slots) do
@@ -97,12 +107,15 @@ function Providers.build(player, now)
         if left.label ~= right.label then return left.label < right.label end
         return tostring(left.item:getID()) < tostring(right.item:getID())
     end)
-    entries[6] = { label = "Food", children = pages(food, "food"), enabled = #food > 0 and not inVehicle,
+    entries[6] = { label = "Food", placeholder = "Food", children = pages(food, "food"),
+        enabled = #food > 0 and not inVehicle,
         texture = state.food[1] and state.food[1]:getTex() or nil }
     local prompts = getButtonPrompts(player:getPlayerNum())
     local context = prompts and prompts:getInteractOptionsButtonObjects(nil) or nil
-    entries[7] = { label = "Nearby actions", action = "context", enabled = context ~= nil and not inVehicle }
-    entries[8] = { label = "Vehicle", action = "vehicle", enabled = Vehicle.available(player) }
+    entries[7] = { label = "Nearby actions", placeholder = "Actions",
+        action = "context", enabled = context ~= nil and not inVehicle }
+    entries[8] = { label = "Vehicle", placeholder = "Vehicle",
+        action = "vehicle", enabled = Vehicle.available(player) }
     return entries
 end
 

@@ -19,6 +19,9 @@ assert(entries[1].action == "equipment" and not entries[1].children
     "each hotbar item must expose its default action directly")
 assert(entries[6].label == "Food" and entries[7].action == "context" and entries[7].enabled,
     "food and context gateways must occupy fixed lower sectors")
+assert(entries[4].placeholder == "Slot 4" and entries[5].placeholder == "Slot 5"
+    and entries[6].placeholder == "Food" and entries[7].placeholder == "Actions"
+    and entries[8].placeholder == "Vehicle", "fixed sectors must explain empty positions")
 for _, entry in ipairs(entries) do
     assert(entry.item ~= extra and (not entry.children or not entry.children[1] or entry.children[1].item ~= extra),
         "unassigned equippable inventory must not populate the equipment wheel")

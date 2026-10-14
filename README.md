@@ -23,8 +23,9 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   slots 1–5 run clockwise from the top, and slots 6–9 run back around the other
   side. Further mod-added slots also get direct sectors. A second weapon from
   Plysken Attachments Reborn therefore appears directly, without a More weapons
-  menu. Removing an item leaves its sector in place. Empty sectors are very dim
-  and cannot be highlighted. When a hotbar item is selected, the center shows
+  menu. Removing an item leaves its sector in place. Empty sectors show faint
+  slot names; unavailable Food, Actions and Vehicle sectors show faint purpose
+  labels. These sectors remain very dim and cannot be highlighted. When a hotbar item is selected, the center shows
   ammo count (including a chambered round), condition, or a relevant charge,
   contents, or radio battery level. The center uses a dark disk
   with a smooth round outline and a watch-like readout: text rows follow the

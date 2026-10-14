@@ -55,19 +55,19 @@ function ISPanelJoypad:drawPolygon(_, ...)
     self.drawing[#self.drawing + 1] = { alpha = values[12], red = values[9] }
 end
 function ISPanelJoypad:drawTextureScaledAspect() end
-local function recordText(self, value, x, y, red, green, blue, alignment)
+local function recordText(self, value, x, y, red, green, blue, alpha, alignment)
     assert(x >= 0 and x < self.width and y >= 0 and y < self.height)
     self.drawnTexts = self.drawnTexts or {}
     self.drawnTexts[#self.drawnTexts + 1] = value
     self.textRecords = self.textRecords or {}
     self.textRecords[#self.textRecords + 1] = { value = value, x = x, y = y,
-        red = red, green = green, blue = blue, alignment = alignment }
+        red = red, green = green, blue = blue, alpha = alpha, alignment = alignment }
 end
-function ISPanelJoypad:drawTextCentre(value, x, y, red, green, blue)
-    recordText(self, value, x, y, red, green, blue, "center")
+function ISPanelJoypad:drawTextCentre(value, x, y, red, green, blue, alpha)
+    recordText(self, value, x, y, red, green, blue, alpha, "center")
 end
-function ISPanelJoypad:drawText(value, x, y, red, green, blue)
-    recordText(self, value, x, y, red, green, blue, "left")
+function ISPanelJoypad:drawText(value, x, y, red, green, blue, alpha)
+    recordText(self, value, x, y, red, green, blue, alpha, "left")
 end
 function ISPanelJoypad:setStencilRect(x, y, width, height)
     assert(x >= 0 and y >= 0 and x + width <= self.width and y + height <= self.height)
@@ -146,6 +146,16 @@ assert(#wheel.drawing <= 200, "cached radial and center geometry must keep activ
 assert(wheel.drawing[1].alpha == 0.94 and wheel.drawing[5].alpha == 0.14
     and wheel.drawing[49].alpha == 0.98,
     "active sectors, empty sectors and the dark center must have distinct opacity")
+local placeholders = {}
+for _, record in ipairs(wheel.textRecords or {}) do
+    if record.value == "Slot 4" or record.value == "Slot 5" then
+        assert(record.alignment == "center" and record.alpha == 0.26,
+            "empty shortcut labels must remain faint")
+        placeholders[record.value] = true
+    end
+end
+assert(placeholders["Slot 4"] and placeholders["Slot 5"],
+    "empty lower-right shortcut sectors must show their fixed slot positions")
 local labels = table.concat(wheel.drawnTexts, "|")
 assert(not labels:find("AMMO", 1, true) and not labels:find("CONDITION", 1, true),
     "item status must stay out of the sectors and appear only for a selected item")
