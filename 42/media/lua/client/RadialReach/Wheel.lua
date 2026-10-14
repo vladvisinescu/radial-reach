@@ -6,6 +6,7 @@ local Theme = require "RadialReach/Theme"
 local Wheel = ISPanelJoypad:derive("RadialReachWheel")
 local LEFT_STICK_DISMISS_ZONE = 0.4
 local CENTER_FACETS = 64
+local WARNING_ARC_FACETS = 6
 local IDLE_TIMEOUT_MS = 5000
 local IDLE_FADE_MS = 700
 local CONTEXT_DOT = getTexture("media/ui/RadioButtonCircle.png")
@@ -119,19 +120,25 @@ function Wheel:rebuildGeometry()
             markerX - radialX * markerSize, markerY - radialY * markerSize,
             markerX - tangentX * markerSize, markerY - tangentY * markerSize,
         }
-        local warningHalf = math.min(0.13, step * 0.28)
-        local warningInner, warningOuter = layout.outer - 8, layout.outer - 2
-        local first, last = direction - warningHalf, direction + warningHalf
-        geometry.warningArc = {
-            layout.center + math.cos(first) * warningInner,
-            layout.center + math.sin(first) * warningInner,
-            layout.center + math.cos(first) * warningOuter,
-            layout.center + math.sin(first) * warningOuter,
-            layout.center + math.cos(last) * warningOuter,
-            layout.center + math.sin(last) * warningOuter,
-            layout.center + math.cos(last) * warningInner,
-            layout.center + math.sin(last) * warningInner,
-        }
+        local warningHalf = math.min(0.17, step * 0.34)
+        local warningInner, warningOuter = layout.outer - 6, layout.outer - 2
+        geometry.warningArcFaces = {}
+        for facet = 1, WARNING_ARC_FACETS do
+            local first = direction - warningHalf
+                + warningHalf * 2 * (facet - 1) / WARNING_ARC_FACETS
+            local last = direction - warningHalf
+                + warningHalf * 2 * facet / WARNING_ARC_FACETS
+            geometry.warningArcFaces[facet] = {
+                layout.center + math.cos(first) * warningInner,
+                layout.center + math.sin(first) * warningInner,
+                layout.center + math.cos(first) * warningOuter,
+                layout.center + math.sin(first) * warningOuter,
+                layout.center + math.cos(last) * warningOuter,
+                layout.center + math.sin(last) * warningOuter,
+                layout.center + math.cos(last) * warningInner,
+                layout.center + math.sin(last) * warningInner,
+            }
+        end
         self.geometry[index] = geometry
     end
     -- Cache a sufficiently fine center disk and outline so the edge reads as
@@ -346,10 +353,11 @@ function Wheel:prerender()
                     Theme.light1[1], Theme.light1[2], Theme.light1[3], opacity(self, 0.88))
             end
             if status.warning then
-                local arc = point.warningArc
-                self:drawPolygon(nil, arc[1], arc[2], arc[3], arc[4],
-                    arc[5], arc[6], arc[7], arc[8],
-                    ORANGE[1], ORANGE[2], ORANGE[3], opacity(self, 0.74))
+                for _, arc in ipairs(point.warningArcFaces) do
+                    self:drawPolygon(nil, arc[1], arc[2], arc[3], arc[4],
+                        arc[5], arc[6], arc[7], arc[8],
+                        ORANGE[1], ORANGE[2], ORANGE[3], opacity(self, 0.62))
+                end
             end
         end
     end

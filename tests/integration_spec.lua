@@ -261,15 +261,18 @@ end
 assert(dividers == 2 and scanlines == 5 and progress == 2,
     "terminal readout must use subtle scan lines, dividers and a slim condition bar")
 local function countMarkers(preview)
-    local equipped, warning = 0, 0
+    local equipped, warningFaces = 0, 0
     for _, polygon in ipairs(preview.drawing) do
         if polygon.red == Theme.light1[1] and polygon.green == Theme.light1[2]
             and polygon.alpha == 0.88 then equipped = equipped + 1 end
         if polygon.red == Theme.orange[1] and polygon.green == Theme.orange[2]
-            and polygon.alpha == 0.74 then warning = warning + 1 end
+            and polygon.alpha == 0.62 then warningFaces = warningFaces + 1 end
     end
-    return equipped, warning
+    return equipped, warningFaces / 6
 end
+local warningArc = wheel.geometry[1].warningArcFaces
+assert(#warningArc == 6 and warningArc[3][6] < warningArc[1][4] - 2,
+    "the top warning mark must follow a visible arc instead of a straight rectangular chord")
 player.primary, rifle.ammo = rifle, 2
 wheel.drawing = {}
 wheel:prerender()
