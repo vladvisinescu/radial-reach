@@ -5,7 +5,8 @@ local Data = require "RadialReach/SideStatusData"
 local SideStatus = ISPanel:derive("RadialReachSideStatus")
 SideStatus.panels = {}
 
-local WIDTH, ROW_HEIGHT, BAR_WIDTH = 88, 18, 50
+local WIDTH, ROW_HEIGHT, BAR_WIDTH = 112, 23, 64
+local TEXT = { 0.96, 0.96, 0.92 }
 local COLORS = {
     ammo = { 0.82, 0.84, 0.78 },
     jam = { 0.94, 0.38, 0.27 },
@@ -34,7 +35,6 @@ local function drawIcon(panel, kind, x, y, color)
     elseif kind == "condition" then
         panel:drawPolygon(nil, x + 5, y, x + 10, y + 6,
             x + 5, y + 12, x, y + 6, red, green, blue, 0.95)
-        panel:drawRect(x + 4, y + 4, 2, 4, 0.9, 0.08, 0.10, 0.10)
     elseif kind == "radar" then
         panel:drawRect(x + 4, y, 3, 3, 0.95, red, green, blue)
         panel:drawRect(x, y + 7, 3, 3, 0.80, red, green, blue)
@@ -63,18 +63,32 @@ local function drawIcon(panel, kind, x, y, color)
         panel:drawRect(x + 5, y + 2, 3, 9, 0.95, red, green, blue)
         panel:drawRect(x + 10, y + 2, 2, 9, 0.95, red, green, blue)
     elseif kind == "sleep" then
-        panel:drawRect(x + 1, y + 2, 9, 9, 0.95, red, green, blue)
-        panel:drawRect(x + 5, y, 7, 8, 1, 0.035, 0.055, 0.055)
+        panel:drawRect(x + 3, y, 8, 2, 0.95, red, green, blue)
+        panel:drawRect(x + 1, y + 2, 3, 8, 0.95, red, green, blue)
+        panel:drawRect(x + 3, y + 10, 8, 2, 0.95, red, green, blue)
     end
 end
 
 local function drawSleepBar(panel, x, y, fill, side, color)
     local width = math.floor(BAR_WIDTH * clamp(fill, 0, 1) + 0.5)
-    panel:drawRect(x, y + 5, BAR_WIDTH, 6, 0.72, 0.15, 0.18, 0.20)
+    local endX = side > 0 and x + BAR_WIDTH - 2 or x
+    panel:drawRect(endX, y + 7, 2, 10, 0.58,
+        color[1], color[2], color[3])
     if width > 0 then
         local fillX = side > 0 and x or x + BAR_WIDTH - width
-        panel:drawRect(fillX, y + 5, width, 6, 0.95,
+        panel:drawRect(fillX + 1, y + 10, width, 6, 0.92, 0, 0, 0)
+        panel:drawRect(fillX, y + 9, width, 6, 0.95,
             color[1], color[2], color[3])
+    end
+end
+
+local function drawValue(panel, value, x, y, side)
+    if side > 0 then
+        panel:drawText(value, x + 1, y + 1, 0, 0, 0, 0.95, UIFont.Medium)
+        panel:drawText(value, x, y, TEXT[1], TEXT[2], TEXT[3], 1, UIFont.Medium)
+    else
+        panel:drawTextRight(value, x + 1, y + 1, 0, 0, 0, 0.95, UIFont.Medium)
+        panel:drawTextRight(value, x, y, TEXT[1], TEXT[2], TEXT[3], 1, UIFont.Medium)
     end
 end
 
@@ -102,43 +116,41 @@ function SideStatus:update()
     end
 
     local zoom = math.max(0.5, getCore():getZoom(self.playerNum))
-    local height = #self.rows * ROW_HEIGHT + 6
+    local height = #self.rows * ROW_HEIGHT + 4
     self:setHeight(height)
     local left, top = getPlayerScreenLeft(self.playerNum), getPlayerScreenTop(self.playerNum)
     local right = left + getPlayerScreenWidth(self.playerNum)
     local bottom = top + getPlayerScreenHeight(self.playerNum)
     local x = screenX + self.side * 34 / zoom
     if self.side < 0 then x = x - WIDTH end
-    self:setX(clamp(x, left + 6, right - WIDTH - 6))
-    self:setY(clamp(screenY - 82 / zoom - height / 2,
-        top + 6, bottom - height - 6))
+    self:setX(math.floor(clamp(x, left + 6, right - WIDTH - 6) + 0.5))
+    self:setY(math.floor(clamp(screenY - 82 / zoom - height / 2,
+        top + 6, bottom - height - 6) + 0.5))
 end
 
 function SideStatus:prerender()
     if not self.rows or #self.rows == 0 then return end
-    self:drawRect(0, 0, WIDTH, self.height, 0.58, 0.035, 0.055, 0.055)
-    local edge = self.side > 0 and 0 or WIDTH - 2
-    self:drawRect(edge, 1, 2, self.height - 2, 0.75, 0.35, 0.60, 0.38)
     for index, row in ipairs(self.rows) do
-        local y = 4 + (index - 1) * ROW_HEIGHT
-        local offset = (index - (#self.rows + 1) / 2) * self.skew
+        local y = 2 + (index - 1) * ROW_HEIGHT
+        local offset = math.floor((index - (#self.rows + 1) / 2) * self.skew + 0.5)
         local color = COLORS[row.kind]
         if self.side > 0 then
-            drawIcon(self, row.kind, 7 + offset, y + 2, color)
+            drawIcon(self, row.kind, 8 + offset, y + 6, { 0, 0, 0 })
+            drawIcon(self, row.kind, 7 + offset, y + 5, color)
             if row.kind == "sleep" then
-                drawSleepBar(self, 24 + offset, y, row.fill, self.side, color)
+                drawSleepBar(self, 29 + offset, y, row.fill, self.side, color)
             else
-                self:drawText(row.value, 24 + offset, y,
-                    color[1], color[2], color[3], 1, UIFont.Small)
+                drawValue(self, row.value, 29 + offset, y + 2, self.side)
             end
         else
-            drawIcon(self, row.kind, WIDTH - 18 + offset, y + 2, color)
+            drawIcon(self, row.kind, WIDTH - 18 + offset, y + 6, { 0, 0, 0 })
+            drawIcon(self, row.kind, WIDTH - 19 + offset, y + 5, color)
             if row.kind == "sleep" then
-                drawSleepBar(self, WIDTH - 24 - BAR_WIDTH + offset,
+                drawSleepBar(self, WIDTH - 29 - BAR_WIDTH + offset,
                     y, row.fill, self.side, color)
             else
-                self:drawTextRight(row.value, WIDTH - 24 + offset, y,
-                    color[1], color[2], color[3], 1, UIFont.Small)
+                drawValue(self, row.value, WIDTH - 29 + offset,
+                    y + 2, self.side)
             end
         end
     end

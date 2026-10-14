@@ -43,13 +43,15 @@ function ISPanel:drawRect(x, y, width, height)
     self.rects[#self.rects + 1] = { x = x, y = y, width = width, height = height }
 end
 function ISPanel:drawPolygon() end
-function ISPanel:drawText(value, x, y)
+function ISPanel:drawText(value, x, y, red, green, blue, alpha, font)
     self.texts = self.texts or {}
-    self.texts[#self.texts + 1] = { value = value, x = x, y = y, side = "left" }
+    self.texts[#self.texts + 1] = { value = value, x = x, y = y, side = "left",
+        red = red, green = green, blue = blue, alpha = alpha, font = font }
 end
-function ISPanel:drawTextRight(value, x, y)
+function ISPanel:drawTextRight(value, x, y, red, green, blue, alpha, font)
     self.texts = self.texts or {}
-    self.texts[#self.texts + 1] = { value = value, x = x, y = y, side = "right" }
+    self.texts[#self.texts + 1] = { value = value, x = x, y = y, side = "right",
+        red = red, green = green, blue = blue, alpha = alpha, font = font }
 end
 getTimestampMs = function() return F.now end
 getSpecificPlayer = function(index) return F.players[index] end

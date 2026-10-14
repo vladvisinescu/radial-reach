@@ -52,14 +52,17 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
 - A compact side readout follows the character. Facing screen-right puts it on
   the right with left-aligned values; facing screen-left moves it left and
   right-aligns the values. The rows lean slightly with the facing direction.
+  Icons and larger light text share aligned rows with a small dark shadow for
+  readability; there is no panel fill or accent edge behind them.
   It shows only applicable values: equipped weapon ammo (including a chambered
   round), a jam, select-fire mode, weapon condition below 90, charge on an
   active hand-held light, player health below 90, bleeding count, endurance
   below 30, hunger or thirst above 50, a sleep bar at the two highest native
   Tired levels, and a positive recent Zom-Boy radar
   contact count. Values are short and have small icons but no percent signs.
-  The sleep bar fills toward maximum fatigue and mirrors its fill direction
-  when the readout changes sides.
+  The sleep bar fills toward maximum fatigue, mirrors its fill direction
+  when the readout changes sides, and uses a small endpoint instead of a
+  background track.
   The radar integration reads only Zom-Boy's published count and works when
   Zom-Boy is absent. The panel does not take mouse input and hides during the
   wheel, pause, death, or vehicle use. A master switch and separate switches
