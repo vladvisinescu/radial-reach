@@ -55,8 +55,11 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   It shows only applicable values: equipped weapon ammo (including a chambered
   round), a jam, select-fire mode, weapon condition below 90, charge on an
   active hand-held light, player health below 90, bleeding count, endurance
-  below 30, hunger or thirst above 50, and a positive recent Zom-Boy radar
+  below 30, hunger or thirst above 50, a sleep bar at the two highest native
+  Tired levels, and a positive recent Zom-Boy radar
   contact count. Values are short and have small icons but no percent signs.
+  The sleep bar fills toward maximum fatigue and mirrors its fill direction
+  when the readout changes sides.
   The radar integration reads only Zom-Boy's published count and works when
   Zom-Boy is absent. The panel does not take mouse input and hides during the
   wheel, pause, death, or vehicle use. A master switch and separate switches
@@ -150,6 +153,7 @@ code, permanent bar and NeatUI dependency are not bundled.
   and remains readable at 1280×800. Empty or inapplicable rows should vanish.
   Test an empty gun, a jammed/select-fire gun, a damaged weapon, an active
   flashlight in either hand, low health/endurance, bleeding, hunger/thirst,
+  the two highest Tired levels (including a full bar at maximum fatigue),
   and a Zom-Boy radar contact if available. Toggle individual side indicators
   during play, then the master switch; confirm the panel never intercepts
   clicks or controller actions.

@@ -139,6 +139,43 @@ assert(#panel.rows == 0, "per-indicator Mod Options must apply during play")
 options.SideLight:setValue(true)
 panel:update()
 assert(valueFor(panel.rows, "light") == "42", "re-enabling the light row should restore it")
+
+player.secondary = nil
+CharacterStat.FATIGUE = "FATIGUE"
+MoodleType.TIRED = "TIRED"
+player.stats.FATIGUE = 0.75
+player.tiredLevel = 2
+function player:getMoodles()
+    return { getMoodleLevel = function() return self.tiredLevel end }
+end
+assert(not valueFor(Data.rows(player, F.now), "sleep")
+    and #Data.rows(player, F.now) == 0,
+    "sleep bar must stay hidden below the two highest tiredness levels")
+player.tiredLevel = 3
+rows = Data.rows(player, F.now)
+assert(#rows == 1 and rows[1].kind == "sleep" and rows[1].fill == 0.75
+    and rows[1].value == nil, "sleep need should use native fatigue without a percentage")
+F.forwardX, F.forwardY = 1, 0
+panel.rects = {}
+panel:update()
+panel:prerender()
+local track, fill = panel.rects[#panel.rects - 1], panel.rects[#panel.rects]
+assert(track.width == 50 and fill.width == 38 and fill.x == track.x,
+    "facing right should fill the sleep bar from the aligned left edge")
+F.forwardX, F.forwardY = 0, 1
+panel.rects = {}
+panel:update()
+panel:prerender()
+track, fill = panel.rects[#panel.rects - 1], panel.rects[#panel.rects]
+assert(fill.width == 38 and fill.x + fill.width == track.x + track.width,
+    "facing left should fill toward the right-aligned edge")
+player.tiredLevel, player.stats.FATIGUE = 4, 1
+rows = Data.rows(player, F.now)
+assert(rows[1].fill == 1, "the highest tiredness should fill the bar completely")
+options.SideSleep:setValue(false)
+panel:update()
+assert(#panel.rows == 0, "the sleep row must have its own live Mod Option")
+options.SideSleep:setValue(true)
 assert(F.scans == inventoryScans, "side status must not index or scan inventory")
 
 print("[RadialReach test] facing side status, native indicators and live options passed")

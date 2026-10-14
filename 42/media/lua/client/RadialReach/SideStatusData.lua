@@ -120,6 +120,15 @@ function Data.rows(player, now, enabled)
         if thirst and thirst > 0.5 then
             add(rows, enabled, "thirst", shortPercent(thirst))
         end
+        local moodles = player.getMoodles and player:getMoodles()
+        if CharacterStat.FATIGUE and MoodleType and MoodleType.TIRED and moodles
+            and moodles:getMoodleLevel(MoodleType.TIRED) >= 3 then
+            local fatigue = stats:get(CharacterStat.FATIGUE)
+            if type(fatigue) == "number" and (not enabled or enabled("sleep")) then
+                rows[#rows + 1] = { kind = "sleep",
+                    fill = math.max(0, math.min(1, fatigue)) }
+            end
+        end
     end
     local count = radarCount(now)
     add(rows, enabled, "radar", count)

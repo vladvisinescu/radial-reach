@@ -5,7 +5,7 @@ local Data = require "RadialReach/SideStatusData"
 local SideStatus = ISPanel:derive("RadialReachSideStatus")
 SideStatus.panels = {}
 
-local WIDTH, ROW_HEIGHT = 88, 18
+local WIDTH, ROW_HEIGHT, BAR_WIDTH = 88, 18, 50
 local COLORS = {
     ammo = { 0.82, 0.84, 0.78 },
     jam = { 0.94, 0.38, 0.27 },
@@ -17,6 +17,7 @@ local COLORS = {
     endurance = { 0.62, 0.76, 0.84 },
     hunger = { 0.86, 0.64, 0.38 },
     thirst = { 0.46, 0.72, 0.86 },
+    sleep = { 0.70, 0.66, 0.92 },
     radar = { 0.40, 0.70, 0.45 },
 }
 
@@ -61,6 +62,19 @@ local function drawIcon(panel, kind, x, y, color)
         panel:drawRect(x, y + 2, 3, 9, 0.95, red, green, blue)
         panel:drawRect(x + 5, y + 2, 3, 9, 0.95, red, green, blue)
         panel:drawRect(x + 10, y + 2, 2, 9, 0.95, red, green, blue)
+    elseif kind == "sleep" then
+        panel:drawRect(x + 1, y + 2, 9, 9, 0.95, red, green, blue)
+        panel:drawRect(x + 5, y, 7, 8, 1, 0.035, 0.055, 0.055)
+    end
+end
+
+local function drawSleepBar(panel, x, y, fill, side, color)
+    local width = math.floor(BAR_WIDTH * clamp(fill, 0, 1) + 0.5)
+    panel:drawRect(x, y + 5, BAR_WIDTH, 6, 0.72, 0.15, 0.18, 0.20)
+    if width > 0 then
+        local fillX = side > 0 and x or x + BAR_WIDTH - width
+        panel:drawRect(fillX, y + 5, width, 6, 0.95,
+            color[1], color[2], color[3])
     end
 end
 
@@ -111,12 +125,21 @@ function SideStatus:prerender()
         local color = COLORS[row.kind]
         if self.side > 0 then
             drawIcon(self, row.kind, 7 + offset, y + 2, color)
-            self:drawText(row.value, 24 + offset, y, color[1], color[2], color[3],
-                1, UIFont.Small)
+            if row.kind == "sleep" then
+                drawSleepBar(self, 24 + offset, y, row.fill, self.side, color)
+            else
+                self:drawText(row.value, 24 + offset, y,
+                    color[1], color[2], color[3], 1, UIFont.Small)
+            end
         else
             drawIcon(self, row.kind, WIDTH - 18 + offset, y + 2, color)
-            self:drawTextRight(row.value, WIDTH - 24 + offset, y,
-                color[1], color[2], color[3], 1, UIFont.Small)
+            if row.kind == "sleep" then
+                drawSleepBar(self, WIDTH - 24 - BAR_WIDTH + offset,
+                    y, row.fill, self.side, color)
+            else
+                self:drawTextRight(row.value, WIDTH - 24 + offset, y,
+                    color[1], color[2], color[3], 1, UIFont.Small)
+            end
         end
     end
 end

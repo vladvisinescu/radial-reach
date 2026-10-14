@@ -17,6 +17,7 @@ local sectors = {
     endurance = modOptions:addTickBox("SideEndurance", "Side: low endurance", true),
     hunger = modOptions:addTickBox("SideHunger", "Side: high hunger", true),
     thirst = modOptions:addTickBox("SideThirst", "Side: high thirst", true),
+    sleep = modOptions:addTickBox("SideSleep", "Side: need sleep", true),
     radar = modOptions:addTickBox("SideRadar", "Side: Zom-Boy radar contacts", true),
 }
 
