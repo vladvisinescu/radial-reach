@@ -4,8 +4,7 @@ local F = { now = 100, scans = 0, players = {}, data = {}, hotbars = {}, prompts
 for _, name in ipairs({ "ISUI/ISInventoryPaneContextMenu", "ISUI/ISInventoryPane",
     "ISUI/ISPanelJoypad", "Hotbar/ISHotbar", "ISUI/ISDPadWheels", "ISUI/Gamepad/JoyPadSetup",
     "ISUI/ISUIHandler", "Context/ISContextManager", "ISUI/ISContextMenu",
-    "Vehicles/ISUI/ISVehicleMenu", "ISUI/ISWorldObjectContextMenu",
-    "ISUI/ISButtonPrompt" }) do
+    "Vehicles/ISUI/ISVehicleMenu", "ISUI/ISWorldObjectContextMenu" }) do
     package.preload[name] = function() return {} end
 end
 instanceof = function(value, class) return value and value.kind == class end

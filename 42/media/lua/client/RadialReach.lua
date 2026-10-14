@@ -5,7 +5,6 @@ require "ISUI/ISUIHandler"
 local Inventory = require "RadialReach/Inventory"
 local LootDots = require "RadialReach/LootDots"
 local Wheel = require "RadialReach/Wheel"
-local InteractionHint = require "RadialReach/InteractionHint"
 
 RadialReach = RadialReach or { wheels = {} }
 if RadialReach.installed then return end
@@ -101,13 +100,6 @@ ISHotbar.update = function(self, ...)
 end
 
 LootDots.install()
-local interactionHint = InteractionHint.new()
-Events.OnPlayerUpdate.Add(function(player)
-    if not player or player:getPlayerNum() ~= 0 then return end
-    local wheel = RadialReach.wheels[0]
-    InteractionHint.update(interactionHint, player, getTimestampMs(),
-        not isGamePaused() and not (wheel and wheel.open) and not getJoypadFocus(0))
-end)
 Events.OnContainerUpdate.Add(Inventory.invalidate)
 Events.OnClothingUpdated.Add(Inventory.invalidate)
 Events.OnRefreshInventoryWindowContainers.Add(Inventory.invalidate)

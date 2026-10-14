@@ -48,13 +48,6 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   light outdoors in darkness. A locked vehicle door may also offer the Pry Open
   action. Suggestions are gathered when the wheel opens and rechecked on press;
   if none qualifies, the center stays empty. The optional mod is never required.
-- While using keyboard and mouse, a short overhead action label previews the
-  game's native controller interact prompt near windows, doors, vehicles and
-  other supported objects. It refreshes only while an action remains available
-  and leaves E's behavior unchanged. Build 42 does not expose a read-only Lua
-  preview of E's Java action picker, so some E outcomes may differ; compare the
-  label with E in-game and report mismatches. In a vehicle, the label appears
-  once per entry instead of refreshing repeatedly.
 
 Controller input:
 
@@ -130,9 +123,6 @@ code, permanent bar and NeatUI dependency are not bundled.
 - On this Mac, test V, left-click submenus and explicit action confirmation,
   right-click, clicking outside the ring, Escape, and Shift+V pass-through near a vehicle or animal. Check
   that the wheel has no title, hints or buttons around the ring.
-- Face an open and closed window or door, a car door or trunk, and a light
-  switch. Check the overhead action label against the action E actually takes;
-  note any mismatch. Check that the label stays out of the open wheel.
 - Try center click near a car, trailer, powered oven, locked door with Pry Open,
   and outdoors in darkness with an inactive equipped light. Move away or change
   the target before pressing; stale suggestions should not dispatch. With a

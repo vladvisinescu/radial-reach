@@ -101,7 +101,7 @@ ISHotbar = { update = function(self)
     self:setVisible(true)
     return "NATIVE_HOTBAR"
 end }
-local eventNames = { "OnPlayerUpdate", "OnContainerUpdate", "OnClothingUpdated", "OnRefreshInventoryWindowContainers",
+local eventNames = { "OnContainerUpdate", "OnClothingUpdated", "OnRefreshInventoryWindowContainers",
     "OnGamepadDisconnect", "OnPlayerDeath", "OnGameStart", "OnKeyStartPressed", "OnKeyPressed" }
 Events = {}
 for _, name in ipairs(eventNames) do
