@@ -171,7 +171,8 @@ code, permanent bar and NeatUI dependency are not bundled.
   While aiming with the mouse, move the cursor around and turn the character:
   the entire readout should stay to the cursor's right with stable alignment.
   Compare its smaller, tighter rows with the normal player-side readout;
-  the ammo number should be much larger without overlapping the next row.
+  the ammo number should be much larger, with a close but clear gap before
+  the next row.
   Move the cursor quickly and check that the readout keeps pace smoothly.
   Try the right screen edge, where it should hide rather than cross left.
   On Steam Deck or with a controller, confirm it remains beside the player.

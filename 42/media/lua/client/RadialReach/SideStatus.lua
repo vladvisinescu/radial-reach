@@ -266,7 +266,8 @@ function SideStatus:new(playerNum)
     panel.aimFontHeight = aimFontHeight
     panel.aimRowHeight = math.max(aimFontHeight, ICON_SIZE) + 2
     panel.aimAmmoFontHeight = aimAmmoFontHeight
-    panel.aimAmmoRowHeight = math.max(aimAmmoFontHeight, ICON_SIZE) + 2
+    -- Large digits leave more space below their visible glyphs than Small.
+    panel.aimAmmoRowHeight = math.max(panel.aimRowHeight, aimAmmoFontHeight - 2)
     panel.textInset = TEXT_INSET
     panel.background = false
     panel:initialise()
