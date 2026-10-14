@@ -122,14 +122,11 @@ function Wheel:rebuildGeometry()
             markerX - radialX * markerSize, markerY - radialY * markerSize,
             markerX - tangentX * markerSize, markerY - tangentY * markerSize,
         }
-        local warningHalf = math.min(0.17, step * 0.34)
-        local warningInner, warningOuter = layout.outer - 6, layout.outer - 2
+        local warningInner, warningOuter = layout.outer + 2, layout.outer + 5
         geometry.warningArcFaces = {}
         for facet = 1, WARNING_ARC_FACETS do
-            local first = direction - warningHalf
-                + warningHalf * 2 * (facet - 1) / WARNING_ARC_FACETS
-            local last = direction - warningHalf
-                + warningHalf * 2 * facet / WARNING_ARC_FACETS
+            local first = start + span * (facet - 1) / WARNING_ARC_FACETS
+            local last = start + span * facet / WARNING_ARC_FACETS
             geometry.warningArcFaces[facet] = {
                 layout.center + math.cos(first) * warningInner,
                 layout.center + math.sin(first) * warningInner,
@@ -360,7 +357,7 @@ function Wheel:prerender()
                 for _, arc in ipairs(point.warningArcFaces) do
                     self:drawPolygon(nil, arc[1], arc[2], arc[3], arc[4],
                         arc[5], arc[6], arc[7], arc[8],
-                        ORANGE[1], ORANGE[2], ORANGE[3], opacity(self, 0.62))
+                        ORANGE[1], ORANGE[2], ORANGE[3], opacity(self, 0.40))
                 end
             end
         end

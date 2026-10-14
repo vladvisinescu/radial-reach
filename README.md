@@ -31,7 +31,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   labels. These sectors remain very dim and cannot be highlighted. Sector fills,
   icons and labels use muted colors, with the selected sector kept clearer.
   A small cream diamond near the inner rim marks a hotbar item held in either
-  hand. A muted orange arc following the sector's outer rim flags low loaded ammo
+  hand. A faint orange arc just outside the sector's full outer edge flags low loaded ammo
   (25% or less, including a chambered round), low drainable or radio charge
   (20% or less), or low weapon condition (25% or less). The two marks can appear
   together and update while the wheel is open.
@@ -245,7 +245,8 @@ code, permanent bar and NeatUI dependency are not bundled.
   check that it remains open at full opacity.
   Hold a slotted weapon, then put it away: its cream diamond should appear and
   disappear. Check that an almost empty gun, a badly worn weapon and a
-  nearly drained flashlight or radio gain a curved orange outer-rim mark, which
+  nearly drained flashlight or radio gain a faint curved orange mark along the
+  full outer edge of their sectors, which
   clears after replenishing or replacing the resource.
 - Loot a world container with exact matches and same-named different full types.
   Add/remove copies in nested backpacks and fanny packs; Gruvbox green dots

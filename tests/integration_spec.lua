@@ -267,13 +267,24 @@ local function countMarkers(preview)
         if polygon.red == Theme.light1[1] and polygon.green == Theme.light1[2]
             and polygon.alpha == 0.88 then equipped = equipped + 1 end
         if polygon.red == Theme.orange[1] and polygon.green == Theme.orange[2]
-            and polygon.alpha == 0.62 then warningFaces = warningFaces + 1 end
+            and polygon.alpha == 0.40 then warningFaces = warningFaces + 1 end
     end
     return equipped, warningFaces / 6
 end
 local warningArc = wheel.geometry[1].warningArcFaces
-assert(#warningArc == 6 and warningArc[3][6] < warningArc[1][4] - 2,
-    "the top warning mark must follow a visible arc instead of a straight rectangular chord")
+local sectorFaces = wheel.geometry[1].faces
+local outer, warningInner = wheel.layoutData.outer, wheel.layoutData.outer + 2
+local center = wheel.layoutData.center
+assert(#warningArc == 6
+    and math.abs((warningArc[1][1] - center) * outer / warningInner
+        - (sectorFaces[1][3] - center)) < 0.001
+    and math.abs((warningArc[1][2] - center) * outer / warningInner
+        - (sectorFaces[1][4] - center)) < 0.001
+    and math.abs((warningArc[6][7] - center) * outer / warningInner
+        - (sectorFaces[#sectorFaces][5] - center)) < 0.001
+    and math.abs((warningArc[6][8] - center) * outer / warningInner
+        - (sectorFaces[#sectorFaces][6] - center)) < 0.001,
+    "the warning mark must sit outside and span the sector's full curved outer edge")
 player.primary, rifle.ammo = rifle, 2
 wheel.drawing = {}
 wheel:prerender()
