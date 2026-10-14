@@ -11,6 +11,24 @@ local ORANGE = { 0.73, 0.43, 0.25 }
 local TEXT = { 0.82, 0.84, 0.78 }
 local DETAIL = { 0.68, 0.75, 0.68 }
 
+local function centerSpan(center, radius, y)
+    local offset = y - center
+    local halfWidth = math.sqrt(math.max(0, radius * radius - offset * offset))
+    return center - halfWidth, halfWidth * 2
+end
+
+local function drawCenterText(wheel, value, center, radius, y, color)
+    local x, width = centerSpan(center, radius, y + 8)
+    wheel:setStencilRect(x, y, width, 18)
+    wheel:drawText(value, x, y, color[1], color[2], color[3], 1, UIFont.Small)
+    wheel:clearStencilRect()
+end
+
+local function drawCenterDivider(wheel, center, radius, y)
+    local x, width = centerSpan(center, radius, y)
+    wheel:drawRect(x, y, width, 1, 0.38, ORANGE[1], ORANGE[2], ORANGE[3])
+end
+
 local function equipmentStatus(item)
     if not item then return nil, nil end
     local status = {}
@@ -257,34 +275,36 @@ function Wheel:prerender()
     local label = self.notice or (highlighted and highlighted.label)
         or (#self.session.pages == 1 and self.centerAction and self.centerAction.label)
     if label then
-        local textWidth = layout.inner * 1.5
-        local textX = center - textWidth / 2
+        local contentRadius = radius - 12
         local status = not self.notice and highlighted and highlighted.action == "equipment"
             and equipmentStatus(highlighted.item) or nil
         local hasStatus = status and (status.first or status.second)
-        self:setStencilRect(textX, center - 48, textWidth, 92)
-        self:drawText(label, textX, center + (hasStatus and -36 or -8),
-            TEXT[1], TEXT[2], TEXT[3], 1, UIFont.Small)
+        local twoDetails = hasStatus and status.first and status.second
+        drawCenterText(self, label, center, contentRadius,
+            center + (twoDetails and -44 or hasStatus and -31 or -8), TEXT)
         if hasStatus then
-            self:drawRect(textX, center - 16, 52, 2, 0.8,
-                ORANGE[1], ORANGE[2], ORANGE[3])
+            drawCenterDivider(self, center, contentRadius,
+                center + (twoDetails and -18 or -4))
             if status.first then
-                self:drawText(status.first, textX, center - 8,
-                    DETAIL[1], DETAIL[2], DETAIL[3], 1, UIFont.Small)
+                drawCenterText(self, status.first, center, contentRadius,
+                    center + (twoDetails and -9 or 5), DETAIL)
+            end
+            if twoDetails then
+                drawCenterDivider(self, center, contentRadius, center + 12)
             end
             if status.second then
-                self:drawText(status.second, textX, center + (status.first and 13 or 1),
-                    DETAIL[1], DETAIL[2], DETAIL[3], 1, UIFont.Small)
+                drawCenterText(self, status.second, center, contentRadius,
+                    center + (twoDetails and 20 or 5), DETAIL)
             end
             if status.ratio then
-                local barX, barY, barWidth = textX, center + 35, textWidth
-                self:drawRect(barX, barY, barWidth, 5, 0.9, 0.02, 0.04, 0.03)
+                local barY = center + (twoDetails and 45 or 35)
+                local barX, barWidth = centerSpan(center, contentRadius, barY)
+                self:drawRect(barX, barY, barWidth, 2, 0.9, 0.02, 0.04, 0.03)
                 local color = status.ratio < 0.3 and ORANGE or GREEN
-                self:drawRect(barX, barY, barWidth * status.ratio, 5, 1,
+                self:drawRect(barX, barY, barWidth * status.ratio, 2, 1,
                     color[1], color[2], color[3])
             end
         end
-        self:clearStencilRect()
     end
 end
 

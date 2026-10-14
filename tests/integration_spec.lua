@@ -79,6 +79,8 @@ function ISPanelJoypad:getMouseX() return F.mouseX or -1 end
 function ISPanelJoypad:getMouseY() return F.mouseY or -1 end
 function ISPanelJoypad:drawRect(x, y, width, height)
     assert(x >= 0 and y >= 0 and x + width <= self.width and y + height <= self.height)
+    self.rects = self.rects or {}
+    self.rects[#self.rects + 1] = { x = x, y = y, width = width, height = height }
 end
 ISPanelJoypad.drawRectBorder = ISPanelJoypad.drawRect
 
@@ -169,22 +171,30 @@ controller:onPressLeft()
 wheel = F.joypad.focus
 F.axisY = -1
 wheel:update()
-wheel.drawnTexts, wheel.textRecords = {}, {}
+wheel.drawnTexts, wheel.textRecords, wheel.rects = {}, {}, {}
 wheel:prerender()
-local foundAmmo, foundCondition = false, false
+local titleX, ammoX, conditionX
 for _, record in ipairs(wheel.textRecords) do
-    if record.value == "Ammo 8/15" then foundAmmo = true end
-    if record.value == "Cond 40%" then foundCondition = true end
-    if record.value:find("Ammo", 1, true) or record.value:find("Cond", 1, true) then
-        assert(record.alignment == "left"
-            and record.x == wheel.layoutData.center - wheel.layoutData.inner * 0.75
+    if record.alignment == "left" then
+        if record.value == rifle.name then titleX = record.x end
+        if record.value == "Ammo 8/15" then ammoX = record.x end
+        if record.value == "Cond 40%" then conditionX = record.x end
+        assert(record.x > wheel.layoutData.center - wheel.layoutData.inner
+            and record.x < wheel.layoutData.center
             and math.abs(record.y - wheel.layoutData.center) < wheel.layoutData.inner,
-            "ammo and condition must render inside the central disk")
-        assert(record.green < 0.8, "central status text must use a subdued palette")
+            "center readout must stay padded inside its curved border")
+        assert(record.green < 0.85, "central text must use a subdued palette")
     end
 end
-assert(foundAmmo and foundCondition,
-    "the selected ranged weapon must show chambered ammo and condition in the center")
+assert(titleX and ammoX and conditionX and titleX > ammoX and conditionX > ammoX,
+    "three center rows must follow the circle's curve and show ammo and condition")
+local dividers, progress = 0, 0
+for _, rect in ipairs(wheel.rects) do
+    if rect.height == 1 then dividers = dividers + 1 end
+    if rect.height == 2 then progress = progress + 1 end
+end
+assert(dividers == 2 and progress == 2,
+    "watch readout must use two hairline dividers and a slim condition bar")
 controller:onReleaseLeft()
 assert(wheel.open and wheel.session.latched, "right-stick selection must latch after D-pad release")
 controller:onPressButton(Joypad.RBumper)
@@ -566,8 +576,9 @@ local function checkCenterResource(item, expected)
     for _, record in ipairs(preview.textRecords or {}) do
         if record.value == expected then
             assert(record.alignment == "left"
-                and record.x == preview.layoutData.center - preview.layoutData.inner * 0.75,
-                "selected item resource status must align left inside the center")
+                and record.x > preview.layoutData.center - preview.layoutData.inner
+                and record.x < preview.layoutData.center,
+                "selected item resource status must follow the center curve")
             found = true
         end
     end

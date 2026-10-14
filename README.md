@@ -27,9 +27,10 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   and cannot be highlighted. When a hotbar item is selected, the center shows
   ammo count (including a chambered round), condition, or a relevant charge,
   contents, or radio battery level. The center uses a dark disk
-  with a smooth round outline, warm text and muted accents based on Zom-Boy's
-  green/orange palette, with left-aligned details and no runtime dependency on
-  Zom-Boy.
+  with a smooth round outline and a watch-like readout: text rows follow the
+  inner curve with padding, and slim separators divide the details. Warm text
+  and muted accents use Zom-Boy's green/orange palette without a runtime
+  dependency on Zom-Boy.
 - Food, Nearby actions and Vehicle occupy fixed lower anchors. Choose a food
   item to eat one full portion immediately through the native timed action,
   including opening recipes, masks and normal restrictions. A three-dot icon
