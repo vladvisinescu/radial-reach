@@ -47,8 +47,9 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   After five seconds without pointer or right-stick movement or a menu action,
   the wheel fades out over 0.7 seconds and closes. Moving the pointer or right
   stick during the fade brings it back to full opacity.
-  The center stays hidden until the pointer or right stick first selects a
-  sector; it remains visible after returning to the middle.
+  The center shows selected-sector details while an active sector is selected.
+  At neutral, it shows a suggested action when one is available; otherwise it
+  disappears.
 - With all three lower menus enabled, Food, Nearby actions and Vehicle occupy
   fixed lower anchors. Choose a food
   item to eat one full portion immediately through the native timed action,
@@ -103,7 +104,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   a nearby powered oven, pry a locked door with optional ST Additions - Pry Open,
   attach/detach a trailer, enter a nearby car, or turn on an equipped portable
   light outdoors in darkness. A locked vehicle door may also offer the Pry Open
-  action. Suggestions are gathered when the wheel opens and rechecked on press;
+  action. Suggestions are gathered when the wheel opens and rechecked on Y;
   if none qualifies, the center stays empty. The optional mod is never required.
 
 Controller input:
@@ -114,8 +115,8 @@ Controller input:
    return to center before it can select anything.
 3. Selecting a menu sector keeps the wheel open on D-pad release. Press R2 to
    enter the menu or confirm a highlighted item inside it. A and R1 also
-   confirm highlighted sectors. After making a right-stick selection, returning
-   it to center lets A use the suggested center action; R2 and R1 leave it alone.
+   confirm highlighted sectors. Y (or the console's equivalent face button)
+   uses an available suggested action, including with the stick at neutral.
 4. B returns one level, or closes at the root. X cancels at any depth.
 5. Recenter the right stick after entering or leaving a submenu before selecting
    again. Moving the left stick closes the wheel and restores movement. Start
@@ -129,8 +130,8 @@ Mac keyboard/mouse input:
    or enters a highlighted menu.
    Clicks act on button press, matching the vanilla radial. Hovering, mouse
    release and releasing V execute nothing.
-   After hovering a sector once, move to the center and left-click to use its
-   suggested action.
+   Press **Y** while the wheel is open to use an available suggested action.
+   Clicking the center does nothing.
 3. **Right-click** returns one level, closing at the root.
 4. A click outside the ring closes the wheel at any depth. **Escape** also
    closes it at any depth.
@@ -183,7 +184,7 @@ code, permanent bar and NeatUI dependency are not bundled.
 - On this Mac, test V, left-click submenus and explicit action confirmation,
   right-click, clicking outside the ring, Escape, and Shift+V pass-through near a vehicle or animal. Check
   that the wheel has no title, hints or buttons around the ring. The center
-  should stay hidden until a sector is hovered once.
+  should stay hidden at neutral unless a suggested action is available.
 - Turn each Radial Reach Mod Option off while in game, reopen the wheel and
   check that its sector is gone and the others fill the ring. Turn all three
   off to check the equipment-only wheel, then restore the desired settings.
@@ -206,17 +207,18 @@ code, permanent bar and NeatUI dependency are not bundled.
   during play, then the master switch; confirm the panel never intercepts
   clicks or controller actions. Compare the Gruvbox warning, resource and
   radar colors over both dark and bright scenery.
-- Try center click near a car, trailer, powered oven, locked door with Pry Open,
+- Press Y with the wheel open near a car, trailer, powered oven, locked door with Pry Open,
   and outdoors in darkness with an inactive equipped light. Move away or change
   the target before pressing; stale suggestions should not dispatch. With a
-  controller, A on a centered right stick uses the suggestion, R2 and R1 do not,
-  and R2 on a selected sector enters or confirms that sector.
+  controller, Y uses the suggestion, neutral-stick A does not, and R2 on a
+  selected sector enters or confirms that sector.
 - Test Vehicle beside Context on foot near a car and while seated. Compare its
   choices with native V, confirm a safe action, try a disabled choice and move
   away from the car before confirming a choice. Vehicle release must stay inert.
 - Use a controller at 1280×800. Test quick release, root hotbar release action,
-  and a right stick already held when opening. Check that the center is hidden
-  until a sector is selected, then remains visible after recentering the stick.
+  and a right stick already held when opening. Without a suggestion, check
+  that the center is hidden until a sector is selected, then disappears after
+  recentering the stick. With a suggestion, check that it returns at neutral.
   Select Food, Actions or Vehicle,
   release D-pad left, and confirm the menu with R2. Check left-stick movement
   to dismiss, held-trigger suppression, back at each depth, cancel while still

@@ -202,6 +202,7 @@ function Wheel:enter()
         if #entry.children == 0 then self.notice = "No available actions"; return end
     end
     if Session.enter(self.session) then
+        self.centerVisible = self.session.selected ~= nil
         if self.inputMode == "mouse" then self.session.needsCenter = false end
         self.notice = nil
         self:rebuildGeometry()
@@ -211,6 +212,8 @@ end
 function Wheel:back()
     self:noteActivity()
     if Session.back(self.session) then
+        self.centerVisible = self.session.selected ~= nil
+            or (#self.session.pages == 1 and self.centerAction ~= nil)
         if self.inputMode == "mouse" then self.session.needsCenter = false end
         self.notice = nil
         self:rebuildGeometry()
@@ -234,8 +237,7 @@ function Wheel:confirm()
     end
 end
 
-function Wheel:confirmCenter()
-    if not self.centerRevealed then return end
+function Wheel:confirmSuggestion()
     self:noteActivity()
     if #self.session.pages ~= 1 or not self.centerAction then return end
     local action = self.centerAction
@@ -245,6 +247,7 @@ function Wheel:confirmCenter()
     else
         self.notice = "Unavailable right now"
         self.centerAction = nil
+        self.centerVisible = self.session.selected ~= nil
     end
 end
 
@@ -260,7 +263,8 @@ function Wheel:sampleStick()
     Session.sample(self.session, x, y)
     local entry = Session.highlighted(self.session)
     if entry and entry.enabled == false then self.session.selected = nil end
-    if self.session.selected then self.centerRevealed = true end
+    self.centerVisible = self.session.selected ~= nil
+        or (#self.session.pages == 1 and self.centerAction ~= nil)
     if self.session.selected ~= previous then
         self.notice = nil
         self:noteActivity()
@@ -349,21 +353,17 @@ function Wheel:prerender()
             end
         end
     end
-    if not self.centerRevealed then return end
+    if not self.centerVisible then return end
     local center = layout.center
     local highlighted = Session.highlighted(self.session)
     local radius = layout.inner - 7
     local centerReady = #self.session.pages == 1 and self.centerAction and not highlighted
-    local hover = centerReady and self.inputMode == "mouse"
-        and (self:getMouseX() - center) ^ 2 + (self:getMouseY() - center) ^ 2 <= radius * radius
     local accent = self.notice and ORANGE or Theme.gray
     for _, face in ipairs(self.centerFaces) do
         local fill, outline = face.fill, face.outline
         self:drawPolygon(nil, fill[1], fill[2], fill[3], fill[4],
             fill[5], fill[6], fill[7], fill[8],
-            hover and Theme.dark1[1] or Theme.dark0[1],
-            hover and Theme.dark1[2] or Theme.dark0[2],
-            hover and Theme.dark1[3] or Theme.dark0[3], opacity(self, 0.97))
+            Theme.dark0[1], Theme.dark0[2], Theme.dark0[3], opacity(self, 0.97))
         self:drawPolygon(nil, outline[1], outline[2], outline[3], outline[4],
             outline[5], outline[6], outline[7], outline[8],
             accent[1], accent[2], accent[3],
@@ -377,7 +377,7 @@ function Wheel:prerender()
             GREEN[1], GREEN[2], GREEN[3])
     end
     local label = self.notice or (highlighted and highlighted.label)
-        or (#self.session.pages == 1 and self.centerAction and self.centerAction.label)
+        or (centerReady and self.centerAction.label)
     if label then
         local contentRadius = radius - 12
         local status = not self.notice and highlighted and highlighted.action == "equipment"
@@ -429,7 +429,8 @@ function Wheel:selectMouse(x, y)
         local entry = Session.highlighted(self.session)
         if entry and entry.enabled == false then self.session.selected = nil end
     end
-    if self.session.selected then self.centerRevealed = true end
+    self.centerVisible = self.session.selected ~= nil
+        or (#self.session.pages == 1 and self.centerAction ~= nil)
     if self.session.selected ~= previous then
         self.notice = nil
         self:noteActivity()
@@ -446,9 +447,7 @@ function Wheel:onMouseDown(x, y)
     local centerRadius = self.layoutData.inner - 7
     if dx * dx + dy * dy > self.layoutData.outer * self.layoutData.outer then
         self:close()
-    elseif dx * dx + dy * dy <= centerRadius * centerRadius then
-        self:confirmCenter()
-    else
+    elseif dx * dx + dy * dy > centerRadius * centerRadius then
         self:confirm()
     end
     return true
@@ -472,27 +471,27 @@ end
 function Wheel:onRightMouseUp() return true end
 
 function Wheel:isKeyConsumed(key)
-    return self.inputMode == "mouse" and key == Keyboard.KEY_ESCAPE
+    return self.inputMode == "mouse"
+        and (key == Keyboard.KEY_ESCAPE or key == Keyboard.KEY_Y)
 end
 
 function Wheel:onKeyPress(key)
     if self:isKeyConsumed(key) then
-        self:close()
+        if key == Keyboard.KEY_Y then self:confirmSuggestion() else self:close() end
         GameKeyboard.eatKeyPress(key)
     end
 end
 
 function Wheel:onJoypadDown(button)
     self:noteActivity()
-    if button == Joypad.RBumper then
+    if button == Joypad.YButton then
+        self:confirmSuggestion()
+    elseif button == Joypad.RBumper then
         self:sampleStick()
         self:confirm()
     elseif button == Joypad.AButton then
-        local x, y = self:sampleStick()
-        if self.session.selected then self:confirm()
-        elseif x and x * x + y * y <= Session.CENTER_ZONE * Session.CENTER_ZONE then
-            self:confirmCenter()
-        end
+        self:sampleStick()
+        if self.session.selected then self:confirm() end
     elseif button == Joypad.BButton or button == Joypad.LBumper then
         self:back()
     elseif button == Joypad.XButton then self:close() end
@@ -539,7 +538,7 @@ function Wheel:new(player, data)
     object.session = Session.new(Providers.build(player, getTimestampMs()),
         data and getJoypadAimingAxisX(data.id) or 0, data and getJoypadAimingAxisY(data.id) or 0)
     object.centerAction = CenterAction.pick(player)
-    object.centerRevealed = false
+    object.centerVisible = object.centerAction ~= nil
     object.lastActivityMs, object.idleOpacity = getTimestampMs(), 1
     object.lastStickX = data and getJoypadAimingAxisX(data.id) or 0
     object.lastStickY = data and getJoypadAimingAxisY(data.id) or 0

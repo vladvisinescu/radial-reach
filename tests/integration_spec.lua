@@ -13,7 +13,7 @@ F.prompts[0].available = true
 F.axisX, F.axisY, F.rt = 0, 0, false
 F.moveX, F.moveY = 0, 0
 Joypad = { DPadLeft = 1, RBumper = 2, AButton = 3, BButton = 4, XButton = 5,
-    LBumper = 6, Start = 7, Back = 8 }
+    LBumper = 6, Start = 7, Back = 8, YButton = 9 }
 F.joypad = { id = 2, player = 0 }
 JoypadState = { players = { F.joypad } }
 getJoypadData = function() return F.joypad end
@@ -25,7 +25,7 @@ getJoypadAimingAxisY = function() return F.axisY end
 getJoypadMovementAxisX = function() return F.moveX end
 getJoypadMovementAxisY = function() return F.moveY end
 isJoypadRTPressed = function() return F.rt end
-Keyboard = { KEY_V = 47, KEY_LSHIFT = 42, KEY_RSHIFT = 54, KEY_ESCAPE = 1 }
+Keyboard = { KEY_V = 47, KEY_LSHIFT = 42, KEY_RSHIFT = 54, KEY_ESCAPE = 1, KEY_Y = 21 }
 isKeyDown = function(key) return F.keys and F.keys[key] or false end
 GameKeyboard = { eatKeyPress = function(key) F.eatenKey = key end }
 getPlayerRadialMenu = function() return { isReallyVisible = function() return F.nativeRadialVisible end } end
@@ -152,7 +152,7 @@ assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
 wheel:prerender()
 assert(#wheel.drawing <= 200, "cached radial and center geometry must keep active draw calls bounded")
 assert(#wheel.drawing == 48 and wheel.drawing[1].alpha == 0.78
-    and wheel.drawing[5].alpha == 0.12 and not wheel.centerRevealed,
+    and wheel.drawing[5].alpha == 0.12 and not wheel.centerVisible,
     "controller opening must show sectors without the center before stick selection")
 assert(wheel.centerFaces[1].outline[1] == wheel.layoutData.center + wheel.layoutData.inner - 12,
     "the center must cache a wider outline")
@@ -193,7 +193,7 @@ F.axisY = -1
 F.now = 5460
 wheel:update()
 assert(wheel.open and wheel.idleOpacity == 1 and wheel.session.selected
-    and wheel.centerRevealed, "right-stick selection must reveal the center and cancel the fade")
+    and wheel.centerVisible, "right-stick selection must show the center and cancel the fade")
 wheel.drawing = {}
 wheel:prerender()
 assert(wheel.drawing[49].alpha == 0.97 and wheel.drawing[50].red == Theme.gray[1]
@@ -202,8 +202,11 @@ assert(wheel.drawing[49].alpha == 0.97 and wheel.drawing[50].red == Theme.gray[1
 F.axisY = 0
 F.now = 5470
 wheel:update()
-assert(wheel.centerRevealed and not wheel.session.selected,
-    "the center must stay visible after the right stick returns to neutral")
+assert(not wheel.centerVisible and not wheel.session.selected,
+    "the center must disappear when the right stick returns to neutral")
+wheel.drawing = {}
+wheel:prerender()
+assert(#wheel.drawing == 48, "neutral input must leave only the wheel sectors visible")
 F.now = 11171
 wheel:update()
 assert(not wheel.open and not F.joypad.focus and F.buttonsActive,
@@ -660,33 +663,48 @@ centerProvider.execute = function() centerCalls = centerCalls + 1 end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
 wheel:prerender()
-assert(#wheel.drawing <= 200 and not wheel.centerRevealed,
-    "mouse opening must also keep the center hidden before a selection")
+assert(#wheel.drawing <= 200 and wheel.centerVisible
+    and table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
+    "an available suggestion must appear in the center before any selection")
 local middle = wheel.layoutData.center
 wheel:onMouseDown(middle, middle)
 wheel:onMouseUp(middle, middle)
 assert(wheel.open and centerCalls == 0,
-    "clicking a hidden center must not dispatch a suggestion")
+    "center clicking must not dispatch a Y-bound suggestion")
 wheel:selectMouse(wheel.geometry[1].x, wheel.geometry[1].y)
+assert(wheel.centerVisible, "mouse sector hover must show the center")
+wheel.drawnTexts = {}
+wheel:prerender()
+assert(table.concat(wheel.drawnTexts, "|"):find(wheel.session.pages[1].entries[1].label, 1, true)
+    and not table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
+    "selected item details must take the center while a suggestion remains available")
 wheel:selectMouse(middle, middle)
-assert(wheel.centerRevealed and not wheel.session.selected,
-    "mouse sector selection must reveal the center after returning to the middle")
+assert(wheel.centerVisible and not wheel.session.selected,
+    "the available suggestion must return when the pointer leaves the sector")
+wheel.drawnTexts = {}
+wheel:prerender()
+assert(table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
+    "the suggestion must return at neutral")
 wheel:onMouseDown(middle, middle)
 wheel:onMouseUp(middle, middle)
-assert(centerCalls == 1 and not wheel.open, "one center click must execute exactly once")
+assert(wheel.open and centerCalls == 0,
+    "clicking the hidden center after a selection must remain inert")
+wheel:onKeyPress(Keyboard.KEY_Y)
+assert(centerCalls == 1 and not wheel.open and F.eatenKey == Keyboard.KEY_Y,
+    "Y must execute one revalidated suggestion in mouse mode")
 centerProvider.prepare = function() return false end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
-wheel:selectMouse(wheel.geometry[1].x, wheel.geometry[1].y)
-wheel:selectMouse(middle, middle)
-wheel:onMouseDown(middle, middle)
-assert(wheel.open and not wheel.centerAction and wheel.notice and centerCalls == 1,
-    "a stale center suggestion must stay open with feedback and execute nothing")
+wheel:onKeyPress(Keyboard.KEY_Y)
+assert(wheel.open and not wheel.centerVisible and not wheel.centerAction
+    and wheel.notice and centerCalls == 1,
+    "a stale suggested action must stay open and execute nothing")
 wheel:close()
 centerProvider.prepare = function() return true end
 F.axisX, F.axisY = 0, 0
 controller:onPressLeft()
 wheel = F.joypad.focus
+assert(wheel.centerVisible, "an available suggestion must show at controller neutral")
 controller:onPressButton(Joypad.RBumper)
 assert(wheel.open and centerCalls == 1, "R1 with no sector selected must leave the center action alone")
 F.rt = false; wheel:update()
@@ -696,27 +714,27 @@ assert(wheel.open and centerCalls == 1,
 F.rt = false; wheel:update()
 controller:onPressButton(Joypad.AButton)
 assert(wheel.open and centerCalls == 1,
-    "the hidden center must not dispatch before a right-stick selection")
+    "A on a neutral stick must leave hidden suggestions alone")
 F.axisY = -1; wheel:update()
 F.axisY = 0; wheel:update()
 controller:onPressButton(Joypad.AButton)
+assert(wheel.open and centerCalls == 1,
+    "A after recentering the stick must leave hidden suggestions alone")
+controller:onPressButton(Joypad.YButton)
 controller:onReleaseLeft()
 assert(centerCalls == 2 and not wheel.open and not F.joypad.focus,
-    "A on the neutral stick must execute a revealed center action; release stays inert")
+    "Y must execute the suggested action once; D-pad release stays inert")
 F.axisX = 1
 controller:onPressLeft()
 wheel = F.joypad.focus
 controller:onPressButton(Joypad.AButton)
 assert(wheel.open and centerCalls == 2,
     "A must not trigger the center while the stick is away from neutral")
-F.axisX = 0
-wheel:update()
-F.axisY = -1; wheel:update()
-F.axisY = 0; wheel:update()
-controller:onPressButton(Joypad.AButton)
+controller:onPressButton(Joypad.YButton)
 controller:onReleaseLeft()
 assert(centerCalls == 3 and not wheel.open,
-    "A should use the center only after the stick is physically centered")
+    "Y may trigger a suggestion without requiring a stick selection")
+F.axisX = 0
 centerProvider.pick, centerProvider.prepare, centerProvider.execute =
     originalPick, originalPrepare, originalExecute
 
