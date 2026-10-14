@@ -1,6 +1,7 @@
 local root = (... and ... ~= "") and ... or "."
 local F = assert(loadfile(root .. "/tests/support.lua"))(root)
 local Providers = require "RadialReach/Providers"
+local Session = require "RadialReach/Session"
 local rifle = F.item("Base.Rifle", "HandWeapon")
 local pistol = F.item("Base.Pistol", "HandWeapon")
 local hammer = F.item("Base.Hammer", "HandWeapon", "ToolWeapon")
@@ -168,4 +169,86 @@ table.remove(player.inventory.values, 5)
 assert(not Providers.available(player, food, 200), "consumed or dropped food must not remain actionable")
 player.dead = true
 assert(not Providers.available(player, food, 200))
+
+-- One remembered non-hotbar tool shares the angular space of slots 1 and 2.
+local saved = F.item("Base.Saved", "HandWeapon")
+local other = F.item("Base.Other", "HandWeapon")
+local recentTool = F.item("Base.Tool", "InventoryItem", "Tool")
+local unrelated = F.item("Base.Radio", "InventoryItem", "Light")
+local recentPlayer = F.player(1, { saved, other, recentTool, unrelated })
+local recentHotbar = F.hotbars[1]
+recentHotbar.attachedItems = { [1] = saved, [2] = other }
+local original = Providers.build(recentPlayer, 300)
+local originalAngles = Session.new(original, 0, 0).pages[1].angles
+Providers.observeEquipped(recentPlayer, saved)
+Providers.observeEquipped(recentPlayer, unrelated)
+assert(#Providers.build(recentPlayer, 301) == #original,
+    "hotbar items and unrelated equipped items must not create a recent sector")
+Providers.observeEquipped(recentPlayer, recentTool)
+local withRecent = Providers.build(recentPlayer, 302)
+assert(#withRecent == #original + 1 and withRecent[3].item == recentTool
+    and withRecent[3].action == "recentEquipment"
+    and withRecent[1].item == saved and withRecent[2].item == other,
+    "the last equipped non-hotbar tool must enter its own root sector")
+local nextTool = F.item("Base.NextTool", "HandWeapon", "ToolWeapon")
+recentPlayer.inventory.values[#recentPlayer.inventory.values + 1] = nextTool
+Providers.observeEquipped(recentPlayer, nextTool)
+assert(Providers.build(recentPlayer, 302)[3].item == nextTool,
+    "equipping another loose weapon must replace the single recent item")
+Providers.observeEquipped(recentPlayer, recentTool)
+withRecent = Providers.build(recentPlayer, 302)
+local session = Session.new(withRecent, 0, 0)
+local angles = session.pages[1].angles
+for index = 1, 3 do
+    assert(math.abs(angles[index].span - originalAngles[1].span * 2 / 3) < 0.0001,
+        "three equipment sectors must share exactly two original sector widths")
+    Session.sample(session, math.cos(angles[index].center), math.sin(angles[index].center))
+    assert(session.selected == index, "mouse and stick selection must match squeezed sectors")
+end
+for index = 4, #withRecent do
+    assert(math.abs(angles[index].center - originalAngles[index - 1].center) < 0.0001
+        and math.abs(angles[index].span - originalAngles[index - 1].span) < 0.0001,
+        "all other sectors must retain their original position and size")
+end
+local recentEntry = withRecent[3]
+assert(Providers.available(recentPlayer, recentEntry, 302))
+local nativeEquips, nativeUnequips = {}, {}
+ISInventoryPaneContextMenu.equipWeapon = function(item, primary, both, playerNum)
+    nativeEquips[#nativeEquips + 1] = { item, primary, both, playerNum }
+end
+ISInventoryPaneContextMenu.unequipItem = function(item, playerNum)
+    nativeUnequips[#nativeUnequips + 1] = { item, playerNum }
+end
+Providers.execute(recentPlayer, recentEntry)
+assert(#nativeEquips == 1 and nativeEquips[1][1] == recentTool
+    and nativeEquips[1][2] == true and nativeEquips[1][4] == 1
+    and recentHotbar.activations == 0,
+    "a recent tool must use native timed equipping without changing hotbar assignments")
+recentPlayer.primary = recentTool
+Providers.execute(recentPlayer, recentEntry)
+assert(#nativeUnequips == 1 and nativeUnequips[1][1] == recentTool,
+    "selecting the held recent tool must queue native unequipping")
+recentPlayer.primary = nil
+table.remove(recentPlayer.inventory.values, 3)
+assert(not Providers.available(recentPlayer, recentEntry, 303),
+    "a dropped recent item must fail confirmation revalidation")
+local restored = Providers.build(recentPlayer, 303)
+local restoredAngles = Session.new(restored, 0, 0).pages[1].angles
+assert(#restored == #original and restored[3].placeholder == original[3].placeholder,
+    "losing the recent item must remove its slot")
+for index = 1, #restored do
+    assert(math.abs(restoredAngles[index].center - originalAngles[index].center) < 0.0001,
+        "removing the recent item must restore every original sector")
+end
+Providers.execute(recentPlayer, recentEntry)
+assert(#nativeEquips == 1, "a stale recent entry must never dispatch")
+recentPlayer.secondary = other
+assert(#Providers.build(recentPlayer, 304) == #original,
+    "a hotbar item in the secondary hand must not become recent")
+recentPlayer.secondary = nextTool
+assert(Providers.build(recentPlayer, 305)[3].item == nextTool,
+    "a loose tool already in the secondary hand must be remembered on opening")
+recentHotbar.attachedItems[3] = nextTool
+assert(#Providers.build(recentPlayer, 306) == #original,
+    "attaching the recent item to the hotbar must remove its duplicate sector")
 print("[RadialReach test] curated shortcuts, stable sectors and native action dispatch passed")

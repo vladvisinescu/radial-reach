@@ -22,6 +22,13 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   flashlight without equipping it.
   Actual equip eligibility is checked when the user confirms, so opening while
   a timed action finishes does not leave its shortcut permanently disabled.
+- Equipping a tool or weapon that is not assigned to the hotbar remembers that
+  item as one **Recent** sector. It stays available after unequipping while the
+  exact item remains carried, and selecting it uses the game's native timed
+  equip or unequip action. Hotbar assignments are untouched. Recent, slot 1
+  and slot 2 each take one third of the original combined space of slots 1
+  and 2; all other sectors keep their angles. Dropping or otherwise losing the
+  exact item removes Recent and restores the original layout on the next open.
 - A custom transient radial gives each numbered hotbar slot its own fixed sector:
   slots 1–5 run clockwise from the top, and slots 6–9 run back around the other
   side. Further mod-added slots also get direct sectors. A second weapon from
@@ -199,6 +206,12 @@ code, permanent bar and NeatUI dependency are not bundled.
 - Turn each Radial Reach Mod Option off while in game, reopen the wheel and
   check that its sector is gone and the others fill the ring. Turn all three
   off to check the equipment-only wheel, then restore the desired settings.
+- Equip a loose tool or weapon that is not attached to the hotbar. Open the
+  wheel: Recent should appear between the first two equipment slots, with the
+  rest of the ring unmoved. Put it away and select Recent to re-equip it through
+  the native action. Drop that exact item, reopen the wheel and confirm Recent
+  disappears and the first two sectors regain their original size. An equipped
+  hotbar item or a non-tool item should not replace Recent.
 - Check the side readout while facing several directions. Confirm it swaps
   sides and text alignment with only a quick fade, without text scaling or
   movement within a side. Check that it does not cover the character,

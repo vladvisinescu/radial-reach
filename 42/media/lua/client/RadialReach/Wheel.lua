@@ -96,15 +96,16 @@ end
 
 function Wheel:rebuildGeometry()
     local layout = self.layoutData
-    local count = #Session.page(self.session).entries
+    local current = Session.page(self.session)
+    local count = #current.entries
     self.geometry = {}
     local facets = math.max(4, math.ceil(48 / math.max(1, count)))
-    local step = math.pi * 2 / math.max(1, count)
     for index = 1, count do
         local geometry = { faces = {} }
-        local direction = (index - 1) * step - math.pi / 2
-        local gap = math.min(0.025, step * 0.06)
-        local start, span = direction - step / 2 + gap, step - gap * 2
+        local angle = current.angles[index]
+        local direction = angle.center
+        local gap = math.min(0.025, angle.span * 0.06)
+        local start, span = direction - angle.span / 2 + gap, angle.span - gap * 2
         for facet = 1, facets do
             local first = start + span * (facet - 1) / facets
             local last = start + span * facet / facets
@@ -349,7 +350,7 @@ function Wheel:prerender()
                 tint[1], tint[2], tint[3],
                 opacity(self, selected and 0.96 or 0.68), UIFont.Small)
         end
-        if enabled and entry.action == "equipment" then
+        if enabled and (entry.action == "equipment" or entry.action == "recentEquipment") then
             local status = equipmentStatus(entry.item)
             if selected then selectedStatus = status end
             if self.character:getPrimaryHandItem() == entry.item
@@ -387,7 +388,8 @@ function Wheel:prerender()
         or (centerReady and self.centerAction.label)
     if label then
         local contentRadius = radius - CENTER_BORDER_WIDTH - 7
-        local status = not self.notice and highlighted and highlighted.action == "equipment"
+        local status = not self.notice and highlighted
+            and (highlighted.action == "equipment" or highlighted.action == "recentEquipment")
             and selectedStatus or nil
         local hasStatus = status and (status.first or status.second)
         local twoDetails = hasStatus and status.first and status.second

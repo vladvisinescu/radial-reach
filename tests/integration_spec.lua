@@ -114,6 +114,7 @@ ISHotbar = { update = function(self)
 end }
 local eventNames = { "OnContainerUpdate", "OnClothingUpdated", "OnRefreshInventoryWindowContainers",
     "OnGamepadDisconnect", "OnPlayerDeath", "OnCreatePlayer", "OnGameStart",
+    "OnEquipPrimary", "OnEquipSecondary",
     "OnKeyStartPressed", "OnKeyPressed" }
 Events = {}
 for _, name in ipairs(eventNames) do
@@ -866,6 +867,34 @@ wheel:close()
 modOptions.FoodSector:setValue(true)
 modOptions.ContextSector:setValue(true)
 modOptions.VehicleSector:setValue(true)
+
+-- A native equip event adds one sector without moving the rest of the wheel.
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+local originalAngles = wheel.session.pages[1].angles
+local thirdX, thirdY = wheel.geometry[3].x, wheel.geometry[3].y
+wheel:close()
+local looseTool = F.item("Base.LooseTool", "HandWeapon", "ToolWeapon")
+player.inventory.values[#player.inventory.values + 1] = looseTool
+for _, handler in ipairs(Events.OnEquipPrimary.handlers) do handler(player, looseTool) end
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+assert(#wheel.geometry == 13 and wheel.session.pages[1].entries[3].item == looseTool
+    and math.abs(wheel.geometry[4].x - thirdX) < 0.001
+    and math.abs(wheel.geometry[4].y - thirdY) < 0.001
+    and math.abs(wheel.session.pages[1].angles[4].center - originalAngles[3].center) < 0.001,
+    "the recent tool must divide only the first two equipment sectors")
+wheel:selectMouse(wheel.geometry[3].x, wheel.geometry[3].y)
+assert(wheel.session.selected == 3,
+    "mouse and controller selection must use the recent sector's drawn position")
+wheel:close()
+player.inventory.values[#player.inventory.values] = nil
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+assert(#wheel.geometry == 12 and wheel.geometry[3].x == thirdX
+    and wheel.geometry[3].y == thirdY,
+    "dropping the recent tool must restore original sector geometry")
+wheel:close()
 
 assert(loot:renderdetails(false) == "NATIVE_LOOT" and dots == 1 and texts[1] == "Nails (2)",
     "loot dots must annotate names without changing text, rows or vanilla return values")
