@@ -381,8 +381,7 @@ function Wheel:prerender()
             Theme.dark0[1], Theme.dark0[2], Theme.dark0[3], opacity(self, 0.97))
         self:drawPolygon(nil, outline[1], outline[2], outline[3], outline[4],
             outline[5], outline[6], outline[7], outline[8],
-            accent[1], accent[2], accent[3],
-            opacity(self, (centerReady or highlighted or self.notice) and 0.70 or 0.35))
+            accent[1], accent[2], accent[3], opacity(self, 0.20))
     end
     local label = self.notice or (highlighted and highlighted.label)
         or (centerReady and self.centerAction.label)

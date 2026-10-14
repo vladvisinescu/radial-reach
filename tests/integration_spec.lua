@@ -212,8 +212,8 @@ assert(wheel.open and wheel.idleOpacity == 1 and wheel.session.selected
 wheel.drawing = {}
 wheel:prerender()
 assert(wheel.drawing[49].alpha == 0.97 and wheel.drawing[50].red == Theme.green[1]
-    and wheel.drawing[50].alpha == 0.70,
-    "selection must reveal the dark center with a clearer green border")
+    and wheel.drawing[50].alpha == 0.20,
+    "selection must reveal the dark center with a subtle green border")
 F.axisY = 0
 F.now = 5470
 wheel:update()

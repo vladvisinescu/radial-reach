@@ -38,7 +38,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   When a hotbar item is selected, the center shows
   ammo count (including a chambered round), condition, or a relevant charge,
   contents, or radio battery level. The center uses a near-black disk with a
-  six-pixel clearer green ring and a plain item name. Status rows use the
+  six-pixel faint green ring and a plain item name. Status rows use the
   native small font with muted labels and brighter, right-aligned values.
   Text rows follow the
   inner curve with padding. The wheel uses Gruvbox charcoal surfaces, warm
@@ -239,7 +239,7 @@ code, permanent bar and NeatUI dependency are not bundled.
   applicable status appear only in the center for the selected item. Check the
   center disk against a bright scene and verify the text is readable without glow.
   Compare the muted idle sectors with the selected sector and check that the
-  center's semibold item name, brighter data values and clear green border remain
+  center's semibold item name, brighter data values and faint green border remain
   legible at 1280×800. Leave the wheel idle for five seconds and check that it
   fades out smoothly; move the pointer or right stick during the fade and
   check that it remains open at full opacity.
