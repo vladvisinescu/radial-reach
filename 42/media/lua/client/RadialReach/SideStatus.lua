@@ -7,7 +7,7 @@ SideStatus.panels = {}
 
 local WIDTH, ICON_SIZE, ICON_GAP, ICON_MARGIN, BAR_WIDTH = 112, 12, 10, 7, 64
 local TEXT_INSET = ICON_MARGIN + ICON_SIZE + ICON_GAP
-local TURN_MS = 150
+local FADE_HALF_MS = 45
 local TEXT = { 0.96, 0.96, 0.92 }
 local SHADOW = { 0, 0, 0 }
 local COLORS = {
@@ -29,54 +29,47 @@ local function clamp(value, low, high)
     return math.max(low, math.min(high, value))
 end
 
-local function drawIcon(panel, kind, x, y, color, opacity, opening)
+local function drawIcon(panel, kind, x, y, color, opacity)
     local red, green, blue = color[1], color[2], color[3]
     local solid, soft = 0.95 * opacity, 0.80 * opacity
-    -- Project the icon geometry as well as its anchor toward the hinge.
-    local function rect(dx, dy, width, height, alpha)
-        panel:drawRect(x + dx * opening, y + dy, width * opening, height,
-            alpha, red, green, blue)
-    end
-    local function polygon(x1, y1, x2, y2, x3, y3, x4, y4)
-        panel:drawPolygon(nil, x + x1 * opening, y + y1,
-            x + x2 * opening, y + y2, x + x3 * opening, y + y3,
-            x + x4 * opening, y + y4, red, green, blue, solid)
-    end
     if kind == "ammo" then
-        rect(3, 2, 4, 8, solid)
-        rect(4, 0, 2, 2, solid)
-        rect(2, 10, 6, 2, solid)
+        panel:drawRect(x + 3, y + 2, 4, 8, solid, red, green, blue)
+        panel:drawRect(x + 4, y, 2, 2, solid, red, green, blue)
+        panel:drawRect(x + 2, y + 10, 6, 2, solid, red, green, blue)
     elseif kind == "condition" then
-        polygon(5, 0, 10, 6, 5, 12, 0, 6)
+        panel:drawPolygon(nil, x + 5, y, x + 10, y + 6,
+            x + 5, y + 12, x, y + 6, red, green, blue, solid)
     elseif kind == "radar" then
-        rect(4, 0, 3, 3, solid)
-        rect(0, 9, 3, 3, soft)
-        rect(8, 9, 3, 3, soft)
+        panel:drawRect(x + 4, y, 3, 3, solid, red, green, blue)
+        panel:drawRect(x, y + 9, 3, 3, soft, red, green, blue)
+        panel:drawRect(x + 8, y + 9, 3, 3, soft, red, green, blue)
     elseif kind == "light" then
-        rect(3, 2, 6, 8, solid)
-        rect(5, 0, 2, 2, solid)
-        rect(5, 10, 2, 2, solid)
+        panel:drawRect(x + 3, y + 2, 6, 8, solid, red, green, blue)
+        panel:drawRect(x + 5, y, 2, 2, solid, red, green, blue)
+        panel:drawRect(x + 5, y + 10, 2, 2, solid, red, green, blue)
     elseif kind == "health" then
-        rect(4, 0, 4, 12, solid)
-        rect(0, 4, 12, 4, solid)
+        panel:drawRect(x + 4, y, 4, 12, solid, red, green, blue)
+        panel:drawRect(x, y + 4, 12, 4, solid, red, green, blue)
     elseif kind == "bleeding" or kind == "thirst" then
-        polygon(6, 0, 11, 9, 6, 12, 1, 9)
+        panel:drawPolygon(nil, x + 6, y, x + 11, y + 9,
+            x + 6, y + 12, x + 1, y + 9, red, green, blue, solid)
     elseif kind == "hunger" then
-        rect(2, 0, 8, 9, solid)
-        rect(4, 9, 4, 3, solid)
+        panel:drawRect(x + 2, y, 8, 9, solid, red, green, blue)
+        panel:drawRect(x + 4, y + 9, 4, 3, solid, red, green, blue)
     elseif kind == "endurance" then
-        polygon(7, 0, 3, 6, 6, 6, 3, 12)
+        panel:drawPolygon(nil, x + 7, y, x + 3, y + 6,
+            x + 6, y + 6, x + 3, y + 12, red, green, blue, solid)
     elseif kind == "jam" then
-        rect(5, 0, 2, 8, solid)
-        rect(5, 10, 2, 2, solid)
+        panel:drawRect(x + 5, y, 2, 8, solid, red, green, blue)
+        panel:drawRect(x + 5, y + 10, 2, 2, solid, red, green, blue)
     elseif kind == "fireMode" then
-        rect(0, 0, 3, 12, solid)
-        rect(5, 0, 3, 12, solid)
-        rect(10, 0, 2, 12, solid)
+        panel:drawRect(x, y, 3, 12, solid, red, green, blue)
+        panel:drawRect(x + 5, y, 3, 12, solid, red, green, blue)
+        panel:drawRect(x + 10, y, 2, 12, solid, red, green, blue)
     elseif kind == "sleep" then
-        rect(3, 0, 8, 2, solid)
-        rect(1, 2, 3, 8, solid)
-        rect(3, 10, 8, 2, solid)
+        panel:drawRect(x + 3, y, 8, 2, solid, red, green, blue)
+        panel:drawRect(x + 1, y + 2, 3, 8, solid, red, green, blue)
+        panel:drawRect(x + 3, y + 10, 8, 2, solid, red, green, blue)
     end
 end
 
@@ -93,14 +86,16 @@ local function drawSleepBar(panel, x, y, span, fill, side, color, opacity)
     end
 end
 
-local function drawValue(panel, value, x, y, side, opacity, opening)
-    local width = getTextManager():MeasureStringX(UIFont.Dialogue, value)
-    local left = side > 0 and x or x - width * opening
-    local top = y + panel.fontHeight * (1 - opening) / 2
-    panel:drawTextZoomed(value, left + 1, top + 1, opening,
-        0, 0, 0, 0.95 * opacity, UIFont.Dialogue)
-    panel:drawTextZoomed(value, left, top, opening,
-        TEXT[1], TEXT[2], TEXT[3], opacity, UIFont.Dialogue)
+local function drawValue(panel, value, x, y, side, opacity)
+    if side > 0 then
+        panel:drawText(value, x + 1, y + 1, 0, 0, 0, 0.95 * opacity, UIFont.Dialogue)
+        panel:drawText(value, x, y, TEXT[1], TEXT[2], TEXT[3], opacity, UIFont.Dialogue)
+    else
+        panel:drawTextRight(value, x + 1, y + 1, 0, 0, 0,
+            0.95 * opacity, UIFont.Dialogue)
+        panel:drawTextRight(value, x, y, TEXT[1], TEXT[2], TEXT[3],
+            opacity, UIFont.Dialogue)
+    end
 end
 
 function SideStatus:update()
@@ -109,41 +104,35 @@ function SideStatus:update()
     if not Options.enabled("sideStatus") or not player or player:isDead()
         or player:getVehicle() or isGamePaused() or (wheel and wheel.open) then
         self.rows = {}
-        self.swing = nil
+        self.fade = nil
         return
     end
     local now = getTimestampMs()
     self.rows = Data.rows(player, now, Options.enabled)
-    if #self.rows == 0 then self.swing = nil; return end
+    if #self.rows == 0 then self.fade = nil; return end
 
     local px, py, pz = player:getX(), player:getY(), player:getZ()
     local screenX = isoToScreenX(self.playerNum, px, py, pz)
     local screenY = isoToScreenY(self.playerNum, px, py, pz)
     local forwardX, forwardY = player:getForwardDirectionX(), player:getForwardDirectionY()
     local aimX = isoToScreenX(self.playerNum, px + forwardX, py + forwardY, pz) - screenX
-    local aimY = isoToScreenY(self.playerNum, px + forwardX, py + forwardY, pz) - screenY
-    local length = math.sqrt(aimX * aimX + aimY * aimY)
-    if length > 0.001 then
-        local targetSide = self.targetSide
-        if math.abs(aimX) > 0.001 then targetSide = aimX > 0 and -1 or 1 end
-        targetSide = targetSide or 1
-        self.targetSide = targetSide
-        -- A signed projection closes the whole readout toward its player-side
-        -- hinge before it reopens on the opposite side. Keep static angles legible.
-        local targetSwing = targetSide * (0.85 + 0.15 * math.abs(aimX) / length)
-        if self.swing == nil then
-            self.swing = targetSwing
+    if math.abs(aimX) > 0.001 then self.targetSide = aimX > 0 and -1 or 1 end
+    local targetSide = self.targetSide or self.side
+    if self.fade == nil then
+        self.fade = targetSide
+    else
+        local step = math.max(0, now - (self.lastFadeMs or now)) / FADE_HALF_MS
+        if targetSide > self.fade then
+            self.fade = math.min(targetSide, self.fade + step)
         else
-            local elapsed = math.max(0, now - (self.lastMotionMs or now))
-            local blend = clamp(elapsed / TURN_MS, 0, 0.4)
-            self.swing = self.swing + (targetSwing - self.swing) * blend
+            self.fade = math.max(targetSide, self.fade - step)
         end
-        self.lastMotionMs = now
     end
-    self.swing = self.swing or self.side
-    if math.abs(self.swing) > 0.001 then self.side = self.swing > 0 and 1 or -1 end
-    self.opening = math.abs(self.swing)
-    self.opacity = clamp(self.opening / 0.10, 0, 1)
+    self.lastFadeMs = now
+    -- Signed opacity fades out on the old side and back in on the new side.
+    -- The position and glyph geometry stay fixed until the invisible midpoint.
+    self.side = self.fade > 0 and 1 or self.fade < 0 and -1 or targetSide
+    self.opacity = math.abs(self.fade)
 
     local zoom = math.max(0.5, getCore():getZoom(self.playerNum))
     local height = #self.rows * self.rowHeight + 4
@@ -151,7 +140,7 @@ function SideStatus:update()
     local left, top = getPlayerScreenLeft(self.playerNum), getPlayerScreenTop(self.playerNum)
     local right = left + getPlayerScreenWidth(self.playerNum)
     local bottom = top + getPlayerScreenHeight(self.playerNum)
-    local x = screenX + self.side * 34 * self.opening / zoom
+    local x = screenX + self.side * 34 / zoom
     if self.side < 0 then x = x - WIDTH end
     self:setX(math.floor(clamp(x, left + 6, right - WIDTH - 6) + 0.5))
     self:setY(math.floor(clamp(screenY - 82 / zoom - height / 2,
@@ -160,7 +149,7 @@ end
 
 function SideStatus:prerender()
     if not self.rows or #self.rows == 0 or self.opacity <= 0 then return end
-    local opening, opacity = self.opening, self.opacity
+    local opacity = self.opacity
     for index, row in ipairs(self.rows) do
         local y = 2 + (index - 1) * self.rowHeight
         local color = COLORS[row.kind]
@@ -169,20 +158,19 @@ function SideStatus:prerender()
         local barY = textY + math.floor((self.fontHeight - 6) / 2) + 1
         local iconX, valueX
         if self.side > 0 then
-            iconX = math.floor(ICON_MARGIN * opening + 0.5)
-            valueX = math.floor(TEXT_INSET * opening + 0.5)
+            iconX = ICON_MARGIN
+            valueX = TEXT_INSET
         else
-            iconX = WIDTH - math.floor((ICON_MARGIN + ICON_SIZE) * opening + 0.5)
-            valueX = WIDTH - math.floor(TEXT_INSET * opening + 0.5)
+            iconX = WIDTH - ICON_MARGIN - ICON_SIZE
+            valueX = WIDTH - TEXT_INSET
         end
-        drawIcon(self, row.kind, iconX + 1, iconY + 1, SHADOW, opacity, opening)
-        drawIcon(self, row.kind, iconX, iconY, color, opacity, opening)
+        drawIcon(self, row.kind, iconX + 1, iconY + 1, SHADOW, opacity)
+        drawIcon(self, row.kind, iconX, iconY, color, opacity)
         if row.kind == "sleep" then
-            local span = math.floor(BAR_WIDTH * opening + 0.5)
-            local barX = self.side > 0 and valueX or valueX - span
-            drawSleepBar(self, barX, barY, span, row.fill, self.side, color, opacity)
+            local barX = self.side > 0 and valueX or valueX - BAR_WIDTH
+            drawSleepBar(self, barX, barY, BAR_WIDTH, row.fill, self.side, color, opacity)
         else
-            drawValue(self, row.value, valueX, textY, self.side, opacity, opening)
+            drawValue(self, row.value, valueX, textY, self.side, opacity)
         end
     end
 end

@@ -51,10 +51,9 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   settings and are saved independently on the Mac and Deck.
 - A compact side readout follows the character. Facing screen-right puts it on
   the left with right-aligned values; facing screen-left moves it right and
-  left-aligns the values. The text uses Build 42's native text zoom while its
-  icons and sleep bar project toward the player-side hinge, so the whole readout
-  narrows as a single flag when facing changes. It fades only very near edge-on. Rows
-  stay vertically aligned instead of tracing the character's outline.
+  left-aligns the values. It fades out and back in over about 90 ms when it
+  changes sides. Text, icons and the sleep bar keep their size and spacing;
+  rows stay vertically aligned instead of tracing the character's outline.
   Icons and light text share rows sized from the active font, with icon centers
   aligned to the visible glyphs and equal spacing on either side. A small dark
   shadow aids readability; there is no panel fill or accent edge behind them.
@@ -156,9 +155,8 @@ code, permanent bar and NeatUI dependency are not bundled.
   check that its sector is gone and the others fill the ring. Turn all three
   off to check the equipment-only wheel, then restore the desired settings.
 - Check the side readout while facing several directions. Confirm it swaps
-  sides and text alignment, swings as a single hinged plane while turning,
-  and does not trace the character's outline or cover the character. Check
-  that it reappears on the new side after the edge-on moment,
+  sides and text alignment with only a quick fade, without text scaling or
+  movement within a side. Check that it does not cover the character,
   and remains readable at 1280×800. Empty or inapplicable rows should vanish.
   Test an empty gun, a jammed/select-fire gun, a damaged weapon, an active
   flashlight in either hand, low health/endurance, bleeding, hunger/thirst,

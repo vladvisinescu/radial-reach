@@ -22,9 +22,6 @@ getTextManager = function()
     return { getFontHeight = function(_, font)
         assert(font == UIFont.Dialogue)
         return 20
-    end, MeasureStringX = function(_, font, value)
-        assert(font == UIFont.Dialogue)
-        return #value * 10
     end }
 end
 RadialReach = { wheels = {} }
@@ -65,8 +62,7 @@ assert(panel.javaObject.consume == false and panel.managed,
 panel:update()
 panel:prerender()
 assert(panel.side == -1 and panel.texts[2].side == "right"
-    and math.abs(panel.texts[4].x + 20 * panel.opening
-        - panel.texts[2].x - 10 * panel.opening) < 0.001
+    and panel.texts[4].x == panel.texts[2].x
     and panel.texts[2].x + 1 == panel.texts[1].x
     and panel.texts[2].y + 1 == panel.texts[1].y and panel.x < 640,
     "the whole readout must align vertically on the left without row-by-row shear")
@@ -74,49 +70,64 @@ assert(panel.texts[2].font == "Dialogue",
     "slightly smaller native text must remain legible at 1280x800")
 assert(panel.rowHeight == 23 and panel.texts[4].y - panel.texts[2].y == 23,
     "all rows must share spacing derived from the active font")
-assert(math.abs(panel.rects[5].y - panel.texts[2].y - 5) < 2,
+assert(panel.rects[5].y == panel.texts[2].y + 5,
     "the ammo icon must center on the visible glyphs, not the line box")
 for _, rect in ipairs(panel.rects) do
     assert(rect.width <= 12, "side readout must not draw a panel background or edge")
 end
 local openIconWidth = panel.rects[1].width
-local openHingeX = panel.x + panel.width
+local openTextX, openTextY = panel.texts[2].x, panel.texts[2].y
 F.forwardX, F.forwardY = 0, 1
 panel.texts = nil
 panel.rects = nil
-F.now = F.now + 40
+F.now = F.now + 20
 panel:update()
-assert(panel.opening < 0.5 and panel.opacity > 0 and panel.side == -1,
-    "a turn must swing the whole readout toward an edge-on position")
+assert(panel.side == -1 and panel.opacity > 0 and panel.opacity < 1,
+    "a side change must fade out on the old side")
 panel:prerender()
-assert(panel.texts and panel.texts[2].zoom == panel.opening
-    and panel.texts[2].alpha > 0 and #panel.rows == 2,
-    "turning text must visibly shrink while remaining readable near the hinge")
-assert(panel.rects[1].width < openIconWidth
-    and panel.x + panel.width > openHingeX,
-    "icons must narrow and the hinge must move toward the character during the turn")
-for _ = 1, 7 do F.now = F.now + 80; panel:update() end
+assert(panel.texts[2].x == openTextX and panel.texts[2].y == openTextY
+    and panel.texts[2].alpha == panel.opacity
+    and panel.rects[1].width == openIconWidth,
+    "fading must not scale or move text and icons")
+F.now = F.now + 25
+panel:update()
+assert(panel.opacity == 0 and panel.side == 1,
+    "the side must flip only at the invisible midpoint")
+F.now = F.now + 20
+panel:update()
+assert(panel.opacity > 0 and panel.opacity < 1 and panel.side == 1,
+    "the new side must fade in promptly")
+F.now = F.now + 25
+panel:update()
 panel.texts = nil
 panel.rects = nil
 panel:prerender()
-assert(panel.side == 1 and panel.texts[2].side == "left"
+assert(panel.opacity == 1 and panel.side == 1 and panel.texts[2].side == "left"
     and panel.texts[4].side == "left" and panel.x > 640,
-    "the door turn must complete on the right with left-aligned values")
+    "the 90 ms fade must complete on the right with left-aligned values")
 assert(panel.texts[4].x == panel.texts[2].x,
-    "the animation must move all rows as one plane")
-assert(math.abs(panel.rects[5].y - panel.texts[2].y - 5) < 2,
+    "all rows must retain one left-aligned column")
+assert(panel.rects[5].y == panel.texts[2].y + 5,
     "icon and text must keep the same vertical center on either side")
 local openValueX = panel.texts[2].x
 F.forwardX, F.forwardY = -1, -1
-F.now = F.now + 80
+F.now = F.now + 20
 panel.texts = nil
 panel:update()
 panel:prerender()
-assert(panel.side == 1 and panel.texts[2].x < openValueX
-    and panel.texts[4].x == panel.texts[2].x,
-    "turning on the same side must swing the whole column toward the hinge")
-assert(panel.texts[2].zoom < 1 and panel.texts[2].zoom == panel.opening,
-    "the native text itself must scale with the flag turn")
+assert(panel.side == 1 and panel.opacity == 1
+    and panel.texts[2].x == openValueX and panel.texts[4].x == openValueX,
+    "facing changes that stay on one side must not animate the text")
+F.forwardX, F.forwardY = 1, 0
+F.now = F.now + 20
+panel:update()
+assert(panel.side == 1 and panel.opacity < 1,
+    "a new side change should begin fading without jumping sides")
+F.forwardX, F.forwardY = 0, 1
+F.now = F.now + 20
+panel:update()
+assert(panel.side == 1 and panel.opacity == 1,
+    "reversing direction during a fade should recover without a side jump")
 RadialReach.wheels[0] = { open = true }
 panel:update()
 assert(#panel.rows == 0, "the side readout must disappear while the radial is open")
@@ -208,24 +219,23 @@ rows = Data.rows(player, F.now)
 assert(#rows == 1 and rows[1].kind == "sleep" and rows[1].fill == 0.75
     and rows[1].value == nil, "sleep need should use native fatigue without a percentage")
 F.forwardX, F.forwardY = 1, 0
-panel.swing = nil
+panel.fade = nil
 panel.rects = {}
 panel:update()
 panel:prerender()
 local shadow, fill = panel.rects[#panel.rects - 1], panel.rects[#panel.rects]
-local span = math.floor(64 * panel.opening + 0.5)
-assert(fill.width == math.floor(span * 0.75 + 0.5)
-    and fill.x + fill.width == 112 - math.floor(29 * panel.opening + 0.5)
+assert(fill.width == math.floor(64 * 0.75 + 0.5)
+    and fill.x + fill.width == 112 - 29
     and shadow.x == fill.x + 1,
     "facing right should fill the sleep bar toward the right-aligned edge")
 F.forwardX, F.forwardY = 0, 1
 panel.rects = {}
-for _ = 1, 8 do F.now = F.now + 80; panel:update() end
+F.now = F.now + 90
+panel:update()
 panel:prerender()
 fill = panel.rects[#panel.rects]
-span = math.floor(64 * panel.opening + 0.5)
-assert(fill.width == math.floor(span * 0.75 + 0.5)
-    and fill.x == math.floor(29 * panel.opening + 0.5),
+assert(fill.width == math.floor(64 * 0.75 + 0.5)
+    and fill.x == 29,
     "facing left should fill the sleep bar from the left-aligned edge")
 for _, rect in ipairs(panel.rects) do
     assert(rect.width < 64, "the sleep bar must not draw a filled background track")
@@ -239,4 +249,4 @@ assert(#panel.rows == 0, "the sleep row must have its own live Mod Option")
 options.SideSleep:setValue(true)
 assert(F.scans == inventoryScans, "side status must not index or scan inventory")
 
-print("[RadialReach test] hinged side status, native indicators and live options passed")
+print("[RadialReach test] fading side status, native indicators and live options passed")
