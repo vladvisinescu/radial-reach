@@ -339,8 +339,8 @@ function Wheel:prerender()
                 tint[1], tint[2], tint[3])
         elseif enabled and entry.action == "context" and CONTEXT_LIST then
             local tint = selected and Theme.light1 or Theme.light3
-            self:drawTextureScaledAspect(CONTEXT_LIST, point.x - 18, point.y - 18,
-                36, 36, opacity(self, selected and 0.72 or 0.50),
+            self:drawTextureScaledAspect(CONTEXT_LIST, point.x - 16, point.y - 16,
+                32, 32, opacity(self, selected and 0.72 or 0.50),
                 tint[1], tint[2], tint[3])
         elseif enabled then
             local label = entry.action == "context" and "..." or entry.label

@@ -53,7 +53,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
 - With all three lower menus enabled, Food, Nearby actions and Vehicle occupy
   fixed lower anchors. Choose a food
   item to eat one full portion immediately through the native timed action,
-  including opening recipes, masks and normal restrictions. A muted list icon
+  including opening recipes, masks and normal restrictions. A small, muted list icon
   opens vanilla's nearby-object actions inside the radial, including nested and
   mod-added actions.
   Vehicle opens the choices from Build 42's native vehicle radial inside this

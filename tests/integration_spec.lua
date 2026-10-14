@@ -166,8 +166,8 @@ for _, draw in ipairs(wheel.textureDraws or {}) do
     if draw.texture == "media/ui/craftingMenus/Icon_List.png" then contextIcon = draw end
 end
 assert(contextIcon and contextIcon.alpha == 0.50
-    and contextIcon.width == 36 and contextIcon.height == 36,
-    "the Context list icon must remain quieter than equipment icons")
+    and contextIcon.width == 32 and contextIcon.height == 32,
+    "the Context list icon must remain smaller and quieter than equipment icons")
 assert(wheel.centerFaces[1].outline[3] - wheel.centerFaces[1].outline[1] == 6
     and wheel.centerFaces[1].outline[3] == wheel.layoutData.center + wheel.layoutData.inner - 2,
     "the green center border must be six pixels wide and cover most of the inner gap")
