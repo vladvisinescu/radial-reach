@@ -1,0 +1,38 @@
+local root = (... and ... ~= "") and ... or "."
+local F = assert(loadfile(root .. "/tests/support.lua"))(root)
+local Session = require "RadialReach/Session"
+local entries = {}
+for index = 1, 12 do entries[index] = { label = tostring(index) } end
+entries[4].children = { { label = "Equip", action = "equipment" } }
+local session = Session.new(entries, 0, 0)
+assert(Session.dismissOnRelease(session) and not Session.highlighted(session),
+    "press/release without right-stick movement must dismiss without an action")
+Session.sample(session, 0.1, 0.1)
+assert(Session.dismissOnRelease(session), "stick drift must not latch or select")
+Session.sample(session, 1, 0)
+assert(session.latched and session.selected == 4 and not Session.dismissOnRelease(session),
+    "right-stick selection must latch and keep the wheel after D-pad release")
+assert(Session.enter(session) and #session.pages == 2 and not Session.highlighted(session))
+Session.sample(session, 1, 0)
+assert(not Session.highlighted(session), "entering while holding the stick must await centering")
+Session.sample(session, 0, 0)
+Session.sample(session, 0, -1)
+assert(Session.highlighted(session).action == "equipment")
+assert(Session.back(session) and #session.pages == 1 and not Session.highlighted(session))
+Session.sample(session, 0, 0)
+Session.sample(session, -1, 0)
+assert(session.selected == 10, "counterclockwise sectors must use the same right-stick input")
+Session.sample(session, -0.5, -math.sqrt(3) / 2)
+assert(session.selected == 12,
+    "upper-left tool sectors must map to their drawn position")
+Session.sample(session, -1, 0)
+entries[10].enabled = false
+assert(not Session.enter(session), "disabled slices must not enter a submenu")
+assert(not Session.back(session), "back at the root must signal dismissal")
+session = Session.new(entries, 1, 0)
+Session.sample(session, 1, 0)
+assert(Session.dismissOnRelease(session), "an already-held aim stick must not latch on opening")
+Session.sample(session, 0, 0)
+Session.sample(session, 1, 0)
+assert(session.latched)
+print("[RadialReach test] latch, submenu and cancellation state passed")

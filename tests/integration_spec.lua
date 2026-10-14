@@ -1,0 +1,605 @@
+local root = (... and ... ~= "") and ... or "."
+local F = assert(loadfile(root .. "/tests/support.lua"))(root)
+local rifle = F.item("Base.Rifle", "HandWeapon")
+rifle.ranged, rifle.ammo, rifle.maxAmmo = true, 7, 15
+rifle.chamber, rifle.chambered = true, true
+rifle.condition, rifle.maxCondition = 4, 10
+local nails = F.item("Base.Nails")
+local apple = F.item("Base.Apple", "Food")
+local player = F.player(0, { rifle, nails, apple })
+F.hotbars[0].attachedItems[1] = rifle
+F.prompts[0].available = true
+F.axisX, F.axisY, F.rt = 0, 0, false
+F.moveX, F.moveY = 0, 0
+Joypad = { DPadLeft = 1, RBumper = 2, AButton = 3, BButton = 4, XButton = 5,
+    LBumper = 6, Start = 7, Back = 8 }
+F.joypad = { id = 2, player = 0 }
+JoypadState = { players = { F.joypad } }
+getJoypadData = function() return F.joypad end
+getJoypadFocus = function() return F.joypad.focus end
+setJoypadFocus = function(_, focus) F.joypad.focus = focus end
+setPlayerButtonsActive = function(_, active) F.buttonsActive = active end
+getJoypadAimingAxisX = function() return F.axisX end
+getJoypadAimingAxisY = function() return F.axisY end
+getJoypadMovementAxisX = function() return F.moveX end
+getJoypadMovementAxisY = function() return F.moveY end
+isJoypadRTPressed = function() return F.rt end
+Keyboard = { KEY_V = 47, KEY_LSHIFT = 42, KEY_RSHIFT = 54, KEY_ESCAPE = 1 }
+isKeyDown = function(key) return F.keys and F.keys[key] or false end
+GameKeyboard = { eatKeyPress = function(key) F.eatenKey = key end }
+getPlayerRadialMenu = function() return { isReallyVisible = function() return F.nativeRadialVisible end } end
+ISVehicleMenu = { getVehicleToInteractWith = function(current)
+    return current:getVehicle() or current.nearVehicle
+end }
+UIFont = { Small = "Small" }
+ISPanelJoypad = {}
+function ISPanelJoypad:derive()
+    local class = {}; class.__index = class
+    return setmetatable(class, { __index = self })
+end
+function ISPanelJoypad.new(class, x, y, width, height)
+    return setmetatable({ x = x, y = y, width = width, height = height, drawing = {} }, class)
+end
+function ISPanelJoypad:initialise() end
+function ISPanelJoypad:instantiate() end
+function ISPanelJoypad:addToUIManager() self.managed = true end
+function ISPanelJoypad:removeFromUIManager() self.managed = false end
+function ISPanelJoypad:onLoseJoypadFocus() end
+function ISPanelJoypad:drawPolygon(_, ...)
+    local values = { ... }
+    for index = 1, 8 do assert(values[index] >= 0 and values[index] <= self.width) end
+    self.drawing[#self.drawing + 1] = { alpha = values[12], red = values[9] }
+end
+function ISPanelJoypad:drawTextureScaledAspect() end
+function ISPanelJoypad:drawTextCentre(value, x, y, red, green, blue)
+    assert(y >= 0 and y < self.height)
+    self.drawnTexts = self.drawnTexts or {}
+    self.drawnTexts[#self.drawnTexts + 1] = value
+    self.textRecords = self.textRecords or {}
+    self.textRecords[#self.textRecords + 1] = { value = value, x = x, y = y,
+        red = red, green = green, blue = blue }
+end
+function ISPanelJoypad:setStencilRect(x, y, width, height)
+    assert(x >= 0 and y >= 0 and x + width <= self.width and y + height <= self.height)
+end
+function ISPanelJoypad:clearStencilRect() end
+function ISPanelJoypad:setWantKeyEvents(value) self.wantKeyEvents = value end
+function ISPanelJoypad:setForceCursorVisible(value) self.forceCursorVisible = value end
+function ISPanelJoypad:getMouseX() return F.mouseX or -1 end
+function ISPanelJoypad:getMouseY() return F.mouseY or -1 end
+function ISPanelJoypad:drawRect(x, y, width, height)
+    assert(x >= 0 and y >= 0 and x + width <= self.width and y + height <= self.height)
+end
+ISPanelJoypad.drawRectBorder = ISPanelJoypad.drawRect
+
+local nativeLeft, nativeRelease, nativeButtons, nativeHotbar = 0, 0, 0, 0
+ISDPadWheels = { onDisplayLeft = function() nativeLeft = nativeLeft + 1 end }
+JoypadControllerData = {}
+function JoypadControllerData:onPressLeft()
+    if self.joypad.focus then self.joypad.focus:onJoypadDirLeft()
+    else ISDPadWheels.onDisplayLeft(self.joypad) end
+end
+function JoypadControllerData:onReleaseLeft() nativeRelease = nativeRelease + 1 end
+function JoypadControllerData:onPressButton(button)
+    if self.joypad.focus then self.joypad.focus:onJoypadDown(button)
+    else nativeButtons = nativeButtons + 1 end
+end
+ISHotbar = { update = function(self)
+    nativeHotbar = nativeHotbar + 1
+    self:setVisible(true)
+    return "NATIVE_HOTBAR"
+end }
+local eventNames = { "OnPlayerUpdate", "OnContainerUpdate", "OnClothingUpdated", "OnRefreshInventoryWindowContainers",
+    "OnGamepadDisconnect", "OnPlayerDeath", "OnGameStart", "OnKeyStartPressed", "OnKeyPressed" }
+Events = {}
+for _, name in ipairs(eventNames) do
+    Events[name] = { handlers = {}, Add = function(callback)
+        table.insert(Events[name].handlers, callback)
+    end }
+end
+local nativeKeyStarts, nativeKeyReleases = 0, 0
+ISUIHandler = {
+    onKeyStartPressed = function() nativeKeyStarts = nativeKeyStarts + 1 end,
+    onKeyPressed = function() nativeKeyReleases = nativeKeyReleases + 1 end,
+}
+Events.OnGameStart.Add(function()
+    Events.OnKeyStartPressed.Add(ISUIHandler.onKeyStartPressed)
+    Events.OnKeyPressed.Add(ISUIHandler.onKeyPressed)
+end)
+local texts, dots = {}, 0
+ISInventoryPane = {}
+function ISInventoryPane:drawText(text, ...) texts[#texts + 1] = text end
+function ISInventoryPane:refreshContainer() return "REFRESH" end
+function ISInventoryPane:renderdetails()
+    if self.throw then error("native error") end
+    self.items = { { items = { nails } } }
+    self:drawText("Nails (2)", self.column2 + 8, self.headerHgt + 2, 1, 1, 1, 1)
+    self:drawText("Weight", self.column2 + 150, self.headerHgt + 2, 1, 1, 1, 1)
+    return "NATIVE_LOOT"
+end
+function ISInventoryPane:drawRect() dots = dots + 1 end
+local loot = setmetatable({ player = 0, column2 = 40, itemHgt = 20, headerHgt = 10,
+    fontHgt = 16 }, { __index = ISInventoryPane })
+F.data[0].lootInventory.inventoryPane = loot
+
+require "RadialReach"
+local controller = setmetatable({ joypad = F.joypad }, { __index = JoypadControllerData })
+controller:onPressLeft()
+local wheel = F.joypad.focus
+assert(wheel and wheel.isRadialReachWheel and not F.buttonsActive)
+assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
+    and wheel.y + wheel.height <= 800, "the wheel must fit the entire Steam Deck viewport")
+wheel:prerender()
+assert(#wheel.drawing <= 80, "cached radial and center geometry must keep active draw calls bounded")
+assert(wheel.drawing[1].alpha == 0.94 and wheel.drawing[5].alpha == 0.14
+    and wheel.drawing[49].alpha == 0.98,
+    "active sectors, empty sectors and the dark center must have distinct opacity")
+local labels = table.concat(wheel.drawnTexts, "|")
+assert(not labels:find("AMMO", 1, true) and not labels:find("CONDITION", 1, true),
+    "item status must stay out of the sectors and appear only for a selected item")
+wheel:onJoypadDirRight()
+assert(not wheel.session.selected, "left-stick/directional UI events must not select")
+controller:onReleaseLeft()
+assert(not wheel.open and not F.joypad.focus and F.buttonsActive and F.hotbars[0].equips == 0,
+    "unselected release must close, restore gameplay focus, and execute nothing")
+
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.moveX = 0.15
+wheel:update()
+assert(wheel.open and not wheel.session.selected, "small left-stick drift must not select or dismiss")
+F.moveX = 0.5
+wheel:update()
+assert(not wheel.open and not F.joypad.focus and F.buttonsActive and F.hotbars[0].equips == 0,
+    "moving the left stick must dismiss and restore movement without dispatch")
+controller:onReleaseLeft()
+F.moveX = 0
+
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.axisY = -1
+wheel:update()
+wheel.drawnTexts, wheel.textRecords = {}, {}
+wheel:prerender()
+local foundAmmo, foundCondition = false, false
+for _, record in ipairs(wheel.textRecords) do
+    if record.value == "AMMO  8/15" then foundAmmo = true end
+    if record.value == "CONDITION  40%" then foundCondition = true end
+    if record.value:find("AMMO", 1, true) or record.value:find("CONDITION", 1, true) then
+        assert(record.x == wheel.layoutData.center
+            and math.abs(record.y - wheel.layoutData.center) < wheel.layoutData.inner,
+            "ammo and condition must render inside the central disk")
+        assert(record.green < 0.8, "central status text must use a subdued palette")
+    end
+end
+assert(foundAmmo and foundCondition,
+    "the selected ranged weapon must show chambered ammo and condition in the center")
+controller:onReleaseLeft()
+assert(wheel.open and wheel.session.latched, "right-stick selection must latch after D-pad release")
+controller:onPressButton(Joypad.RBumper)
+assert(F.hotbars[0].equips == 1 and not F.joypad.focus and F.buttonsActive and #wheel.session.pages == 1,
+    "R1 on a saved hotbar item must dispatch its native default action directly")
+
+F.axisX, F.axisY = 0, 0
+ISInventoryPaneContextMenu = { eatItem = function(item, portion, playerNum)
+    assert(item == apple and portion == 1 and playerNum == 0)
+    F.eatCalls = (F.eatCalls or 0) + 1
+end }
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.axisX, F.axisY = 0.5, math.sqrt(3) / 2 -- fixed Food anchor, sector 6
+wheel:update()
+controller:onReleaseLeft()
+controller:onPressButton(Joypad.RBumper)
+assert(#wheel.session.pages == 2, "R1 must still open an actual menu entry")
+controller:onPressButton(Joypad.AButton)
+assert(#wheel.session.pages == 2, "inherited stick selection must not confirm immediately inside a submenu")
+F.axisX, F.axisY = 0, 0; wheel:update()
+F.axisY = -1; wheel:update()
+controller:onPressButton(Joypad.AButton)
+assert(not wheel.open and F.eatCalls == 1 and F.buttonsActive,
+    "recentered selection must eat one full portion and close without another menu")
+
+F.axisY = 0
+controller:onPressLeft()
+wheel = F.joypad.focus
+controller:onPressButton(Joypad.XButton)
+controller:onPressLeft()
+assert(not F.joypad.focus, "cancel while holding Left must suppress reopening from key repeat")
+controller:onReleaseLeft()
+controller:onPressLeft()
+wheel = F.joypad.focus
+controller:onPressButton(Joypad.Start)
+assert(not wheel.open and nativeButtons == 1, "Start must return to the normal pause control")
+controller:onReleaseLeft()
+
+F.rt = true
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.axisX, F.axisY = 0.5, math.sqrt(3) / 2; wheel:update()
+assert(#wheel.session.pages == 1, "holding R2 before opening must not enter accidentally")
+F.rt = false; wheel:update()
+F.rt = true; wheel:update()
+assert(#wheel.session.pages == 2, "R2 must provide the same deliberate entry path as R1")
+controller:onPressButton(Joypad.BButton)
+assert(#wheel.session.pages == 1 and wheel.open, "Back must return one submenu level")
+Events.OnGamepadDisconnect.handlers[1](2)
+assert(not wheel.open and not F.joypad.focus, "controller disconnection must release the wheel")
+controller:onReleaseLeft()
+player.vehicle = {}
+controller:onPressLeft()
+assert(F.joypad.focus and F.joypad.focus.isRadialReachWheel,
+    "D-pad left must open the custom wheel in a vehicle")
+controller:onReleaseLeft()
+player.vehicle = nil
+
+-- Use actual event registration order: native registers its current callbacks
+-- on game start, after the mod has chained V into those callbacks.
+Events.OnGameStart.handlers[1]()
+local startKey, releaseKey = Events.OnKeyStartPressed.handlers[1], Events.OnKeyPressed.handlers[1]
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+assert(wheel.open and wheel.inputMode == "mouse" and wheel.forceCursorVisible and wheel.wantKeyEvents
+    and not F.joypad.focus and nativeKeyStarts == 0 and nativeKeyReleases == 0,
+    "plain V must open the mouse wheel without taking controller focus or opening vanilla V")
+wheel:prerender()
+local function sector(index)
+    local geometry = wheel.geometry[index]
+    F.mouseX, F.mouseY = geometry.x, geometry.y
+    wheel:update()
+    return geometry.x, geometry.y
+end
+local function click(index)
+    local x, y = sector(index)
+    wheel:onMouseDown(x, y)
+    wheel:onMouseUp(x, y)
+end
+local equips = F.hotbars[0].equips
+sector(1)
+assert(F.hotbars[0].equips == equips, "mouse hover must never dispatch an action")
+click(1)
+assert(F.hotbars[0].equips == equips + 1 and not wheel.open and #wheel.session.pages == 1,
+    "one click on a hotbar item must dispatch its normal action without an Equip submenu")
+wheel:onMouseUp()
+assert(F.hotbars[0].equips == equips + 1, "the following mouse release must not repeat the action")
+
+F.keys = {}
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+click(2)
+assert(#wheel.session.pages == 1 and not wheel.session.selected
+    and F.hotbars[0].equips == equips + 1,
+    "empty fixed sectors must not hover or act in mouse mode")
+click(6)
+assert(#wheel.session.pages == 2, "the Food shortcut must still open its item choices")
+local x, y = sector(1)
+wheel:onMouseUp(x, y)
+assert(#wheel.session.pages == 2, "the prior click release must not activate the new submenu")
+wheel:onRightMouseDown(); wheel:onRightMouseUp()
+assert(#wheel.session.pages == 1 and wheel.open, "right-click must return exactly one level")
+click(6)
+click(1)
+assert(not wheel.open and F.eatCalls == 2,
+    "one mouse click on a food item must eat one full portion without another menu")
+
+F.keys = {}
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+local x1, y1 = sector(6)
+wheel:onMouseDown(x1, y1)
+assert(#wheel.session.pages == 2,
+    "a native-style mouse press must enter without waiting for the release")
+local x2, y2 = sector(1)
+wheel:onMouseUp(x2, y2)
+assert(#wheel.session.pages == 2 and wheel.open,
+    "the initiating click's release must not activate a leaf on the new page")
+wheel:onMouseDown(wheel.layoutData.center, wheel.height - 30)
+assert(not wheel.open and F.hotbars[0].equips == equips + 1,
+    "a click inside the panel but outside the ring must dismiss without acting")
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+click(6)
+wheel:onMouseDownOutside(-20, -20)
+assert(not wheel.open, "a left click outside the panel must dismiss a submenu")
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+click(6)
+wheel:onRightMouseDownOutside(-20, -20)
+assert(not wheel.open, "a right click outside the panel must dismiss a submenu")
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+click(6)
+wheel:onRightMouseDown(); wheel:onRightMouseUp()
+assert(#wheel.session.pages == 1 and wheel.open, "right-click must still return one level")
+click(6)
+wheel:onKeyPress(Keyboard.KEY_ESCAPE)
+assert(not wheel.open, "Escape must close from a submenu without a visible Cancel control")
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+wheel:onKeyPress(Keyboard.KEY_ESCAPE)
+assert(not wheel.open and F.eatenKey == Keyboard.KEY_ESCAPE,
+    "Escape must close the preview and consume its own key press")
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+assert(not wheel.open, "V must also toggle an open mouse wheel closed")
+F.joypad.focus = {}
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+assert(not RadialReach.wheels[0].open, "another controller UI must keep its focus")
+F.joypad.focus = nil
+F.nativeRadialVisible = true
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+assert(not RadialReach.wheels[0].open, "an existing native radial must not be covered by the preview")
+F.nativeRadialVisible = false
+F.keys = { [Keyboard.KEY_LSHIFT] = true }
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+assert(nativeKeyStarts == 1 and nativeKeyReleases == 1,
+    "shifted V must still pass through to the native handlers")
+F.keys = {}
+
+-- Opening while a hotbar attachment is still finishing must not strand its
+-- shortcut in a permanently disabled state. Exercise the actual crowbar side.
+local crowbar = F.item("Base.Crowbar", "HandWeapon", "ToolWeapon")
+player.inventory.values[#player.inventory.values + 1] = crowbar
+F.hotbars[0].attachedItems[1] = crowbar
+F.hotbars[0].allowed = false
+F.keys = {}
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+equips = F.hotbars[0].equips
+for index = 1, 12 do
+    sector(index)
+    assert(wheel.session.selected == (wheel.session.pages[1].entries[index].enabled ~= false and index or nil),
+        "only active sectors may gain mouse hover at their drawn center")
+end
+click(1)
+assert(#wheel.session.pages == 1 and wheel.open and wheel.notice and F.hotbars[0].equips == equips,
+    "clicking a hotbar item while busy must provide feedback and execute nothing")
+F.hotbars[0].allowed = true
+click(1)
+assert(not wheel.open and F.hotbars[0].equips == equips + 1 and F.hotbars[0].equipped == crowbar,
+    "the same mouse session must equip the crowbar once the native action finishes")
+player.primary = crowbar
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+local clickX, clickY = sector(1)
+wheel:onMouseDoubleClick(clickX, clickY)
+assert(not wheel.open and F.hotbars[0].equips == equips + 2 and F.hotbars[0].equipped == crowbar,
+    "a held hotbar item must use the same native put-away toggle, including double-click delivery")
+F.keys = {}
+player.primary = nil
+F.axisX, F.axisY = 0, 0
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.axisX, F.axisY = 0, -1 -- fixed first hotbar slot
+wheel:update()
+controller:onReleaseLeft()
+assert(wheel.open and F.hotbars[0].equips == equips + 2,
+    "latching and D-pad release must not dispatch the direct hotbar action")
+controller:onPressButton(Joypad.AButton)
+assert(not wheel.open and F.hotbars[0].equips == equips + 3 and F.hotbars[0].equipped == crowbar
+    and not F.joypad.focus and F.buttonsActive,
+    "A must equip the selected hotbar item directly and return focus to gameplay")
+
+local contextCalls, contextBuilds, lastNativeMenu = 0, 0, nil
+local contextObject = {}
+F.prompts[0].objects = { contextObject }
+ISContextMenu = {}
+ISContextManager = { getInstance = function() return {
+    createWorldMenu = function()
+        contextBuilds = contextBuilds + 1
+        lastNativeMenu = {
+            options = {
+                { name = "Inspect", target = contextObject, onSelect = function(target)
+                    assert(target == contextObject); contextCalls = contextCalls + 1
+                end },
+                { name = "Unavailable", isDisabled = true, onSelect = function() error("disabled") end },
+            },
+            visible = true,
+            hideSelfAndChildren2 = function(self) self.visible = false end,
+        }
+        return lastNativeMenu
+    end,
+} end }
+F.keys = {}
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+click(7)
+assert(#wheel.session.pages == 2 and not lastNativeMenu.visible and contextCalls == 0,
+    "Context must open native options inside the radial without showing a popup or running an action")
+local buildsBefore = contextBuilds
+for _ = 1, 50 do wheel:update() end
+assert(contextBuilds == buildsBefore, "an open context submenu must do no recurring native menu builds")
+click(2)
+assert(wheel.open and contextCalls == 0, "disabled context options must remain inert")
+click(1)
+assert(not wheel.open and contextCalls == 1 and F.prompts[0].calls == 0,
+    "a mouse choice must revalidate and run the selected native action directly")
+assert(#wheel.session.pages[1].entries == 0,
+    "closing the wheel must release its context targets and callback snapshot")
+F.keys = {}
+F.axisX, F.axisY = 0, 0
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.axisY = 1; wheel:update() -- bottom Context anchor
+controller:onReleaseLeft()
+controller:onPressButton(Joypad.RBumper)
+assert(#wheel.session.pages == 2 and F.joypad.focus == wheel,
+    "controller submenu entry must keep focus on the custom wheel")
+controller:onPressButton(Joypad.AButton)
+assert(contextCalls == 1, "inherited stick input must not activate a context option")
+F.axisY = 0; wheel:update()
+F.axisY = -1; wheel:update()
+controller:onPressButton(Joypad.AButton)
+assert(contextCalls == 2 and not F.joypad.focus and F.buttonsActive,
+    "explicit controller confirmation must dispatch the native context action and restore gameplay")
+
+local vehicle, vehicleCalls, vehicleBuilds = {}, 0, 0
+local radial = { slices = {}, sounds = {}, shown = false }
+function radial:isReallyVisible() return self.shown end
+function radial:clear() self.slices = {} end
+function radial:addSlice(label, texture, callback, ...)
+    self.slices[#self.slices + 1] = { text = label, texture = texture,
+        command = { callback, ... } }
+end
+function radial:addToUIManager() self.shown = true end
+getPlayerRadialMenu = function() return radial end
+local function honk(target)
+    assert(target == vehicle); vehicleCalls = vehicleCalls + 1
+end
+ISVehicleMenu.showRadialMenu = function(current)
+    vehicleBuilds = vehicleBuilds + 1
+    radial:clear()
+    radial:addSlice("Honk", nil, honk, current:getVehicle() or current.nearVehicle)
+    radial:addSlice("Unavailable", nil, nil)
+    radial:addToUIManager()
+    setJoypadFocus(current:getPlayerNum(), radial)
+end
+player.nearVehicle = vehicle
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+assert(wheel.session.pages[1].entries[8].enabled, "Vehicle must occupy the sector beside Context")
+click(8)
+assert(#wheel.session.pages == 2 and not radial.shown and not F.joypad.focus,
+    "Vehicle choices must open inside the wheel without showing the native radial")
+local vehicleBuildsBefore = vehicleBuilds
+for _ = 1, 50 do wheel:update() end
+assert(vehicleBuilds == vehicleBuildsBefore, "vehicle choices must not rebuild on idle frames")
+click(2)
+assert(wheel.open and vehicleCalls == 0, "disabled vehicle choices must stay inert")
+click(1)
+assert(not wheel.open and vehicleCalls == 1 and vehicleBuilds == vehicleBuildsBefore + 1,
+    "vehicle confirmation must rebuild and dispatch one fresh native action")
+player.nearVehicle = nil
+player.vehicle = vehicle
+F.axisX, F.axisY = 0, 0
+controller:onPressLeft()
+wheel = F.joypad.focus
+assert(wheel.session.pages[1].entries[8].enabled and not wheel.session.pages[1].entries[7].enabled,
+    "Vehicle must be available inside a car while on-foot Context stays inactive")
+F.axisX, F.axisY = -0.5, math.sqrt(3) / 2 -- bottom-left Vehicle anchor
+wheel:update()
+controller:onReleaseLeft()
+assert(wheel.open and vehicleCalls == 1, "D-pad release must not run a vehicle action")
+controller:onPressButton(Joypad.RBumper)
+assert(#wheel.session.pages == 2 and F.joypad.focus == wheel,
+    "controller Vehicle entry must retain our wheel's focus")
+F.axisX, F.axisY = 0, 0; wheel:update()
+F.axisY = -1; wheel:update()
+controller:onPressButton(Joypad.AButton)
+assert(vehicleCalls == 2 and not wheel.open and not F.joypad.focus,
+    "A must explicitly confirm a native vehicle action")
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+assert(wheel.open and wheel.vehicleAtOpen == vehicle and wheel.session.pages[1].entries[8].enabled,
+    "plain V must open the Vehicle gateway while seated")
+wheel:close()
+player.vehicle = nil
+
+local centerProvider = require "RadialReach/CenterAction"
+local originalPick, originalPrepare, originalExecute =
+    centerProvider.pick, centerProvider.prepare, centerProvider.execute
+local centerCalls = 0
+centerProvider.pick = function() return { kind = "test", label = "Suggested action", target = player } end
+centerProvider.prepare = function() return true end
+centerProvider.execute = function() centerCalls = centerCalls + 1 end
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+wheel:prerender()
+assert(#wheel.drawing <= 80, "the filled center must keep render work bounded")
+local middle = wheel.layoutData.center
+wheel:onMouseDown(middle, middle)
+wheel:onMouseUp(middle, middle)
+assert(centerCalls == 1 and not wheel.open, "one center click must execute exactly once")
+centerProvider.prepare = function() return false end
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+wheel:onMouseDown(middle, middle)
+assert(wheel.open and not wheel.centerAction and wheel.notice and centerCalls == 1,
+    "a stale center suggestion must stay open with feedback and execute nothing")
+wheel:close()
+centerProvider.prepare = function() return true end
+F.axisX, F.axisY = 0, 0
+controller:onPressLeft()
+wheel = F.joypad.focus
+controller:onPressButton(Joypad.RBumper)
+assert(wheel.open and centerCalls == 1, "R1 with no sector selected must leave the center action alone")
+controller:onPressButton(Joypad.AButton)
+controller:onReleaseLeft()
+assert(centerCalls == 2 and not wheel.open and not F.joypad.focus,
+    "A on the neutral stick must execute the center action; release stays inert")
+F.axisX = 1
+controller:onPressLeft()
+wheel = F.joypad.focus
+controller:onPressButton(Joypad.AButton)
+assert(wheel.open and centerCalls == 2,
+    "A must not trigger the center while the stick is away from neutral")
+F.axisX = 0
+controller:onPressButton(Joypad.AButton)
+controller:onReleaseLeft()
+assert(centerCalls == 3 and not wheel.open,
+    "A should use the center only after the stick is physically centered")
+centerProvider.pick, centerProvider.prepare, centerProvider.execute =
+    originalPick, originalPrepare, originalExecute
+
+local function checkCenterResource(item, expected)
+    player.inventory.values[#player.inventory.values + 1] = item
+    F.hotbars[0].attachedItems[2] = item
+    F.keys = {}
+    startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+    local preview = RadialReach.wheels[0]
+    local point = preview.geometry[2]
+    preview:selectMouse(point.x, point.y)
+    preview:prerender()
+    local found = false
+    for _, record in ipairs(preview.textRecords or {}) do
+        if record.value == expected then
+            assert(record.x == preview.layoutData.center,
+                "selected item resource status must render in the center")
+            found = true
+        end
+    end
+    assert(found, "selected item must show its applicable resource level")
+    preview:close()
+    F.hotbars[0].attachedItems[2] = nil
+    player.inventory.values[#player.inventory.values] = nil
+end
+local flashlight = F.item("Base.Flashlight", "DrainableComboItem", "Tool")
+function flashlight:getCurrentUsesFloat() return 0.65 end
+checkCenterResource(flashlight, "CHARGE  65%")
+local bottle = F.item("Base.WaterBottle", "InventoryItem", "Container")
+function bottle:getFluidContainer()
+    return { getAmount = function() return 0.4 end, getCapacity = function() return 1 end }
+end
+checkCenterResource(bottle, "CONTENTS  40%")
+local radio = F.item("Base.Radio", "Radio", "Tool")
+function radio:getDeviceData()
+    return { getIsBatteryPowered = function() return true end,
+        getHasBattery = function() return true end, getPower = function() return 0.5 end }
+end
+checkCenterResource(radio, "BATTERY  50%")
+
+local hotbar = { playerNum = 0, setVisible = function(self, value) self.visible = value end,
+    toolRender = { setVisible = function(self, value) self.visible = value end } }
+assert(ISHotbar.update(hotbar) == "NATIVE_HOTBAR" and not hotbar.visible and not hotbar.toolRender.visible
+    and JoypadState.players[1] == F.joypad, "controller hotbar hiding must preserve its normal update and controller state")
+JoypadState.players[1] = nil
+ISHotbar.update(hotbar)
+assert(hotbar.visible and nativeHotbar == 2, "keyboard/mouse hotbar behavior must remain native")
+
+assert(loot:renderdetails(false) == "NATIVE_LOOT" and dots == 1 and texts[1] == "Nails (2)",
+    "loot dots must annotate names without changing text, rows or vanilla return values")
+local scans = F.scans
+for _ = 1, 50 do loot:renderdetails(false) end
+assert(F.scans == scans, "drawing many loot rows must not rescan carried bags per frame")
+local before = dots
+loot:renderdetails(true)
+local own = setmetatable({ player = 0, column2 = 40, itemHgt = 20, headerHgt = 10,
+    fontHgt = 16 }, { __index = ISInventoryPane })
+own:renderdetails(false)
+assert(dots == before, "drag overlays and the player's own inventory must not gain loot indicators")
+loot.throw = true
+assert(not pcall(loot.renderdetails, loot, false) and not loot.radialReachTypes,
+    "native render errors must clean up the transient annotation state")
+assert(not Events.OnTick, "this prototype must install no idle tick scanner")
+print("[RadialReach test] controller/mouse controls, V, focus, layout and loot dots passed")

@@ -1,0 +1,154 @@
+# Radial Reach — COD-24 prototype
+
+A separate Project Zomboid Build 42 mod. This is the renamed successor to
+DeckHotbarTouch, with the new mod ID `RadialReach`. Saved vanilla hotbar slot
+assignments remain the source of equipment shortcuts. Zom-Boy is not required
+or modified. Install and enable only one of these two mod IDs at a time.
+
+Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
+
+## Current prototype
+
+- A subtle green dot before a loot-row name means you carry that exact full type.
+  The index covers main inventory, equipped items, worn bags and nested carried
+  bags. World storage is excluded. Names, sorting, selection and item data stay
+  unchanged.
+- The visible controller hotbar is hidden, including its hover tooltip. Saved
+  slot assignments still supply the equipment shortcuts and native equip action.
+  Selecting a hotbar item directly performs its native equip/put-away action.
+  Actual equip eligibility is checked when the user confirms, so opening while
+  a timed action finishes does not leave its shortcut permanently disabled.
+- A custom transient radial gives each numbered hotbar slot its own fixed sector:
+  slots 1–5 run clockwise from the top, and slots 6–9 run back around the other
+  side. Further mod-added slots also get direct sectors. A second weapon from
+  Plysken Attachments Reborn therefore appears directly, without a More weapons
+  menu. Removing an item leaves its sector in place. Empty sectors are very dim
+  and cannot be highlighted. When a hotbar item is selected, the center shows
+  loaded/capacity ammo (including a chambered round), weapon condition, or a
+  relevant charge, contents, or radio battery level. The center uses a dark disk
+  with warm text and muted accents based on Zom-Boy's green/orange palette,
+  with no runtime dependency on Zom-Boy.
+- Food, Context and Vehicle occupy fixed lower anchors. Choose a food item to
+  eat one full portion immediately through the native timed action, including
+  opening recipes, masks and normal restrictions. Context opens a radial submenu populated
+  from vanilla's nearby-object menu, including nested and mod-added actions.
+  Vehicle opens the choices from Build 42's native vehicle radial inside this
+  wheel, including disabled choices. Vehicle targets and choices are rebuilt
+  before dispatch. Disabled options remain disabled; targets and options are
+  rechecked on confirm. While seated, Vehicle remains available and the on-foot
+  shortcuts are dimmed.
+- At the root, the center suggests one action when there is an eligible target: turn off/on
+  a nearby powered oven, pry a locked door with optional ST Additions - Pry Open,
+  attach/detach a trailer, enter a nearby car, or turn on an equipped portable
+  light outdoors in darkness. A locked vehicle door may also offer the Pry Open
+  action. Suggestions are gathered when the wheel opens and rechecked on press;
+  if none qualifies, the center stays empty. The optional mod is never required.
+- While using keyboard and mouse, a short overhead action label previews the
+  game's native controller interact prompt near windows, doors, vehicles and
+  other supported objects. It refreshes only while an action remains available
+  and leaves E's behavior unchanged. Build 42 does not expose a read-only Lua
+  preview of E's Java action picker, so some E outcomes may differ; compare the
+  label with E in-game and report mismatches. In a vehicle, the label appears
+  once per entry instead of refreshing repeatedly.
+
+Controller input:
+
+1. Hold D-pad left to open. Release without moving the right stick to dismiss.
+2. Move the **right stick** to latch the wheel. Release D-pad left and keep using
+   that same stick. Stick movement alone never equips or consumes anything.
+3. A or R1 uses the highlighted item or enters a menu. With the right stick
+   centered, A uses the suggested center action. R1 does not use the center.
+   R2 opens a submenu.
+4. B returns one level, or closes at the root. X cancels at any depth.
+5. Recenter the right stick after entering or leaving a submenu before selecting
+   again. Moving the left stick closes the wheel and restores movement. Start
+   and Back continue to their normal game behavior.
+
+Mac keyboard/mouse input:
+
+1. Press **V** to open or close the same wheel on foot or in a vehicle. Shift+V
+   passes through to the native handler.
+2. Hover a sector to select; **left-click** equips/puts away a hotbar item directly
+   or enters a highlighted menu.
+   Clicks act on button press, matching the vanilla radial. Hovering, mouse
+   release and releasing V execute nothing.
+   Left-click the center to use its suggested action.
+3. **Right-click** returns one level, closing at the root.
+4. A click outside the ring closes the wheel at any depth. **Escape** also
+   closes it at any depth.
+
+R1/R2 bindings remain prototype controls for Deck testing.
+The left stick never selects radial entries. Keyboard/mouse inventory, hotbar
+keys and native menus keep their normal behavior outside this wheel.
+
+## Development and testing
+
+Development source lives in `~/Zomboid/mods/RadialReach` on the Mac. Validate
+with `./scripts/validate.sh`, using Homebrew Lua/luac (or `LUA_BIN` and
+`LUAC_BIN` in CI) and the Lua 5.1 `unpack` alias. GitHub Actions runs the same
+checks on pushes and pull requests. Then run `./scripts/sync-previews.sh`. It
+syncs only the `42/` payload and verifies checksum parity on the Mac and Deck.
+The Deck copy lives in the active internal Steam-library Proton prefix for app
+108600. On first migration, run `./scripts/activate-previews.sh` with the game
+stopped; it backs up both `default.txt` files and replaces only the old mod ID.
+Neither script launches the game. Keep the old checkout as a rollback copy.
+
+Unit/integration checks cover nested inventory, exact types, cache reuse and
+invalidation, latch/release, submenu back/cancel, missing items, native dispatch,
+vehicle radial capture and target revalidation, center suggestions, focus restoration, controller
+hotbar hiding, render-only loot dots and 1280×800 geometry. Kahlua, mod
+compatibility, controller feel and visuals require in-game testing. In this
+session the user tests on the Mac; confirm Deck checksum parity before testing
+there.
+
+The inventory index is rebuilt on UI/container changes and, while requested by
+visible loot UI, at most once per second as a fallback for changes with no Lua
+event. No idle tick scanner is installed. Radial inventory/target context is
+gathered on opening or explicit confirmation. Geometry is cached per menu page;
+the ring uses approximately 48 polygon draws only while open.
+
+## Prototype boundary
+
+Dedicated bandaging, wound disinfection, dismantling, water, fuel and sleep
+shortcuts remain design experiments. Their existing native options can appear
+inside Context or Vehicle when the game supplies them. The prototype uses native actions
+and does not replace every context menu. Workshop publishing is not part of this pass.
+
+UX reference: [The Shortcut [B42]](https://steamcommunity.com/sharedfiles/filedetails/?id=3470659758).
+Its curated shortcuts and explicit action selection informed the prototype; its
+code, permanent bar and NeatUI dependency are not bundled.
+
+## In-game checks
+
+- On this Mac, test V, left-click submenus and explicit action confirmation,
+  right-click, clicking outside the ring, Escape, and Shift+V pass-through near a vehicle or animal. Check
+  that the wheel has no title, hints or buttons around the ring.
+- Face an open and closed window or door, a car door or trunk, and a light
+  switch. Check the overhead action label against the action E actually takes;
+  note any mismatch. Check that the label stays out of the open wheel.
+- Try center click near a car, trailer, powered oven, locked door with Pry Open,
+  and outdoors in darkness with an inactive equipped light. Move away or change
+  the target before pressing; stale suggestions should not dispatch. With a
+  controller, A on a centered right stick uses the suggestion, R1 does not, and
+  A on a selected sector still uses that sector.
+- Test Vehicle beside Context on foot near a car and while seated. Compare its
+  choices with native V, confirm a safe action, try a disabled choice and move
+  away from the car before confirming a choice. Vehicle release must stay inert.
+- Use a controller at 1280×800. Test quick release, latch, right-stick selection,
+  left-stick movement to dismiss, R1 versus R2, back at each depth, cancel while still holding left, pause and
+  controller disconnect. No release or directional selection should execute.
+- Assign weapons/tools to hotbar slots through the normal inventory menu. Test
+  equipping, putting away, broken or dropped items, and a changed assignment.
+  With Plysken Attachments Reborn, attach two weapons including one to a bag;
+  confirm both appear as direct sectors in their saved slot positions. Check
+  that empty sectors stay dim and cannot hover, and that ammo, condition and other
+  applicable status appear only in the center for the selected item. Check the
+  center disk against a bright scene and verify the text is readable without glow.
+- Loot a world container with exact matches and same-named different full types.
+  Add/remove copies in nested backpacks and fanny packs; dots should update.
+- Test food from a bag, masks, unsuitable food, opening recipes, a too-full player,
+  and moving/dropping the item before confirmation. Confirm a food item eats
+  one full portion without a further submenu. Test Context's nested actions, disabled choices,
+  changing nearby targets, mouse/controller confirmation and an empty context.
+- Verify CleanUI/CleanHotBar and Zom-Boy coexist. Check frame cost during looting
+  and while the wheel is open; keep idle cost negligible.

@@ -1,0 +1,381 @@
+require "ISUI/ISPanelJoypad"
+local Session = require "RadialReach/Session"
+local Providers = require "RadialReach/Providers"
+local CenterAction = require "RadialReach/CenterAction"
+local Wheel = ISPanelJoypad:derive("RadialReachWheel")
+local LEFT_STICK_DISMISS_ZONE = 0.4
+local GREEN = { 0.34, 0.56, 0.36 }
+local ORANGE = { 0.73, 0.43, 0.25 }
+local TEXT = { 0.82, 0.84, 0.78 }
+local DETAIL = { 0.68, 0.75, 0.68 }
+
+local function equipmentStatus(item)
+    if not item then return nil, nil end
+    local status = {}
+    if item.isRanged and item:isRanged() then
+        local loaded, capacity = item:getCurrentAmmoCount() or 0, item:getMaxAmmo()
+        if capacity and capacity > 0 then
+            if item:haveChamber() and item:isRoundChambered() then loaded = loaded + 1 end
+            status.first = "AMMO  " .. tostring(loaded) .. "/" .. tostring(capacity)
+        end
+    end
+    if item.IsWeapon and item:IsWeapon() and item.getCondition and item.getConditionMax then
+        local current, maximum = item:getCondition(), item:getConditionMax()
+        if current and maximum and maximum > 0 then
+            status.ratio = math.max(0, math.min(1, current / maximum))
+            status.second = "CONDITION  " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
+        end
+    elseif instanceof(item, "DrainableComboItem") and item.getCurrentUsesFloat then
+        status.ratio = math.max(0, math.min(1, item:getCurrentUsesFloat() or 0))
+        status.second = "CHARGE  " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
+    elseif item.getFluidContainer then
+        local fluid = item:getFluidContainer()
+        if fluid and fluid:getCapacity() > 0 then
+            status.ratio = math.max(0, math.min(1, fluid:getAmount() / fluid:getCapacity()))
+            status.second = "CONTENTS  " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
+        end
+    end
+    if not status.second and instanceof(item, "Radio") and item.getDeviceData then
+        local device = item:getDeviceData()
+        if device and device.getIsBatteryPowered and device.getHasBattery and device.getPower
+            and device:getIsBatteryPowered() then
+            status.ratio = device:getHasBattery()
+                and math.max(0, math.min(1, device:getPower() or 0)) or 0
+            status.second = "BATTERY  " .. tostring(math.floor(status.ratio * 100 + 0.5)) .. "%"
+        end
+    end
+    return status
+end
+
+function Wheel.layout(width, height)
+    local size = math.min(540, width - 32, height - 32)
+    return { size = size, center = size / 2, outer = size * 0.37, inner = size * 0.17 }
+end
+
+function Wheel:rebuildGeometry()
+    local layout = self.layoutData
+    local count = #Session.page(self.session).entries
+    self.geometry = {}
+    local facets = math.max(4, math.ceil(48 / math.max(1, count)))
+    local step = math.pi * 2 / math.max(1, count)
+    for index = 1, count do
+        local geometry = { faces = {} }
+        local direction = (index - 1) * step - math.pi / 2
+        local gap = math.min(0.025, step * 0.06)
+        local start, span = direction - step / 2 + gap, step - gap * 2
+        for facet = 1, facets do
+            local first = start + span * (facet - 1) / facets
+            local last = start + span * facet / facets
+            local c = layout.center
+            geometry.faces[facet] = {
+                c + math.cos(first) * layout.inner, c + math.sin(first) * layout.inner,
+                c + math.cos(first) * layout.outer, c + math.sin(first) * layout.outer,
+                c + math.cos(last) * layout.outer, c + math.sin(last) * layout.outer,
+                c + math.cos(last) * layout.inner, c + math.sin(last) * layout.inner,
+            }
+        end
+        local radius = (layout.inner + layout.outer) / 2
+        geometry.x = layout.center + math.cos(direction) * radius
+        geometry.y = layout.center + math.sin(direction) * radius
+        self.geometry[index] = geometry
+    end
+end
+
+function Wheel:close()
+    if not self.open then return end
+    self.open = false
+    self:removeFromUIManager()
+    -- Release the transient item/world references and native callbacks when
+    -- the wheel closes. confirm() retains only its selected entry for dispatch.
+    self.session.pages = { { title = "QUICK ACCESS", entries = {} } }
+    self.session.selected = nil
+    self.centerAction = nil
+    self.geometry = {}
+    if getJoypadFocus(self.playerNum) == self then
+        setJoypadFocus(self.playerNum, nil)
+        setPlayerButtonsActive(self.playerNum, true)
+        self.character:setJoypadIgnoreAimUntilCentered(true)
+    end
+end
+
+function Wheel:enter()
+    local entry = Session.highlighted(self.session)
+    if entry and entry.enabled ~= false and (entry.action == "context" or entry.action == "vehicle") then
+        entry.children = entry.action == "context" and Providers.contextEntries(self.character)
+            or Providers.vehicleEntries(self.character)
+        if #entry.children == 0 then self.notice = "No available actions"; return end
+    end
+    if Session.enter(self.session) then
+        if self.inputMode == "mouse" then self.session.needsCenter = false end
+        self.notice = nil
+        self:rebuildGeometry()
+    end
+end
+
+function Wheel:back()
+    if Session.back(self.session) then
+        if self.inputMode == "mouse" then self.session.needsCenter = false end
+        self.notice = nil
+        self:rebuildGeometry()
+    else
+        self:close()
+    end
+end
+
+function Wheel:confirm()
+    local entry = Session.highlighted(self.session)
+    if not entry or entry.enabled == false then return end
+    if entry.action == "context" or entry.action == "vehicle"
+        or (entry.children and not entry.action) then self:enter(); return end
+    if Providers.available(self.character, entry, getTimestampMs()) then
+        -- Release our input ownership before the native action opens another UI.
+        self:close()
+        Providers.execute(self.character, entry, self.inputMode)
+    else
+        self.notice = "Unavailable right now"
+    end
+end
+
+function Wheel:confirmCenter()
+    if #self.session.pages ~= 1 or not self.centerAction then return end
+    local action = self.centerAction
+    if CenterAction.prepare(self.character, action) then
+        self:close()
+        CenterAction.execute(self.character, action)
+    else
+        self.notice = "Unavailable right now"
+        self.centerAction = nil
+    end
+end
+
+function Wheel:sampleStick()
+    local data = getJoypadData(self.playerNum)
+    if not data then return nil, nil end
+    local x, y = getJoypadAimingAxisX(data.id), getJoypadAimingAxisY(data.id)
+    local previous = self.session.selected
+    Session.sample(self.session, x, y)
+    local entry = Session.highlighted(self.session)
+    if entry and entry.enabled == false then self.session.selected = nil end
+    if self.session.selected ~= previous then self.notice = nil end
+    return x, y
+end
+
+function Wheel:update()
+    if not self.open then return end
+    if self.character:isDead() or self.character:getVehicle() ~= self.vehicleAtOpen or isGamePaused() then
+        self:close()
+        return
+    end
+    if self.inputMode == "mouse" then
+        self:selectMouse(self:getMouseX(), self:getMouseY())
+        return
+    end
+    local data = getJoypadData(self.playerNum)
+    if not data or getJoypadFocus(self.playerNum) ~= self then self:close(); return end
+    local moveX = getJoypadMovementAxisX(data.id) or 0
+    local moveY = getJoypadMovementAxisY(data.id) or 0
+    if moveX * moveX + moveY * moveY >= LEFT_STICK_DISMISS_ZONE * LEFT_STICK_DISMISS_ZONE then
+        self:close()
+        return
+    end
+    self:sampleStick()
+    local pressed = isJoypadRTPressed(data.id)
+    if pressed and not self.rtPressed then self:enter() end
+    self.rtPressed = pressed
+end
+
+function Wheel:prerender()
+    local layout = self.layoutData
+    local entries = Session.page(self.session).entries
+    for index, entry in ipairs(entries) do
+        local enabled = entry.enabled ~= false
+        local selected = enabled and index == self.session.selected
+        local red, green, blue = 0.08, 0.10, 0.12
+        if selected then red, green, blue = 0.17, 0.31, 0.19 end
+        for _, face in ipairs(self.geometry[index].faces) do
+            self:drawPolygon(nil, face[1], face[2], face[3], face[4], face[5], face[6],
+                face[7], face[8], red, green, blue, enabled and 0.94 or 0.14)
+        end
+        local point = self.geometry[index]
+        if entry.texture then
+            self:drawTextureScaledAspect(entry.texture, point.x - 18, point.y - 18,
+                36, 36, enabled and 1 or 0.12, 1, 1, 1)
+        elseif enabled then
+            local label = entry.action == "context" and "Context" or entry.label
+            self:drawTextCentre(label, point.x, point.y - 8,
+                TEXT[1], TEXT[2], TEXT[3], 1, UIFont.Small)
+        end
+    end
+    local center = layout.center
+    local highlighted = Session.highlighted(self.session)
+    local radius = layout.inner - 7
+    local centerReady = #self.session.pages == 1 and self.centerAction and not highlighted
+    local hover = centerReady and self.inputMode == "mouse"
+        and (self:getMouseX() - center) ^ 2 + (self:getMouseY() - center) ^ 2 <= radius * radius
+    local accent = self.notice and ORANGE or GREEN
+    for facet = 1, 16 do
+        local first = (facet - 1) * math.pi / 8
+        local last = facet * math.pi / 8
+        self:drawPolygon(nil, center, center,
+            center + math.cos(first) * radius, center + math.sin(first) * radius,
+            center + math.cos(last) * radius, center + math.sin(last) * radius,
+            center, center, hover and 0.10 or 0.055, hover and 0.17 or 0.075,
+            hover and 0.11 or 0.07, 0.98)
+        self:drawPolygon(nil,
+            center + math.cos(first) * (radius - 2), center + math.sin(first) * (radius - 2),
+            center + math.cos(first) * radius, center + math.sin(first) * radius,
+            center + math.cos(last) * radius, center + math.sin(last) * radius,
+            center + math.cos(last) * (radius - 2), center + math.sin(last) * (radius - 2),
+            accent[1], accent[2], accent[3],
+            (centerReady or highlighted or self.notice) and 0.72 or 0.35)
+    end
+    local label = self.notice or (highlighted and highlighted.label)
+        or (#self.session.pages == 1 and self.centerAction and self.centerAction.label)
+    if label then
+        local textWidth = layout.inner * 1.8
+        local status = not self.notice and highlighted and highlighted.action == "equipment"
+            and equipmentStatus(highlighted.item) or nil
+        local hasStatus = status and (status.first or status.second)
+        self:setStencilRect(center - textWidth / 2, center - 48, textWidth, 92)
+        self:drawTextCentre(label, center, center + (hasStatus and -36 or -8),
+            TEXT[1], TEXT[2], TEXT[3], 1, UIFont.Small)
+        if hasStatus then
+            self:drawRect(center - 26, center - 16, 52, 2, 0.8,
+                ORANGE[1], ORANGE[2], ORANGE[3])
+            if status.first then
+                self:drawTextCentre(status.first, center, center - 8,
+                    DETAIL[1], DETAIL[2], DETAIL[3], 1, UIFont.Small)
+            end
+            if status.second then
+                self:drawTextCentre(status.second, center, center + (status.first and 13 or 1),
+                    DETAIL[1], DETAIL[2], DETAIL[3], 1, UIFont.Small)
+            end
+            if status.ratio then
+                local barX, barY, barWidth = center - 40, center + 35, 80
+                self:drawRect(barX, barY, barWidth, 5, 0.9, 0.02, 0.04, 0.03)
+                local color = status.ratio < 0.3 and ORANGE or GREEN
+                self:drawRect(barX, barY, barWidth * status.ratio, 5, 1,
+                    color[1], color[2], color[3])
+            end
+        end
+        self:clearStencilRect()
+    end
+end
+
+function Wheel:selectMouse(x, y)
+    local layout = self.layoutData
+    local dx, dy = x - layout.center, y - layout.center
+    local radius = dx * dx + dy * dy
+    local previous = self.session.selected
+    if radius < layout.inner * layout.inner or radius > layout.outer * layout.outer then
+        self.session.selected = nil
+    else
+        Session.sample(self.session, dx / layout.outer, dy / layout.outer)
+        local entry = Session.highlighted(self.session)
+        if entry and entry.enabled == false then self.session.selected = nil end
+    end
+    if self.session.selected ~= previous then self.notice = nil end
+end
+
+function Wheel:onMouseDown(x, y)
+    if self.inputMode ~= "mouse" or not self.open then return true end
+    self:selectMouse(x, y)
+    -- Match vanilla ISRadialMenu: an explicit press selects the action. A UI
+    -- change can redirect the following release, so releases must be inert.
+    local dx, dy = x - self.layoutData.center, y - self.layoutData.center
+    local centerRadius = self.layoutData.inner - 7
+    if dx * dx + dy * dy > self.layoutData.outer * self.layoutData.outer then
+        self:close()
+    elseif dx * dx + dy * dy <= centerRadius * centerRadius then
+        self:confirmCenter()
+    else
+        self:confirm()
+    end
+    return true
+end
+
+function Wheel:onMouseDoubleClick(x, y) return self:onMouseDown(x, y) end
+function Wheel:onMouseDownOutside()
+    if self.inputMode == "mouse" and self.open then self:close() end
+    return true
+end
+function Wheel:onMouseUp() return true end
+function Wheel:onMouseUpOutside() return true end
+function Wheel:onRightMouseDown()
+    if self.inputMode == "mouse" and self.open then self:back() end
+    return true
+end
+function Wheel:onRightMouseDownOutside()
+    if self.inputMode == "mouse" and self.open then self:close() end
+    return true
+end
+function Wheel:onRightMouseUp() return true end
+
+function Wheel:isKeyConsumed(key)
+    return self.inputMode == "mouse" and key == Keyboard.KEY_ESCAPE
+end
+
+function Wheel:onKeyPress(key)
+    if self:isKeyConsumed(key) then
+        self:close()
+        GameKeyboard.eatKeyPress(key)
+    end
+end
+
+function Wheel:onJoypadDown(button)
+    if button == Joypad.RBumper then
+        self:sampleStick()
+        self:confirm()
+    elseif button == Joypad.AButton then
+        local x, y = self:sampleStick()
+        if self.session.selected then self:confirm()
+        elseif x and x * x + y * y <= Session.CENTER_ZONE * Session.CENTER_ZONE then
+            self:confirmCenter()
+        end
+    elseif button == Joypad.BButton or button == Joypad.LBumper then
+        self:back()
+    elseif button == Joypad.XButton then self:close() end
+end
+
+function Wheel:onJoypadButtonReleased(button)
+    if button == Joypad.DPadLeft and Session.dismissOnRelease(self.session) then self:close() end
+end
+
+function Wheel:onJoypadDirLeft() end
+function Wheel:onJoypadDirRight() end
+function Wheel:onJoypadDirUp() end
+function Wheel:onJoypadDirDown() end
+function Wheel:onLoseJoypadFocus(data)
+    ISPanelJoypad.onLoseJoypadFocus(self, data)
+    self:close()
+end
+
+function Wheel:new(player, data)
+    local playerNum = player:getPlayerNum()
+    local left, top = getPlayerScreenLeft(playerNum), getPlayerScreenTop(playerNum)
+    local width, height = getPlayerScreenWidth(playerNum), getPlayerScreenHeight(playerNum)
+    local layout = Wheel.layout(width, height)
+    local object = ISPanelJoypad.new(self, left + (width - layout.size) / 2,
+        top + (height - layout.size) / 2, layout.size, layout.size)
+    object.character, object.playerNum, object.controllerId = player, playerNum, data and data.id or nil
+    object.vehicleAtOpen = player:getVehicle()
+    object.inputMode = data and "controller" or "mouse"
+    object.layoutData, object.isRadialReachWheel = layout, true
+    object.disableJoypadNavigation, object.ignoreAim = true, true
+    object.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
+    object.borderColor = { r = 0, g = 0, b = 0, a = 0 }
+    object.session = Session.new(Providers.build(player, getTimestampMs()),
+        data and getJoypadAimingAxisX(data.id) or 0, data and getJoypadAimingAxisY(data.id) or 0)
+    object.centerAction = CenterAction.pick(player)
+    object.rtPressed = data and isJoypadRTPressed(data.id) or false
+    if not data then
+        object.session.latched = true
+        object:setWantKeyEvents(true)
+        object:setForceCursorVisible(true)
+    end
+    object.open = true
+    object:rebuildGeometry()
+    return object
+end
+
+return Wheel

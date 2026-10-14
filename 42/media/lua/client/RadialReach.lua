@@ -1,0 +1,126 @@
+require "Hotbar/ISHotbar"
+require "ISUI/ISDPadWheels"
+require "ISUI/Gamepad/JoyPadSetup"
+require "ISUI/ISUIHandler"
+local Inventory = require "RadialReach/Inventory"
+local LootDots = require "RadialReach/LootDots"
+local Wheel = require "RadialReach/Wheel"
+local InteractionHint = require "RadialReach/InteractionHint"
+
+RadialReach = RadialReach or { wheels = {} }
+if RadialReach.installed then return end
+RadialReach.installed = true
+
+function RadialReach.toggleMousePreview()
+    local wheel = RadialReach.wheels[0]
+    if wheel and wheel.open then wheel:close(); return end
+    local player = getSpecificPlayer(0)
+    if not player or player:isDead() or isGamePaused() or getJoypadFocus(0) then return end
+    local nativeRadial = getPlayerRadialMenu(0)
+    if nativeRadial and nativeRadial:isReallyVisible() then return end
+    wheel = Wheel:new(player)
+    wheel:initialise()
+    wheel:instantiate()
+    wheel:addToUIManager()
+    RadialReach.wheels[0] = wheel
+end
+
+-- ISUIHandler registers these functions on game start. Plain V opens our
+-- mouse wheel; shifted V still passes through to the native handler.
+local keyStart, keyReleased = ISUIHandler.onKeyStartPressed, ISUIHandler.onKeyPressed
+ISUIHandler.onKeyStartPressed = function(key)
+    if key == Keyboard.KEY_V and not isKeyDown(Keyboard.KEY_LSHIFT)
+        and not isKeyDown(Keyboard.KEY_RSHIFT) then
+        RadialReach.suppressVRelease = true
+        RadialReach.toggleMousePreview()
+        return
+    end
+    return keyStart(key)
+end
+ISUIHandler.onKeyPressed = function(key)
+    if key == Keyboard.KEY_V and RadialReach.suppressVRelease then
+        RadialReach.suppressVRelease = false
+        return
+    end
+    return keyReleased(key)
+end
+
+local displayLeft = ISDPadWheels.onDisplayLeft
+ISDPadWheels.onDisplayLeft = function(data)
+    local player = data and data.player ~= nil and getSpecificPlayer(data.player) or nil
+    if not player or isGamePaused() then return end
+    if data.focus or player:isDead() then return displayLeft(data) end
+    local previous = RadialReach.wheels[data.player]
+    if previous and previous.open then previous:close() end
+    local wheel = Wheel:new(player, data)
+    wheel:initialise()
+    wheel:instantiate()
+    wheel:addToUIManager()
+    RadialReach.wheels[data.player] = wheel
+    setJoypadFocus(data.player, wheel)
+    setPlayerButtonsActive(data.player, false)
+    player:setJoypadIgnoreAimUntilCentered(true)
+end
+
+-- The vanilla D-pad-release path only recognizes its own radial instance.
+local releaseLeft = JoypadControllerData.onReleaseLeft
+JoypadControllerData.onReleaseLeft = function(self)
+    self.radialReachLeftHeld = false
+    local focus = self.joypad and self.joypad.focus or nil
+    if focus and focus.isRadialReachWheel then
+        focus:onJoypadButtonReleased(Joypad.DPadLeft, self.joypad)
+        return
+    end
+    return releaseLeft(self)
+end
+
+local pressLeft = JoypadControllerData.onPressLeft
+JoypadControllerData.onPressLeft = function(self)
+    -- Cancel/confirm while still holding Left must not reopen on key repeat.
+    if self.radialReachLeftHeld then return end
+    local result = pressLeft(self)
+    local focus = self.joypad and self.joypad.focus or nil
+    if focus and focus.isRadialReachWheel then self.radialReachLeftHeld = true end
+    return result
+end
+
+local pressButton = JoypadControllerData.onPressButton
+JoypadControllerData.onPressButton = function(self, button)
+    local focus = self.joypad and self.joypad.focus or nil
+    if focus and focus.isRadialReachWheel
+        and (button == Joypad.Start or button == Joypad.Back) then focus:close() end
+    return pressButton(self, button)
+end
+
+local updateHotbar = ISHotbar.update
+ISHotbar.update = function(self, ...)
+    local result = updateHotbar(self, ...)
+    if JoypadState.players[self.playerNum + 1] then
+        self:setVisible(false)
+        if self.toolRender then self.toolRender:setVisible(false) end
+    end
+    return result
+end
+
+LootDots.install()
+local interactionHint = InteractionHint.new()
+Events.OnPlayerUpdate.Add(function(player)
+    if not player or player:getPlayerNum() ~= 0 then return end
+    local wheel = RadialReach.wheels[0]
+    InteractionHint.update(interactionHint, player, getTimestampMs(),
+        not isGamePaused() and not (wheel and wheel.open) and not getJoypadFocus(0))
+end)
+Events.OnContainerUpdate.Add(Inventory.invalidate)
+Events.OnClothingUpdated.Add(Inventory.invalidate)
+Events.OnRefreshInventoryWindowContainers.Add(Inventory.invalidate)
+Events.OnGamepadDisconnect.Add(function(id)
+    for _, wheel in pairs(RadialReach.wheels) do
+        if wheel.controllerId == id then wheel:close() end
+    end
+end)
+Events.OnPlayerDeath.Add(function(player)
+    local wheel = RadialReach.wheels[player:getPlayerNum()]
+    if wheel then wheel:close() end
+end)
+
+print("[RadialReach] COD-24 loot indicators and custom radial prototype loaded")

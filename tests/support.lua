@@ -1,0 +1,91 @@
+local root = (... and ... ~= "") and ... or "."
+package.path = root .. "/42/media/lua/client/?.lua;" .. package.path
+local F = { now = 100, scans = 0, players = {}, data = {}, hotbars = {}, prompts = {} }
+for _, name in ipairs({ "ISUI/ISInventoryPaneContextMenu", "ISUI/ISInventoryPane",
+    "ISUI/ISPanelJoypad", "Hotbar/ISHotbar", "ISUI/ISDPadWheels", "ISUI/Gamepad/JoyPadSetup",
+    "ISUI/ISUIHandler", "Context/ISContextManager", "ISUI/ISContextMenu",
+    "Vehicles/ISUI/ISVehicleMenu", "ISUI/ISWorldObjectContextMenu",
+    "ISUI/ISButtonPrompt" }) do
+    package.preload[name] = function() return {} end
+end
+instanceof = function(value, class) return value and value.kind == class end
+getTimestampMs = function() return F.now end
+getSpecificPlayer = function(index) return F.players[index] end
+getPlayerData = function(index) return F.data[index] end
+getPlayerHotbar = function(index) return F.hotbars[index] end
+getButtonPrompts = function(index) return F.prompts[index] end
+ISVehicleMenu = { getVehicleToInteractWith = function(player)
+    return player:getVehicle() or player.nearVehicle
+end }
+ISWorldObjectContextMenu = {}
+getPlayerScreenLeft = function() return 0 end
+getPlayerScreenTop = function() return 0 end
+getPlayerScreenWidth = function() return 1280 end
+getPlayerScreenHeight = function() return 800 end
+isGamePaused = function() return F.paused or false end
+getNumActivePlayers = function() return 1 end
+isoToScreenX = function(_, x) return x end
+isoToScreenY = function(_, _, y) return y end
+
+function F.list(values)
+    return { size = function() return #values end,
+        get = function(_, index) return values[index + 1] end,
+        getItemByIndex = function(_, index) return values[index + 1] end }
+end
+function F.container(items)
+    return { values = items, getItems = function(self) F.scans = F.scans + 1; return F.list(self.values) end }
+end
+function F.item(fullType, kind, category)
+    local item = { fullType = fullType, kind = kind or "InventoryItem", name = fullType,
+        category = category or "Weapon", id = fullType, broken = false }
+    function item:getFullType() return self.fullType end
+    function item:getDisplayName() return self.name end
+    function item:getTex() return nil end
+    function item:getID() return self.id end
+    function item:getDisplayCategory() return self.category end
+    function item:IsWeapon() return self.category == "Weapon" or self.category == "ToolWeapon" end
+    function item:isBroken() return self.broken end
+    function item:isRanged() return self.ranged or false end
+    function item:getCurrentAmmoCount() return self.ammo or 0 end
+    function item:getMaxAmmo() return self.maxAmmo or 0 end
+    function item:haveChamber() return self.chamber or false end
+    function item:isRoundChambered() return self.chambered or false end
+    function item:getCondition() return self.condition or 10 end
+    function item:getConditionMax() return self.maxCondition or 10 end
+    function item:getInventory() return self.inventory end
+    function item:getHungerChange() return self.hunger or -0.1 end
+    function item:getOpeningRecipe() return self.opening end
+    function item:getScriptItem()
+        return { isCantEat = function() return self.cantEat end,
+            getOpeningRecipe = function() return self.opening end }
+    end
+    return item
+end
+function F.player(index, items, worn)
+    local player = { inventory = F.container(items), worn = worn or {}, index = index, aim = 0 }
+    function player:getPlayerNum() return self.index end
+    function player:getInventory() return self.inventory end
+    function player:getWornItems() return F.list(self.worn) end
+    function player:getPrimaryHandItem() return self.primary end
+    function player:getSecondaryHandItem() return self.secondary end
+    function player:isDead() return self.dead end
+    function player:getVehicle() return self.vehicle end
+    function player:getMoodles()
+        return { getMoodleLevel = function() return self.foodEaten or 0 end }
+    end
+    function player:getCurrentSquare()
+        return { getX = function() return 10 end, getY = function() return 20 end, getZ = function() return 0 end }
+    end
+    function player:setJoypadIgnoreAimUntilCentered() self.aim = self.aim + 1 end
+    F.players[index] = player
+    F.data[index] = { playerInventory = { inventoryPane = {} }, lootInventory = { inventoryPane = {} } }
+    F.hotbars[index] = { attachedItems = {}, equips = 0,
+        isAllowedToActivateSlot = function(self) return self.allowed ~= false end,
+        equipItem = function(self, item) self.equips = self.equips + 1; self.equipped = item end }
+    F.prompts[index] = { calls = 0,
+        getInteractOptionsButtonObjects = function(self) return self.available and { items = self.objects or {} } or nil end,
+        interact = function(self) self.calls = self.calls + 1 end }
+    return player
+end
+MoodleType = { FOOD_EATEN = "FOOD_EATEN" }
+return F

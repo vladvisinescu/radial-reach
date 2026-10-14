@@ -1,0 +1,155 @@
+require "ISUI/ISInventoryPaneContextMenu"
+local Inventory = require "RadialReach/Inventory"
+local Context = require "RadialReach/Context"
+local Vehicle = require "RadialReach/Vehicle"
+local Providers = {}
+
+local function equipped(player, item)
+    return player:getPrimaryHandItem() == item or player:getSecondaryHandItem() == item
+end
+
+local function canEquip(player, item)
+    local hotbar = getPlayerHotbar(player:getPlayerNum())
+    return hotbar and hotbar:isAllowedToActivateSlot()
+        and (equipped(player, item) or not item.isBroken or not item:isBroken()) or false
+end
+
+local function equipmentEntry(item, slot)
+    -- Hotbar items perform their native equip/put-away action directly.
+    -- Eligibility is checked on confirm, including temporary busy states.
+    return { label = item:getDisplayName(), action = "equipment", item = item,
+        slot = slot, texture = item:getTex() }
+end
+
+local function sectorForSlot(slot)
+    if slot <= 5 then return slot end
+    if slot <= 9 then return 18 - slot end -- 6..9 => 12..9
+    return slot + 3 -- Extra mod slots also remain direct sectors.
+end
+
+local function pages(choices, title)
+    if #choices <= 8 then return choices end
+    local result = {}
+    for index = 1, 7 do result[index] = choices[index] end
+    local remaining = {}
+    for index = 8, #choices do remaining[#remaining + 1] = choices[index] end
+    result[8] = { label = "More " .. title, children = pages(remaining, title) }
+    return result
+end
+
+local function foodOpeningRecipe(player, item)
+    local name = item:getOpeningRecipe()
+    if not name then return nil end
+    local recipe = getScriptManager():getCraftRecipe(name)
+    if not recipe then return nil end
+    local logic = HandcraftLogic.new(player, nil, nil)
+    logic:setContainers(ISInventoryPaneContextMenu.getContainers(player))
+    logic:setRecipeFromContextClick(recipe, item)
+    if logic:canPerformCurrentRecipe() then return recipe end
+    return nil
+end
+
+local function canEatFood(player, item)
+    if player:getMoodles():getMoodleLevel(MoodleType.FOOD_EATEN) >= 3 then return false end
+    local script = item:getScriptItem()
+    if not script:isCantEat() then return true end
+    return foodOpeningRecipe(player, item) ~= nil
+end
+
+function Providers.build(player, now)
+    local entries = {}
+    local inVehicle = player:getVehicle() ~= nil
+    local hotbar = getPlayerHotbar(player:getPlayerNum())
+    local slots, maxSector = {}, 12
+    if hotbar then
+        for slot in pairs(hotbar.attachedItems) do
+            if type(slot) == "number" and slot >= 1 and slot == math.floor(slot) then
+                slots[#slots + 1] = slot
+                maxSector = math.max(maxSector, sectorForSlot(slot))
+            end
+        end
+        table.sort(slots)
+    end
+    for index = 1, maxSector do entries[index] = { label = "Unassigned", enabled = false } end
+    local state = Inventory.get(player, now, true)
+    if hotbar then
+        for _, slot in ipairs(slots) do
+            local item = hotbar.attachedItems[slot]
+            if item and state.items[item] then
+                local entry = equipmentEntry(item, slot)
+                if inVehicle then entry.enabled = false end
+                entries[sectorForSlot(slot)] = entry
+            end
+        end
+    end
+    if inVehicle then
+        for index, entry in ipairs(entries) do
+            if index ~= 6 and index ~= 7 and index ~= 8 then entry.enabled = false end
+        end
+    end
+
+    local food = {}
+    for _, item in ipairs(state.food) do
+        food[#food + 1] = { label = item:getDisplayName(), texture = item:getTex(),
+            action = "food", item = item }
+    end
+    table.sort(food, function(left, right)
+        if left.label ~= right.label then return left.label < right.label end
+        return tostring(left.item:getID()) < tostring(right.item:getID())
+    end)
+    entries[6] = { label = "Food", children = pages(food, "food"), enabled = #food > 0 and not inVehicle,
+        texture = state.food[1] and state.food[1]:getTex() or nil }
+    local prompts = getButtonPrompts(player:getPlayerNum())
+    local context = prompts and prompts:getInteractOptionsButtonObjects(nil) or nil
+    entries[7] = { label = "Context actions", action = "context", enabled = context ~= nil and not inVehicle }
+    entries[8] = { label = "Vehicle", action = "vehicle", enabled = Vehicle.available(player) }
+    return entries
+end
+
+function Providers.available(player, entry, now)
+    if not entry or entry.enabled == false or not entry.action or player:isDead() then
+        return false
+    end
+    if entry.action == "vehicle" then return Vehicle.available(player) end
+    if entry.action == "vehicleOption" then return Vehicle.prepare(player, entry) end
+    if player:getVehicle() then return false end
+    if entry.action == "context" then
+        local prompts = getButtonPrompts(player:getPlayerNum())
+        return prompts and prompts:getInteractOptionsButtonObjects(nil) ~= nil or false
+    end
+    if entry.action == "contextOption" then return Context.prepare(player, entry) end
+    local state = Inventory.get(player, now, true)
+    if not state.items[entry.item] then return false end
+    if entry.action == "food" then
+        for _, item in ipairs(state.food) do
+            if item == entry.item then return canEatFood(player, item) end
+        end
+        return false
+    end
+    local hotbar = getPlayerHotbar(player:getPlayerNum())
+    return hotbar and hotbar.attachedItems[entry.slot] == entry.item and canEquip(player, entry.item) or false
+end
+
+function Providers.contextEntries(player) return Context.entries(player) end
+function Providers.vehicleEntries(player) return Vehicle.entries(player) end
+
+function Providers.execute(player, entry, inputMode)
+    local playerNum = player:getPlayerNum()
+    if entry.action == "equipment" then
+        local hotbar = getPlayerHotbar(playerNum)
+        if hotbar and hotbar:isAllowedToActivateSlot() then hotbar:equipItem(entry.item) end
+    elseif entry.action == "contextOption" then
+        Context.execute(player, entry)
+    elseif entry.action == "vehicleOption" then
+        Vehicle.execute(entry)
+    elseif entry.action == "food" then
+        -- Native Eat All dispatches one selected item at percentage 1.
+        -- eatItem retains its transfer, mask, required-item and opening-recipe
+        -- timed-action behavior without displaying the portion submenu.
+        if not canEatFood(player, entry.item) then return end
+        ISInventoryPaneContextMenu.eatItem(entry.item, 1, playerNum,
+            foodOpeningRecipe(player, entry.item), 100)
+    end
+end
+
+return Providers

@@ -1,0 +1,169 @@
+require "ISUI/ISWorldObjectContextMenu"
+local Context = require "RadialReach/Context"
+local Vehicle = require "RadialReach/Vehicle"
+local Providers = require "RadialReach/Providers"
+local CenterAction = {}
+
+local function visit(entries, callback)
+    for _, entry in ipairs(entries) do
+        if callback(entry) then return entry end
+        if entry.children then
+            local found = visit(entry.children, callback)
+            if found then return found end
+        end
+    end
+end
+
+local function nearbyObjects(player)
+    local prompts = getButtonPrompts(player:getPlayerNum())
+    local list = prompts and prompts:getInteractOptionsButtonObjects(nil)
+    return list and list.items or nil
+end
+
+local function stove(player)
+    local objects = nearbyObjects(player)
+    if not objects then return nil end
+    local found
+    for _, object in ipairs(objects) do
+        if instanceof(object, "IsoStove") and object:getObjectIndex() ~= -1
+            and object:getContainerCount() > 0 then
+            local container = object:getContainerByIndex(0)
+            if container and container:isPowered()
+                and (not ISWorldObjectContextMenu.isSomethingTo
+                    or not ISWorldObjectContextMenu.isSomethingTo(object, player:getPlayerNum())) then
+                if found and found ~= object then return nil end
+                found = object
+            end
+        end
+    end
+    return found
+end
+
+local function darkOutside(player)
+    local square = player:getCurrentSquare()
+    return square and square.isOutside and square:isOutside()
+        and square:getLightLevel(player:getPlayerNum()) < 0.43
+end
+
+local function inactiveLight(item)
+    return item and item.canBeActivated and item:canBeActivated()
+        and item:canEmitLight() and not item:isActivated()
+        and item:getLightStrength() > 0
+end
+
+local function vehicleChoices(player)
+    if not ISVehicleMenu.showRadialMenu or not Vehicle.available(player) then return {} end
+    return Vehicle.entries(player)
+end
+
+local function choice(entries, command)
+    if not command then return nil end
+    local found, count = nil, 0
+    local function scan(page)
+        for _, entry in ipairs(page) do
+            if entry.enabled ~= false and entry.vehicleCommand == command then
+                found, count = entry, count + 1
+            end
+            if entry.children then scan(entry.children) end
+        end
+    end
+    scan(entries)
+    return count == 1 and found or nil
+end
+
+local function pryChoice(entries, kind)
+    local mod = STA_PryOpen_ISContextMenu
+    if not mod or not mod.onPrySelect then return nil end
+    return visit(entries, function(entry)
+        if entry.enabled == false or entry.contextCommand ~= mod.onPrySelect
+            or entry.contextKind ~= kind then return false end
+        return kind ~= "World" or entry.contextCategory == "Building"
+            or entry.contextCategory == "Garage" or entry.contextCategory == "Secure"
+    end)
+end
+
+function CenterAction.pick(player)
+    if not player or player:isDead() then return nil end
+    local inVehicle = player:getVehicle() ~= nil
+    local nearbyStove = not inVehicle and stove(player) or nil
+    if not inVehicle then
+        if nearbyStove and nearbyStove:Activated() then
+            return { kind = "ovenOff", label = "Turn off oven", target = nearbyStove }
+        end
+
+        -- The optional mod owns all pry eligibility and execution. Its action
+        -- must already be offered and enabled by the native context menu.
+        if STA_PryOpen_ISContextMenu then
+            local pry = pryChoice(Context.entries(player), "World")
+            if pry then
+                return { kind = "pryDoor", label = "Pry open door",
+                    target = pry.contextTarget, entry = pry }
+            end
+        end
+    end
+
+    local vehicleEntries = vehicleChoices(player)
+    if not inVehicle then
+        local detach = choice(vehicleEntries, ISVehicleMenu.onDetachTrailer)
+        if detach then
+            return { kind = "detachTrailer", label = "Detach trailer",
+                target = detach.vehicleTarget, entry = detach }
+        end
+        local attach = choice(vehicleEntries, ISVehicleMenu.onAttachTrailer)
+        if attach then
+            return { kind = "attachTrailer", label = "Attach trailer",
+                target = attach.vehicleTarget, entry = attach }
+        end
+        local mod = STA_PryOpen_ISContextMenu
+        local pry = mod and choice(vehicleEntries, mod.onPrySelect)
+        if pry then
+            return { kind = "pryVehicleDoor", label = "Pry vehicle door",
+                target = pry.vehicleTarget, entry = pry }
+        end
+
+        local vehicle = ISVehicleMenu.getVehicleToInteractWith(player)
+        if vehicle and vehicle.getBestSeat then
+            local seat = vehicle:getBestSeat(player)
+            if seat and seat >= 0 then
+                return { kind = "enterVehicle", label = "Get in car",
+                    target = vehicle, seat = seat }
+            end
+        end
+        if nearbyStove and not nearbyStove:Activated() then
+            return { kind = "ovenOn", label = "Turn on oven", target = nearbyStove }
+        end
+        if darkOutside(player) then
+            local light = player:getSecondaryHandItem()
+            if not inactiveLight(light) then light = player:getPrimaryHandItem() end
+            if inactiveLight(light) then
+                return { kind = "lightOn", label = "Turn on light", target = light }
+            end
+        end
+    end
+    return nil
+end
+
+function CenterAction.prepare(player, candidate)
+    if not candidate then return false end
+    local fresh = CenterAction.pick(player)
+    if not fresh or fresh.kind ~= candidate.kind or fresh.target ~= candidate.target
+        or fresh.seat ~= candidate.seat then return false end
+    if candidate.entry then
+        return Providers.available(player, candidate.entry, getTimestampMs())
+    end
+    return true
+end
+
+function CenterAction.execute(player, candidate)
+    if candidate.entry then
+        Providers.execute(player, candidate.entry)
+    elseif candidate.kind == "enterVehicle" then
+        ISVehicleMenu.onEnter(player, candidate.target, candidate.seat)
+    elseif candidate.kind == "ovenOff" or candidate.kind == "ovenOn" then
+        ISWorldObjectContextMenu.onToggleStove(nil, candidate.target, player:getPlayerNum())
+    elseif candidate.kind == "lightOn" then
+        ISDPadWheels.onToggleLight(player, candidate.target)
+    end
+end
+
+return CenterAction
