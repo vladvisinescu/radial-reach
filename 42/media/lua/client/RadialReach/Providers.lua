@@ -16,7 +16,7 @@ local function canEquip(player, item)
 end
 
 local function equipmentEntry(item, slot)
-    -- Hotbar items perform their native equip/put-away action directly.
+    -- Hotbar items perform their native slot action directly.
     -- Eligibility is checked on confirm, including temporary busy states.
     return { label = item:getDisplayName(), action = "equipment", item = item,
         slot = slot, texture = item:getTex() }
@@ -169,7 +169,10 @@ function Providers.execute(player, entry, inputMode)
     local playerNum = player:getPlayerNum()
     if entry.action == "equipment" then
         local hotbar = getPlayerHotbar(playerNum)
-        if hotbar and hotbar:isAllowedToActivateSlot() then hotbar:equipItem(entry.item) end
+        if hotbar and hotbar:isAllowedToActivateSlot()
+            and hotbar.attachedItems[entry.slot] == entry.item then
+            hotbar:activateSlot(entry.slot)
+        end
     elseif entry.action == "contextOption" then
         Context.execute(player, entry)
     elseif entry.action == "vehicleOption" then

@@ -15,8 +15,9 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   unchanged.
 - The vanilla hotbar follows the game's normal visibility rules while Radial
   Reach is enabled. Saved slot assignments and number-key shortcuts still use
-  the native equip action. Selecting a radial hotbar item directly performs its
-  native equip/put-away action.
+  the native slot action. Selecting a radial hotbar item directly performs the
+  same action as clicking its vanilla slot, including toggling an attached
+  flashlight without equipping it.
   Actual equip eligibility is checked when the user confirms, so opening while
   a timed action finishes does not leave its shortcut permanently disabled.
 - A custom transient radial gives each numbered hotbar slot its own fixed sector:
@@ -65,7 +66,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   Icons and light text share rows sized from the active font, with icon centers
   aligned to the visible glyphs and equal spacing on either side. A small dark
   shadow aids readability; there is no panel fill or accent edge behind them.
-  Text uses 80% opacity beside the player and full opacity while mouse aiming.
+  Status text uses 60% opacity beside the player and while mouse aiming.
   It shows only applicable values: equipped weapon ammo (including a chambered
   round), a jam, select-fire mode, weapon condition below 90, charge on an
   active hand-held light, player health below 90, bleeding count, endurance
@@ -197,6 +198,8 @@ code, permanent bar and NeatUI dependency are not bundled.
   the game still applies its usual controller visibility behavior.
 - Assign weapons/tools to hotbar slots through the normal inventory menu. Test
   equipping, putting away, broken or dropped items, and a changed assignment.
+  Attach a flashlight and confirm its radial sector toggles the light without
+  moving it into a hand, just like clicking its vanilla hotbar slot.
   With Plysken Attachments Reborn, attach two weapons including one to a bag;
   confirm both appear as direct sectors in their saved slot positions. Check
   that empty sectors stay dim and cannot hover, and that ammo, condition and other

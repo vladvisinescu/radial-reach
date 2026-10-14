@@ -77,8 +77,8 @@ assert(panel.side == -1 and panel.texts[2].side == "right"
     and panel.texts[2].x + 1 == panel.texts[1].x
     and panel.texts[2].y + 1 == panel.texts[1].y and panel.x < 640,
     "the whole readout must align vertically on the left without row-by-row shear")
-assert(panel.texts[2].font == "Dialogue" and panel.texts[2].alpha == 0.8,
-    "normal player-side text must use the native font at 80% opacity")
+assert(panel.texts[2].font == "Dialogue" and panel.texts[2].alpha == 0.6,
+    "normal player-side text must use the native font at 60% opacity")
 assert(panel.rowHeight == 23 and panel.texts[4].y - panel.texts[2].y == 23,
     "all rows must share spacing derived from the active font")
 assert(panel.rects[5].y == panel.texts[2].y + 5,
@@ -97,7 +97,7 @@ assert(panel.side == -1 and panel.opacity > 0 and panel.opacity < 1,
     "a side change must fade out on the old side")
 panel:prerender()
 assert(panel.texts[2].x == openTextX and panel.texts[2].y == openTextY
-    and panel.texts[2].alpha == 0.8 * panel.opacity
+    and panel.texts[2].alpha == 0.6 * panel.opacity
     and panel.rects[1].width == openIconWidth,
     "fading must not scale or move text and icons")
 F.now = F.now + 25
@@ -150,7 +150,7 @@ assert(panel.cursorMode and panel.x == 480 and panel.y == 300 - panel.height / 2
 assert(panel.texts[2].font == "Large" and panel.texts[4].font == "Small"
     and panel.rowHeight == 15 and panel.texts[4].y - panel.texts[2].y == 23
     and panel.texts[2].x == 25 and panel.height == 42
-    and panel.texts[2].alpha == 1 and panel.texts[4].alpha == 1,
+    and panel.texts[2].alpha == 0.6 and panel.texts[4].alpha == 0.6,
     "aiming must enlarge only ammo and make room for it above the compact rows")
 local cursorTextX = panel.texts[2].x
 F.mouseX = 500

@@ -65,14 +65,33 @@ assert(not Providers.available(player, equip, 100)
     and Providers.build(player, 100)[3].enabled ~= false,
     "native busy states must prevent equipping without freezing the saved shortcut")
 Providers.execute(player, equip)
-assert(hotbar.equips == 0, "the native busy gate must still reject action dispatch")
+assert(hotbar.activations == 0, "the native busy gate must still reject action dispatch")
 local busyEntry = Providers.build(player, 100)[3]
 hotbar.allowed = true
 assert(Providers.available(player, busyEntry, 101),
     "an equipment leaf built while busy must become available when the native action finishes")
 Providers.execute(player, equip)
-assert(hotbar.equips == 1 and hotbar.equipped == pistol and hotbar.attachedItems[3] == pistol,
-    "equipment confirmation must use the native hotbar action without altering saved assignments")
+assert(hotbar.activations == 1 and hotbar.activatedSlot == 3
+    and hotbar.equips == 1 and hotbar.equipped == pistol
+    and hotbar.attachedItems[3] == pistol,
+    "equipment confirmation must activate its native slot without altering assignments")
+local flashlight = F.item("Base.Flashlight", "InventoryItem", "Light")
+flashlight.activatable = true
+table.insert(player.inventory.values, flashlight)
+hotbar.attachedItems[4] = flashlight
+local lightEntry = Providers.build(player, 110)[4]
+assert(Providers.available(player, lightEntry, 110),
+    "an attached activatable light must be available in its radial sector")
+Providers.execute(player, lightEntry)
+assert(flashlight.activated and hotbar.activatedSlot == 4 and hotbar.equips == 1,
+    "the flashlight slot must toggle on without equipping the light")
+Providers.execute(player, lightEntry)
+assert(not flashlight.activated and hotbar.equips == 1,
+    "the same radial sector must toggle the flashlight off")
+hotbar.attachedItems[4] = nil
+Providers.execute(player, lightEntry)
+assert(hotbar.activations == 3 and not flashlight.activated,
+    "dispatch must ignore a hotbar slot whose assignment changed")
 hotbar.attachedItems[6] = extra
 local extraEntries = Providers.build(player, 120)
 assert(extraEntries[1].item == rifle and extraEntries[12].item == extra

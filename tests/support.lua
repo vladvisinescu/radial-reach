@@ -123,9 +123,19 @@ function F.player(index, items, worn)
     function player:setJoypadIgnoreAimUntilCentered() self.aim = self.aim + 1 end
     F.players[index] = player
     F.data[index] = { playerInventory = { inventoryPane = {} }, lootInventory = { inventoryPane = {} } }
-    F.hotbars[index] = { attachedItems = {}, equips = 0,
+    F.hotbars[index] = { attachedItems = {}, equips = 0, activations = 0,
         isAllowedToActivateSlot = function(self) return self.allowed ~= false end,
-        equipItem = function(self, item) self.equips = self.equips + 1; self.equipped = item end }
+        equipItem = function(self, item) self.equips = self.equips + 1; self.equipped = item end,
+        activateSlot = function(self, slot)
+            self.activations = self.activations + 1
+            self.activatedSlot = slot
+            local item = self.attachedItems[slot]
+            if item.activatable and not instanceof(item, "HandWeapon") then
+                item.activated = not item.activated
+            else
+                self:equipItem(item)
+            end
+        end }
     F.prompts[index] = { calls = 0,
         getInteractOptionsButtonObjects = function(self) return self.available and { items = self.objects or {} } or nil end,
         interact = function(self) self.calls = self.calls + 1 end }
