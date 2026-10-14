@@ -53,6 +53,12 @@ function ISPanel:drawTextRight(value, x, y, red, green, blue, alpha, font)
     self.texts[#self.texts + 1] = { value = value, x = x, y = y, side = "right",
         red = red, green = green, blue = blue, alpha = alpha, font = font }
 end
+function ISPanel:drawTextZoomed(value, x, y, zoom, red, green, blue, alpha, font)
+    self.texts = self.texts or {}
+    self.texts[#self.texts + 1] = { value = value, x = x, y = y,
+        side = self.side > 0 and "left" or "right", zoom = zoom,
+        red = red, green = green, blue = blue, alpha = alpha, font = font }
+end
 getTimestampMs = function() return F.now end
 getSpecificPlayer = function(index) return F.players[index] end
 getPlayerData = function(index) return F.data[index] end

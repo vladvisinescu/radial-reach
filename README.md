@@ -51,8 +51,9 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   settings and are saved independently on the Mac and Deck.
 - A compact side readout follows the character. Facing screen-right puts it on
   the left with right-aligned values; facing screen-left moves it right and
-  left-aligns the values. The whole readout swings around its player-side edge
-  like a hinged flag as facing changes; it briefly fades while edge-on. Rows
+  left-aligns the values. The text uses Build 42's native text zoom while its
+  icons and sleep bar project toward the player-side hinge, so the whole readout
+  narrows as a single flag when facing changes. It fades only very near edge-on. Rows
   stay vertically aligned instead of tracing the character's outline.
   Icons and light text share rows sized from the active font, with icon centers
   aligned to the visible glyphs and equal spacing on either side. A small dark

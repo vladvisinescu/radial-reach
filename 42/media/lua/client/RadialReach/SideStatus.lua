@@ -29,47 +29,54 @@ local function clamp(value, low, high)
     return math.max(low, math.min(high, value))
 end
 
-local function drawIcon(panel, kind, x, y, color, opacity)
+local function drawIcon(panel, kind, x, y, color, opacity, opening)
     local red, green, blue = color[1], color[2], color[3]
     local solid, soft = 0.95 * opacity, 0.80 * opacity
+    -- Project the icon geometry as well as its anchor toward the hinge.
+    local function rect(dx, dy, width, height, alpha)
+        panel:drawRect(x + dx * opening, y + dy, width * opening, height,
+            alpha, red, green, blue)
+    end
+    local function polygon(x1, y1, x2, y2, x3, y3, x4, y4)
+        panel:drawPolygon(nil, x + x1 * opening, y + y1,
+            x + x2 * opening, y + y2, x + x3 * opening, y + y3,
+            x + x4 * opening, y + y4, red, green, blue, solid)
+    end
     if kind == "ammo" then
-        panel:drawRect(x + 3, y + 2, 4, 8, solid, red, green, blue)
-        panel:drawRect(x + 4, y, 2, 2, solid, red, green, blue)
-        panel:drawRect(x + 2, y + 10, 6, 2, solid, red, green, blue)
+        rect(3, 2, 4, 8, solid)
+        rect(4, 0, 2, 2, solid)
+        rect(2, 10, 6, 2, solid)
     elseif kind == "condition" then
-        panel:drawPolygon(nil, x + 5, y, x + 10, y + 6,
-            x + 5, y + 12, x, y + 6, red, green, blue, solid)
+        polygon(5, 0, 10, 6, 5, 12, 0, 6)
     elseif kind == "radar" then
-        panel:drawRect(x + 4, y, 3, 3, solid, red, green, blue)
-        panel:drawRect(x, y + 9, 3, 3, soft, red, green, blue)
-        panel:drawRect(x + 8, y + 9, 3, 3, soft, red, green, blue)
+        rect(4, 0, 3, 3, solid)
+        rect(0, 9, 3, 3, soft)
+        rect(8, 9, 3, 3, soft)
     elseif kind == "light" then
-        panel:drawRect(x + 3, y + 2, 6, 8, solid, red, green, blue)
-        panel:drawRect(x + 5, y, 2, 2, solid, red, green, blue)
-        panel:drawRect(x + 5, y + 10, 2, 2, solid, red, green, blue)
+        rect(3, 2, 6, 8, solid)
+        rect(5, 0, 2, 2, solid)
+        rect(5, 10, 2, 2, solid)
     elseif kind == "health" then
-        panel:drawRect(x + 4, y, 4, 12, solid, red, green, blue)
-        panel:drawRect(x, y + 4, 12, 4, solid, red, green, blue)
+        rect(4, 0, 4, 12, solid)
+        rect(0, 4, 12, 4, solid)
     elseif kind == "bleeding" or kind == "thirst" then
-        panel:drawPolygon(nil, x + 6, y, x + 11, y + 9,
-            x + 6, y + 12, x + 1, y + 9, red, green, blue, solid)
+        polygon(6, 0, 11, 9, 6, 12, 1, 9)
     elseif kind == "hunger" then
-        panel:drawRect(x + 2, y, 8, 9, solid, red, green, blue)
-        panel:drawRect(x + 4, y + 9, 4, 3, solid, red, green, blue)
+        rect(2, 0, 8, 9, solid)
+        rect(4, 9, 4, 3, solid)
     elseif kind == "endurance" then
-        panel:drawPolygon(nil, x + 7, y, x + 3, y + 6,
-            x + 6, y + 6, x + 3, y + 12, red, green, blue, solid)
+        polygon(7, 0, 3, 6, 6, 6, 3, 12)
     elseif kind == "jam" then
-        panel:drawRect(x + 5, y, 2, 8, solid, red, green, blue)
-        panel:drawRect(x + 5, y + 10, 2, 2, solid, red, green, blue)
+        rect(5, 0, 2, 8, solid)
+        rect(5, 10, 2, 2, solid)
     elseif kind == "fireMode" then
-        panel:drawRect(x, y, 3, 12, solid, red, green, blue)
-        panel:drawRect(x + 5, y, 3, 12, solid, red, green, blue)
-        panel:drawRect(x + 10, y, 2, 12, solid, red, green, blue)
+        rect(0, 0, 3, 12, solid)
+        rect(5, 0, 3, 12, solid)
+        rect(10, 0, 2, 12, solid)
     elseif kind == "sleep" then
-        panel:drawRect(x + 3, y, 8, 2, solid, red, green, blue)
-        panel:drawRect(x + 1, y + 2, 3, 8, solid, red, green, blue)
-        panel:drawRect(x + 3, y + 10, 8, 2, solid, red, green, blue)
+        rect(3, 0, 8, 2, solid)
+        rect(1, 2, 3, 8, solid)
+        rect(3, 10, 8, 2, solid)
     end
 end
 
@@ -86,16 +93,14 @@ local function drawSleepBar(panel, x, y, span, fill, side, color, opacity)
     end
 end
 
-local function drawValue(panel, value, x, y, side, opacity)
-    if side > 0 then
-        panel:drawText(value, x + 1, y + 1, 0, 0, 0, 0.95 * opacity, UIFont.Dialogue)
-        panel:drawText(value, x, y, TEXT[1], TEXT[2], TEXT[3], opacity, UIFont.Dialogue)
-    else
-        panel:drawTextRight(value, x + 1, y + 1, 0, 0, 0,
-            0.95 * opacity, UIFont.Dialogue)
-        panel:drawTextRight(value, x, y, TEXT[1], TEXT[2], TEXT[3],
-            opacity, UIFont.Dialogue)
-    end
+local function drawValue(panel, value, x, y, side, opacity, opening)
+    local width = getTextManager():MeasureStringX(UIFont.Dialogue, value)
+    local left = side > 0 and x or x - width * opening
+    local top = y + panel.fontHeight * (1 - opening) / 2
+    panel:drawTextZoomed(value, left + 1, top + 1, opening,
+        0, 0, 0, 0.95 * opacity, UIFont.Dialogue)
+    panel:drawTextZoomed(value, left, top, opening,
+        TEXT[1], TEXT[2], TEXT[3], opacity, UIFont.Dialogue)
 end
 
 function SideStatus:update()
@@ -138,7 +143,7 @@ function SideStatus:update()
     self.swing = self.swing or self.side
     if math.abs(self.swing) > 0.001 then self.side = self.swing > 0 and 1 or -1 end
     self.opening = math.abs(self.swing)
-    self.opacity = clamp((self.opening - 0.48) / 0.32, 0, 1)
+    self.opacity = clamp(self.opening / 0.10, 0, 1)
 
     local zoom = math.max(0.5, getCore():getZoom(self.playerNum))
     local height = #self.rows * self.rowHeight + 4
@@ -146,7 +151,7 @@ function SideStatus:update()
     local left, top = getPlayerScreenLeft(self.playerNum), getPlayerScreenTop(self.playerNum)
     local right = left + getPlayerScreenWidth(self.playerNum)
     local bottom = top + getPlayerScreenHeight(self.playerNum)
-    local x = screenX + self.side * 34 / zoom
+    local x = screenX + self.side * 34 * self.opening / zoom
     if self.side < 0 then x = x - WIDTH end
     self:setX(math.floor(clamp(x, left + 6, right - WIDTH - 6) + 0.5))
     self:setY(math.floor(clamp(screenY - 82 / zoom - height / 2,
@@ -170,14 +175,14 @@ function SideStatus:prerender()
             iconX = WIDTH - math.floor((ICON_MARGIN + ICON_SIZE) * opening + 0.5)
             valueX = WIDTH - math.floor(TEXT_INSET * opening + 0.5)
         end
-        drawIcon(self, row.kind, iconX + 1, iconY + 1, SHADOW, opacity)
-        drawIcon(self, row.kind, iconX, iconY, color, opacity)
+        drawIcon(self, row.kind, iconX + 1, iconY + 1, SHADOW, opacity, opening)
+        drawIcon(self, row.kind, iconX, iconY, color, opacity, opening)
         if row.kind == "sleep" then
             local span = math.floor(BAR_WIDTH * opening + 0.5)
             local barX = self.side > 0 and valueX or valueX - span
             drawSleepBar(self, barX, barY, span, row.fill, self.side, color, opacity)
         else
-            drawValue(self, row.value, valueX, textY, self.side, opacity)
+            drawValue(self, row.value, valueX, textY, self.side, opacity, opening)
         end
     end
 end
