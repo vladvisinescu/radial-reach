@@ -50,8 +50,8 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   restarting the game. These client Mod Options are separate from sandbox
   settings and are saved independently on the Mac and Deck.
 - A compact side readout follows the character. Facing screen-right puts it on
-  the right with left-aligned values; facing screen-left moves it left and
-  right-aligns the values. The rows lean slightly with the facing direction.
+  the left with right-aligned values; facing screen-left moves it right and
+  left-aligns the values. The rows lean slightly with the facing direction.
   Icons and larger light text share aligned rows with a small dark shadow for
   readability; there is no panel fill or accent edge behind them.
   It shows only applicable values: equipped weapon ammo (including a chambered

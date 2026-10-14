@@ -84,11 +84,11 @@ end
 
 local function drawValue(panel, value, x, y, side)
     if side > 0 then
-        panel:drawText(value, x + 1, y + 1, 0, 0, 0, 0.95, UIFont.Medium)
-        panel:drawText(value, x, y, TEXT[1], TEXT[2], TEXT[3], 1, UIFont.Medium)
+        panel:drawText(value, x + 1, y + 1, 0, 0, 0, 0.95, UIFont.Dialogue)
+        panel:drawText(value, x, y, TEXT[1], TEXT[2], TEXT[3], 1, UIFont.Dialogue)
     else
-        panel:drawTextRight(value, x + 1, y + 1, 0, 0, 0, 0.95, UIFont.Medium)
-        panel:drawTextRight(value, x, y, TEXT[1], TEXT[2], TEXT[3], 1, UIFont.Medium)
+        panel:drawTextRight(value, x + 1, y + 1, 0, 0, 0, 0.95, UIFont.Dialogue)
+        panel:drawTextRight(value, x, y, TEXT[1], TEXT[2], TEXT[3], 1, UIFont.Dialogue)
     end
 end
 
@@ -111,7 +111,7 @@ function SideStatus:update()
     local aimY = isoToScreenY(self.playerNum, px + forwardX, py + forwardY, pz) - screenY
     local length = math.sqrt(aimX * aimX + aimY * aimY)
     if length > 0.001 then
-        if math.abs(aimX) > 0.001 then self.side = aimX > 0 and 1 or -1 end
+        if math.abs(aimX) > 0.001 then self.side = aimX > 0 and -1 or 1 end
         self.skew = clamp(aimY / length * 4, -4, 4)
     end
 

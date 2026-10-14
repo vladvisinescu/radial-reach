@@ -17,7 +17,7 @@ isoToScreenX = function(_, x, y) return 640 + (x - y) * 20 end
 isoToScreenY = function(_, x, y) return 400 + (x + y) * 10 end
 getCore = function() return { getZoom = function() return 1 end } end
 isGamePaused = function() return false end
-UIFont = { Small = "Small", Medium = "Medium" }
+UIFont = { Small = "Small", Medium = "Medium", Dialogue = "Dialogue" }
 RadialReach = { wheels = {} }
 
 local Data = require "RadialReach/SideStatusData"
@@ -55,12 +55,13 @@ assert(panel.javaObject.consume == false and panel.managed,
     "the side readout must never consume gameplay mouse input")
 panel:update()
 panel:prerender()
-assert(panel.side == 1 and panel.texts[2].side == "left"
+assert(panel.side == -1 and panel.texts[2].side == "right"
     and panel.texts[4].x > panel.texts[2].x
     and panel.texts[2].x + 1 == panel.texts[1].x
-    and panel.texts[2].y + 1 == panel.texts[1].y,
-    "facing screen-right must left-align the readout with a slight facing skew")
-assert(panel.texts[2].font == "Medium", "larger text must be used for 1280x800 readability")
+    and panel.texts[2].y + 1 == panel.texts[1].y and panel.x < 640,
+    "facing screen-right must place the readout left with a slight facing skew")
+assert(panel.texts[2].font == "Dialogue",
+    "slightly smaller native text must remain legible at 1280x800")
 for _, rect in ipairs(panel.rects) do
     assert(rect.width <= 12, "side readout must not draw a panel background or edge")
 end
@@ -68,9 +69,9 @@ F.forwardX, F.forwardY = 0, 1
 panel.texts = nil
 panel:update()
 panel:prerender()
-assert(panel.side == -1 and panel.texts[2].side == "right"
-    and panel.texts[4].side == "right" and panel.x < 640,
-    "facing screen-left must move the panel left and right-align its numbers")
+assert(panel.side == 1 and panel.texts[2].side == "left"
+    and panel.texts[4].side == "left" and panel.x > 640,
+    "facing screen-left must move the panel right and left-align its numbers")
 RadialReach.wheels[0] = { open = true }
 panel:update()
 assert(#panel.rows == 0, "the side readout must disappear while the radial is open")
@@ -166,15 +167,16 @@ panel.rects = {}
 panel:update()
 panel:prerender()
 local shadow, fill = panel.rects[#panel.rects - 1], panel.rects[#panel.rects]
-assert(fill.width == 48 and fill.x == 29 and shadow.x == fill.x + 1,
-    "facing right should fill the sleep bar from the aligned left edge")
+assert(fill.width == 48 and fill.x + fill.width == 83
+    and shadow.x == fill.x + 1,
+    "facing right should fill the sleep bar toward the right-aligned edge")
 F.forwardX, F.forwardY = 0, 1
 panel.rects = {}
 panel:update()
 panel:prerender()
 fill = panel.rects[#panel.rects]
-assert(fill.width == 48 and fill.x + fill.width == 83,
-    "facing left should fill toward the right-aligned edge")
+assert(fill.width == 48 and fill.x == 29,
+    "facing left should fill the sleep bar from the left-aligned edge")
 for _, rect in ipairs(panel.rects) do
     assert(rect.width < 64, "the sleep bar must not draw a filled background track")
 end
