@@ -5,6 +5,19 @@ local sectors = {
     food = modOptions:addTickBox("FoodSector", "Show Food sector", true),
     context = modOptions:addTickBox("ContextSector", "Show Nearby actions sector", true),
     vehicle = modOptions:addTickBox("VehicleSector", "Show Vehicle sector", true),
+    sideStatus = modOptions:addTickBox("SideStatus", "Show side status", true,
+        "Compact conditional indicators beside the character"),
+    ammo = modOptions:addTickBox("SideAmmo", "Side: ammo", true),
+    jam = modOptions:addTickBox("SideJam", "Side: weapon jam", true),
+    fireMode = modOptions:addTickBox("SideFireMode", "Side: fire mode", true),
+    condition = modOptions:addTickBox("SideCondition", "Side: low weapon condition", true),
+    light = modOptions:addTickBox("SideLight", "Side: active light charge", true),
+    health = modOptions:addTickBox("SideHealth", "Side: low health", true),
+    bleeding = modOptions:addTickBox("SideBleeding", "Side: bleeding", true),
+    endurance = modOptions:addTickBox("SideEndurance", "Side: low endurance", true),
+    hunger = modOptions:addTickBox("SideHunger", "Side: high hunger", true),
+    thirst = modOptions:addTickBox("SideThirst", "Side: high thirst", true),
+    radar = modOptions:addTickBox("SideRadar", "Side: Zom-Boy radar contacts", true),
 }
 
 local Options = {}

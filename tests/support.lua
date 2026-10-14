@@ -2,7 +2,7 @@ local root = (... and ... ~= "") and ... or "."
 package.path = root .. "/42/media/lua/client/?.lua;" .. package.path
 local F = { now = 100, scans = 0, players = {}, data = {}, hotbars = {}, prompts = {} }
 for _, name in ipairs({ "ISUI/ISInventoryPaneContextMenu", "ISUI/ISInventoryPane",
-    "ISUI/ISPanelJoypad", "Hotbar/ISHotbar", "ISUI/ISDPadWheels", "ISUI/Gamepad/JoyPadSetup",
+    "ISUI/ISPanelJoypad", "ISUI/ISPanel", "Hotbar/ISHotbar", "ISUI/ISDPadWheels", "ISUI/Gamepad/JoyPadSetup",
     "ISUI/ISUIHandler", "Context/ISContextManager", "ISUI/ISContextMenu",
     "Vehicles/ISUI/ISVehicleMenu", "ISUI/ISWorldObjectContextMenu",
     "PZAPI/ModOptions" }) do
@@ -23,6 +23,34 @@ function PZAPI.ModOptions:create(id, name)
     return options
 end
 instanceof = function(value, class) return value and value.kind == class end
+ISPanel = {}
+function ISPanel:derive()
+    local class = {}; class.__index = class
+    return setmetatable(class, { __index = self })
+end
+function ISPanel.new(class, x, y, width, height)
+    return setmetatable({ x = x, y = y, width = width, height = height,
+        javaObject = { setConsumeMouseEvents = function(self, value) self.consume = value end } }, class)
+end
+function ISPanel:initialise() end
+function ISPanel:instantiate() end
+function ISPanel:addToUIManager() self.managed = true end
+function ISPanel:setX(x) self.x = x end
+function ISPanel:setY(y) self.y = y end
+function ISPanel:setHeight(height) self.height = height end
+function ISPanel:drawRect(x, y, width, height)
+    self.rects = self.rects or {}
+    self.rects[#self.rects + 1] = { x = x, y = y, width = width, height = height }
+end
+function ISPanel:drawPolygon() end
+function ISPanel:drawText(value, x, y)
+    self.texts = self.texts or {}
+    self.texts[#self.texts + 1] = { value = value, x = x, y = y, side = "left" }
+end
+function ISPanel:drawTextRight(value, x, y)
+    self.texts = self.texts or {}
+    self.texts[#self.texts + 1] = { value = value, x = x, y = y, side = "right" }
+end
 getTimestampMs = function() return F.now end
 getSpecificPlayer = function(index) return F.players[index] end
 getPlayerData = function(index) return F.data[index] end

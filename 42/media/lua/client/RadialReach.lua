@@ -5,6 +5,7 @@ require "ISUI/ISUIHandler"
 local Inventory = require "RadialReach/Inventory"
 local LootDots = require "RadialReach/LootDots"
 local Wheel = require "RadialReach/Wheel"
+local SideStatus = require "RadialReach/SideStatus"
 
 RadialReach = RadialReach or { wheels = {} }
 if RadialReach.installed then return end
@@ -92,6 +93,7 @@ JoypadControllerData.onPressButton = function(self, button)
 end
 
 LootDots.install()
+SideStatus.install()
 Events.OnContainerUpdate.Add(Inventory.invalidate)
 Events.OnClothingUpdated.Add(Inventory.invalidate)
 Events.OnRefreshInventoryWindowContainers.Add(Inventory.invalidate)

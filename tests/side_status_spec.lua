@@ -1,0 +1,144 @@
+local root = (... and ... ~= "") and ... or "."
+local F = assert(loadfile(root .. "/tests/support.lua"))(root)
+local rifle = F.item("Base.Rifle", "HandWeapon")
+rifle.ranged, rifle.ammo, rifle.maxAmmo = true, 7, 15
+rifle.chamber, rifle.chambered = true, true
+rifle.condition, rifle.maxCondition = 10, 10
+local player = F.player(0, { rifle })
+player.primary = rifle
+function player:getX() return 10 end
+function player:getY() return 10 end
+function player:getZ() return 0 end
+function player:getForwardDirectionX() return F.forwardX end
+function player:getForwardDirectionY() return F.forwardY end
+F.forwardX, F.forwardY = 1, 0
+F.now = 10000
+isoToScreenX = function(_, x, y) return 640 + (x - y) * 20 end
+isoToScreenY = function(_, x, y) return 400 + (x + y) * 10 end
+getCore = function() return { getZoom = function() return 1 end } end
+isGamePaused = function() return false end
+UIFont = { Small = "Small" }
+RadialReach = { wheels = {} }
+
+local Data = require "RadialReach/SideStatusData"
+local SideStatus = require "RadialReach/SideStatus"
+local inventoryScans = F.scans
+local rows = Data.rows(player, F.now)
+assert(#rows == 1 and rows[1].kind == "ammo" and rows[1].value == "8",
+    "equipped ranged ammo must be a short loaded count including the chamber")
+rifle.condition = 9
+assert(#Data.rows(player, F.now) == 1,
+    "condition at exactly 90 must remain hidden")
+rifle.condition = 8
+rows = Data.rows(player, F.now)
+assert(#rows == 2 and rows[2].kind == "condition" and rows[2].value == "80",
+    "low weapon condition must show a whole number without a percent sign")
+
+ZomBoyUI = { modules = { RADAR = true }, moduleTiers = { RADAR = 2 },
+    nearbyZombieCount = 4, lastNearbyZombieScanMs = 9000 }
+rows = Data.rows(player, F.now)
+assert(#rows == 3 and rows[3].kind == "radar" and rows[3].value == "4",
+    "an active recent Zom-Boy radar count must be displayed without rescanning")
+ZomBoyUI.lastNearbyZombieScanMs = 6000
+assert(#Data.rows(player, F.now) == 2, "stale radar data must be omitted")
+ZomBoyUI.lastNearbyZombieScanMs = 9000
+ZomBoyUI.nearbyZombieCount = 0
+assert(#Data.rows(player, F.now) == 2, "zero contacts must leave no empty radar row")
+ZomBoyUI.nearbyZombieCount = 4
+ZomBoyUI.modules.RADAR = false
+assert(#Data.rows(player, F.now) == 2, "a disabled Zom-Boy radar must be ignored")
+ZomBoyUI = nil
+assert(#Data.rows(player, F.now) == 2, "Zom-Boy must remain optional")
+
+local panel = SideStatus:new(0)
+assert(panel.javaObject.consume == false and panel.managed,
+    "the side readout must never consume gameplay mouse input")
+panel:update()
+panel:prerender()
+assert(panel.side == 1 and panel.texts[1].side == "left"
+    and panel.texts[2].x > panel.texts[1].x,
+    "facing screen-right must left-align the readout with a slight facing skew")
+F.forwardX, F.forwardY = 0, 1
+panel.texts = nil
+panel:update()
+panel:prerender()
+assert(panel.side == -1 and panel.texts[1].side == "right"
+    and panel.texts[2].side == "right" and panel.x < 640,
+    "facing screen-left must move the panel left and right-align its numbers")
+RadialReach.wheels[0] = { open = true }
+panel:update()
+assert(#panel.rows == 0, "the side readout must disappear while the radial is open")
+RadialReach.wheels[0] = nil
+local options = PZAPI.ModOptions.Dict.RadialReach.dict
+options.SideStatus:setValue(false)
+panel:update()
+assert(#panel.rows == 0, "the native Mod Option must disable the experimental readout")
+options.SideStatus:setValue(true)
+player.primary = nil
+panel:update()
+assert(#panel.rows == 0, "no equipped weapon or radar data means no visible panel")
+
+local function valueFor(data, kind)
+    for _, row in ipairs(data) do
+        if row.kind == kind then return row.value end
+    end
+    return nil
+end
+
+player.primary = rifle
+rifle.jammed, rifle.fireMode = true, "Auto"
+function rifle:isJammed() return self.jammed end
+function rifle:isSelectFire() return true end
+function rifle:getFireMode() return self.fireMode end
+rows = Data.rows(player, F.now)
+assert(valueFor(rows, "jam") == "JAM" and valueFor(rows, "fireMode") == "AUTO",
+    "native jam and select-fire states should produce short conditional values")
+rifle.fireMode = "Unknown custom mode"
+assert(not valueFor(Data.rows(player, F.now), "fireMode"),
+    "unknown or long fire modes must not spill into the compact panel")
+rifle.jammed, rifle.fireMode = false, "Single"
+
+local torch = F.item("Base.Torch", "DrainableComboItem", "Tool")
+torch.charge, torch.active = 0.42, true
+function torch:canEmitLight() return true end
+function torch:isActivated() return self.active end
+function torch:getCurrentUsesFloat() return self.charge end
+player.secondary = torch
+rows = Data.rows(player, F.now)
+assert(valueFor(rows, "light") == "42", "active equipped light charge should be read directly")
+torch.active = false
+assert(not valueFor(Data.rows(player, F.now), "light"),
+    "an inactive light should not create an empty row")
+torch.active = true
+player.primary = nil
+assert(valueFor(Data.rows(player, F.now), "light") == "42",
+    "a secondary-hand light must work when the primary hand is empty")
+
+CharacterStat = { ENDURANCE = "ENDURANCE", HUNGER = "HUNGER", THIRST = "THIRST" }
+player.bodyHealth, player.bleeding = 64, 2
+function player:getBodyDamage()
+    return { getOverallBodyHealth = function() return self.bodyHealth end,
+        getNumPartsBleeding = function() return self.bleeding end }
+end
+player.stats = { ENDURANCE = 0.22, HUNGER = 0.61, THIRST = 0.73 }
+function player:getStats()
+    return { get = function(_, stat) return self.stats[stat] end }
+end
+rows = Data.rows(player, F.now)
+assert(valueFor(rows, "health") == "64" and valueFor(rows, "bleeding") == "2"
+    and valueFor(rows, "endurance") == "22" and valueFor(rows, "hunger") == "61"
+    and valueFor(rows, "thirst") == "73", "conditional character needs must be short native readings")
+player.bodyHealth, player.bleeding = 100, 0
+player.stats = { ENDURANCE = 1, HUNGER = 0, THIRST = 0 }
+assert(#Data.rows(player, F.now) == 1,
+    "healthy character with only an active light should have no warning rows")
+
+options.SideLight:setValue(false)
+panel:update()
+assert(#panel.rows == 0, "per-indicator Mod Options must apply during play")
+options.SideLight:setValue(true)
+panel:update()
+assert(valueFor(panel.rows, "light") == "42", "re-enabling the light row should restore it")
+assert(F.scans == inventoryScans, "side status must not index or scan inventory")
+
+print("[RadialReach test] facing side status, native indicators and live options passed")

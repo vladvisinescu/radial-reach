@@ -102,7 +102,8 @@ ISHotbar = { update = function(self)
     return "NATIVE_HOTBAR"
 end }
 local eventNames = { "OnContainerUpdate", "OnClothingUpdated", "OnRefreshInventoryWindowContainers",
-    "OnGamepadDisconnect", "OnPlayerDeath", "OnGameStart", "OnKeyStartPressed", "OnKeyPressed" }
+    "OnGamepadDisconnect", "OnPlayerDeath", "OnCreatePlayer", "OnGameStart",
+    "OnKeyStartPressed", "OnKeyPressed" }
 Events = {}
 for _, name in ipairs(eventNames) do
     Events[name] = { handlers = {}, Add = function(callback)

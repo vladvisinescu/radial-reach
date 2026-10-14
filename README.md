@@ -49,6 +49,18 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   around the ring. Changes take effect when the wheel is next opened, without
   restarting the game. These client Mod Options are separate from sandbox
   settings and are saved independently on the Mac and Deck.
+- A compact side readout follows the character. Facing screen-right puts it on
+  the right with left-aligned values; facing screen-left moves it left and
+  right-aligns the values. The rows lean slightly with the facing direction.
+  It shows only applicable values: equipped weapon ammo (including a chambered
+  round), a jam, select-fire mode, weapon condition below 90, charge on an
+  active hand-held light, player health below 90, bleeding count, endurance
+  below 30, hunger or thirst above 50, and a positive recent Zom-Boy radar
+  contact count. Values are short and have small icons but no percent signs.
+  The radar integration reads only Zom-Boy's published count and works when
+  Zom-Boy is absent. The panel does not take mouse input and hides during the
+  wheel, pause, death, or vehicle use. A master switch and separate switches
+  for every indicator live in Mod Options; changes apply while playing.
 - At the root, the center suggests one action when there is an eligible target: turn off/on
   a nearby powered oven, pry a locked door with optional ST Additions - Pry Open,
   attach/detach a trailer, enter a nearby car, or turn on an equipped portable
@@ -133,6 +145,14 @@ code, permanent bar and NeatUI dependency are not bundled.
 - Turn each Radial Reach Mod Option off while in game, reopen the wheel and
   check that its sector is gone and the others fill the ring. Turn all three
   off to check the equipment-only wheel, then restore the desired settings.
+- Check the side readout while facing several directions. Confirm it swaps
+  sides and text alignment, leans slightly without covering the character,
+  and remains readable at 1280×800. Empty or inapplicable rows should vanish.
+  Test an empty gun, a jammed/select-fire gun, a damaged weapon, an active
+  flashlight in either hand, low health/endurance, bleeding, hunger/thirst,
+  and a Zom-Boy radar contact if available. Toggle individual side indicators
+  during play, then the master switch; confirm the panel never intercepts
+  clicks or controller actions.
 - Try center click near a car, trailer, powered oven, locked door with Pry Open,
   and outdoors in darkness with an inactive equipped light. Move away or change
   the target before pressing; stale suggestions should not dispatch. With a

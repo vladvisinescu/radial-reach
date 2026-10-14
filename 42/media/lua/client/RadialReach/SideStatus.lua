@@ -1,0 +1,147 @@
+require "ISUI/ISPanel"
+local Options = require "RadialReach/Options"
+local Data = require "RadialReach/SideStatusData"
+
+local SideStatus = ISPanel:derive("RadialReachSideStatus")
+SideStatus.panels = {}
+
+local WIDTH, ROW_HEIGHT = 88, 18
+local COLORS = {
+    ammo = { 0.82, 0.84, 0.78 },
+    jam = { 0.94, 0.38, 0.27 },
+    fireMode = { 0.72, 0.76, 0.70 },
+    condition = { 0.86, 0.50, 0.29 },
+    light = { 0.92, 0.78, 0.34 },
+    health = { 0.90, 0.43, 0.38 },
+    bleeding = { 0.94, 0.34, 0.34 },
+    endurance = { 0.62, 0.76, 0.84 },
+    hunger = { 0.86, 0.64, 0.38 },
+    thirst = { 0.46, 0.72, 0.86 },
+    radar = { 0.40, 0.70, 0.45 },
+}
+
+local function clamp(value, low, high)
+    return math.max(low, math.min(high, value))
+end
+
+local function drawIcon(panel, kind, x, y, color)
+    local red, green, blue = color[1], color[2], color[3]
+    if kind == "ammo" then
+        panel:drawRect(x + 3, y + 2, 4, 8, 0.95, red, green, blue)
+        panel:drawRect(x + 4, y, 2, 2, 0.95, red, green, blue)
+        panel:drawRect(x + 2, y + 10, 6, 2, 0.95, red, green, blue)
+    elseif kind == "condition" then
+        panel:drawPolygon(nil, x + 5, y, x + 10, y + 6,
+            x + 5, y + 12, x, y + 6, red, green, blue, 0.95)
+        panel:drawRect(x + 4, y + 4, 2, 4, 0.9, 0.08, 0.10, 0.10)
+    elseif kind == "radar" then
+        panel:drawRect(x + 4, y, 3, 3, 0.95, red, green, blue)
+        panel:drawRect(x, y + 7, 3, 3, 0.80, red, green, blue)
+        panel:drawRect(x + 8, y + 7, 3, 3, 0.80, red, green, blue)
+    elseif kind == "light" then
+        panel:drawRect(x + 3, y + 2, 6, 8, 0.95, red, green, blue)
+        panel:drawRect(x + 5, y, 2, 2, 0.95, red, green, blue)
+        panel:drawRect(x + 5, y + 10, 2, 2, 0.95, red, green, blue)
+    elseif kind == "health" then
+        panel:drawRect(x + 4, y, 4, 12, 0.95, red, green, blue)
+        panel:drawRect(x, y + 4, 12, 4, 0.95, red, green, blue)
+    elseif kind == "bleeding" or kind == "thirst" then
+        panel:drawPolygon(nil, x + 6, y, x + 11, y + 9,
+            x + 6, y + 12, x + 1, y + 9, red, green, blue, 0.95)
+    elseif kind == "hunger" then
+        panel:drawRect(x + 2, y + 1, 8, 8, 0.95, red, green, blue)
+        panel:drawRect(x + 4, y + 9, 4, 3, 0.95, red, green, blue)
+    elseif kind == "endurance" then
+        panel:drawPolygon(nil, x + 7, y, x + 3, y + 6,
+            x + 6, y + 6, x + 3, y + 12, red, green, blue, 0.95)
+    elseif kind == "jam" then
+        panel:drawRect(x + 5, y, 2, 8, 0.95, red, green, blue)
+        panel:drawRect(x + 5, y + 10, 2, 2, 0.95, red, green, blue)
+    elseif kind == "fireMode" then
+        panel:drawRect(x, y + 2, 3, 9, 0.95, red, green, blue)
+        panel:drawRect(x + 5, y + 2, 3, 9, 0.95, red, green, blue)
+        panel:drawRect(x + 10, y + 2, 2, 9, 0.95, red, green, blue)
+    end
+end
+
+function SideStatus:update()
+    local player = getSpecificPlayer(self.playerNum)
+    local wheel = RadialReach and RadialReach.wheels and RadialReach.wheels[self.playerNum]
+    if not Options.enabled("sideStatus") or not player or player:isDead()
+        or player:getVehicle() or isGamePaused() or (wheel and wheel.open) then
+        self.rows = {}
+        return
+    end
+    self.rows = Data.rows(player, getTimestampMs(), Options.enabled)
+    if #self.rows == 0 then return end
+
+    local px, py, pz = player:getX(), player:getY(), player:getZ()
+    local screenX = isoToScreenX(self.playerNum, px, py, pz)
+    local screenY = isoToScreenY(self.playerNum, px, py, pz)
+    local forwardX, forwardY = player:getForwardDirectionX(), player:getForwardDirectionY()
+    local aimX = isoToScreenX(self.playerNum, px + forwardX, py + forwardY, pz) - screenX
+    local aimY = isoToScreenY(self.playerNum, px + forwardX, py + forwardY, pz) - screenY
+    local length = math.sqrt(aimX * aimX + aimY * aimY)
+    if length > 0.001 then
+        if math.abs(aimX) > 0.001 then self.side = aimX > 0 and 1 or -1 end
+        self.skew = clamp(aimY / length * 4, -4, 4)
+    end
+
+    local zoom = math.max(0.5, getCore():getZoom(self.playerNum))
+    local height = #self.rows * ROW_HEIGHT + 6
+    self:setHeight(height)
+    local left, top = getPlayerScreenLeft(self.playerNum), getPlayerScreenTop(self.playerNum)
+    local right = left + getPlayerScreenWidth(self.playerNum)
+    local bottom = top + getPlayerScreenHeight(self.playerNum)
+    local x = screenX + self.side * 34 / zoom
+    if self.side < 0 then x = x - WIDTH end
+    self:setX(clamp(x, left + 6, right - WIDTH - 6))
+    self:setY(clamp(screenY - 82 / zoom - height / 2,
+        top + 6, bottom - height - 6))
+end
+
+function SideStatus:prerender()
+    if not self.rows or #self.rows == 0 then return end
+    self:drawRect(0, 0, WIDTH, self.height, 0.58, 0.035, 0.055, 0.055)
+    local edge = self.side > 0 and 0 or WIDTH - 2
+    self:drawRect(edge, 1, 2, self.height - 2, 0.75, 0.35, 0.60, 0.38)
+    for index, row in ipairs(self.rows) do
+        local y = 4 + (index - 1) * ROW_HEIGHT
+        local offset = (index - (#self.rows + 1) / 2) * self.skew
+        local color = COLORS[row.kind]
+        if self.side > 0 then
+            drawIcon(self, row.kind, 7 + offset, y + 2, color)
+            self:drawText(row.value, 24 + offset, y, color[1], color[2], color[3],
+                1, UIFont.Small)
+        else
+            drawIcon(self, row.kind, WIDTH - 18 + offset, y + 2, color)
+            self:drawTextRight(row.value, WIDTH - 24 + offset, y,
+                color[1], color[2], color[3], 1, UIFont.Small)
+        end
+    end
+end
+
+function SideStatus:new(playerNum)
+    local panel = ISPanel.new(self, 0, 0, WIDTH, ROW_HEIGHT + 6)
+    panel.playerNum, panel.side, panel.skew, panel.rows = playerNum, 1, 0, {}
+    panel.background = false
+    panel:initialise()
+    panel:instantiate()
+    panel.javaObject:setConsumeMouseEvents(false)
+    panel:addToUIManager()
+    return panel
+end
+
+function SideStatus.ensure(playerNum)
+    if SideStatus.panels[playerNum] or not getSpecificPlayer(playerNum) then return end
+    SideStatus.panels[playerNum] = SideStatus:new(playerNum)
+end
+
+function SideStatus.install()
+    Events.OnCreatePlayer.Add(SideStatus.ensure)
+    Events.OnGameStart.Add(function()
+        for playerNum = 0, getNumActivePlayers() - 1 do SideStatus.ensure(playerNum) end
+    end)
+end
+
+return SideStatus
