@@ -56,7 +56,8 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   rows stay vertically aligned instead of tracing the character's outline.
   During mouse aiming on desktop, the whole readout instead sits to the right
   of the aiming cursor, normally 80 pixels away, with left-aligned values. It
-  uses a smaller native font with tighter row and icon spacing, and follows
+  uses a smaller native font with tighter row and icon spacing, except for a
+  larger ammo count, and follows
   the cursor without changing sides. Near the right screen edge it
   moves closer to the cursor, then hides if it cannot fit on the right. This
   cursor placement is disabled on Steam Deck, consoles and controller play;
@@ -168,7 +169,8 @@ code, permanent bar and NeatUI dependency are not bundled.
   and remains readable at 1280×800. Empty or inapplicable rows should vanish.
   While aiming with the mouse, move the cursor around and turn the character:
   the entire readout should stay to the cursor's right with stable alignment.
-  Compare its smaller, tighter rows with the normal player-side readout.
+  Compare its smaller, tighter rows with the normal player-side readout;
+  the ammo number should be much larger without overlapping the next row.
   Move the cursor quickly and check that the readout keeps pace smoothly.
   Try the right screen edge, where it should hide rather than cross left.
   On Steam Deck or with a controller, confirm it remains beside the player.

@@ -39,12 +39,23 @@ local function canUseAimCursor(playerNum)
     return not (JoypadState and JoypadState.players and JoypadState.players[playerNum + 1])
 end
 
+local function rowHeight(panel, row)
+    if panel.cursorMode and row.kind == "ammo" then return panel.aimAmmoRowHeight end
+    return panel.rowHeight
+end
+
+local function contentHeight(panel)
+    local height = 4
+    for _, row in ipairs(panel.rows) do height = height + rowHeight(panel, row) end
+    return height
+end
+
 local function positionAtAimCursor(panel)
     local cursorX, cursorY = getMouseX(), getMouseY()
     local right = getPlayerScreenLeft(panel.playerNum) + getPlayerScreenWidth(panel.playerNum)
     local top = getPlayerScreenTop(panel.playerNum)
     local bottom = top + getPlayerScreenHeight(panel.playerNum)
-    local height = #panel.rows * panel.rowHeight + 4
+    local height = contentHeight(panel)
     local availableX = right - WIDTH - 6
     panel.opacity = cursorX + AIM_MIN_OFFSET_X <= availableX and 1 or 0
     if panel.opacity <= 0 then return end
@@ -119,15 +130,15 @@ local function drawSleepBar(panel, x, y, span, fill, side, color, opacity)
     end
 end
 
-local function drawValue(panel, value, x, y, side, opacity)
+local function drawValue(panel, value, x, y, side, opacity, font)
     if side > 0 then
-        panel:drawText(value, x + 1, y + 1, 0, 0, 0, 0.95 * opacity, panel.font)
-        panel:drawText(value, x, y, TEXT[1], TEXT[2], TEXT[3], opacity, panel.font)
+        panel:drawText(value, x + 1, y + 1, 0, 0, 0, 0.95 * opacity, font)
+        panel:drawText(value, x, y, TEXT[1], TEXT[2], TEXT[3], opacity, font)
     else
         panel:drawTextRight(value, x + 1, y + 1, 0, 0, 0,
-            0.95 * opacity, panel.font)
+            0.95 * opacity, font)
         panel:drawTextRight(value, x, y, TEXT[1], TEXT[2], TEXT[3],
-            opacity, panel.font)
+            opacity, font)
     end
 end
 
@@ -163,7 +174,7 @@ function SideStatus:update()
     end
 
     local zoom = math.max(0.5, getCore():getZoom(self.playerNum))
-    local height = #self.rows * self.rowHeight + 4
+    local height = contentHeight(self)
     self:setHeight(height)
     local left, top = getPlayerScreenLeft(self.playerNum), getPlayerScreenTop(self.playerNum)
     local right = left + getPlayerScreenWidth(self.playerNum)
@@ -212,12 +223,16 @@ function SideStatus:prerender()
     if not self.rows or #self.rows == 0 or self.opacity <= 0 then return end
     local opacity = self.opacity
     local side = self.cursorMode and 1 or self.side
-    for index, row in ipairs(self.rows) do
-        local y = 2 + (index - 1) * self.rowHeight
+    local y = 2
+    for _, row in ipairs(self.rows) do
+        local ammoAim = self.cursorMode and row.kind == "ammo"
+        local font = ammoAim and UIFont.Large or self.font
+        local fontHeight = ammoAim and self.aimAmmoFontHeight or self.fontHeight
+        local height = rowHeight(self, row)
         local color = COLORS[row.kind]
         local textY = y + 2
-        local iconY = textY + math.floor((self.fontHeight - ICON_SIZE) / 2) + 1
-        local barY = textY + math.floor((self.fontHeight - 6) / 2) + 1
+        local iconY = textY + math.floor((fontHeight - ICON_SIZE) / 2) + 1
+        local barY = textY + math.floor((fontHeight - 6) / 2) + 1
         local iconX, valueX
         if side > 0 then
             iconX = ICON_MARGIN
@@ -232,14 +247,16 @@ function SideStatus:prerender()
             local barX = side > 0 and valueX or valueX - BAR_WIDTH
             drawSleepBar(self, barX, barY, BAR_WIDTH, row.fill, side, color, opacity)
         else
-            drawValue(self, row.value, valueX, textY, side, opacity)
+            drawValue(self, row.value, valueX, textY, side, opacity, font)
         end
+        y = y + height
     end
 end
 
 function SideStatus:new(playerNum)
     local fontHeight = getTextManager():getFontHeight(UIFont.Dialogue)
     local aimFontHeight = getTextManager():getFontHeight(UIFont.Small)
+    local aimAmmoFontHeight = getTextManager():getFontHeight(UIFont.Large)
     local rowHeight = math.max(fontHeight, ICON_SIZE) + 3
     local panel = ISPanel.new(self, 0, 0, WIDTH, rowHeight + 4)
     panel.playerNum, panel.side, panel.rows = playerNum, 1, {}
@@ -247,6 +264,8 @@ function SideStatus:new(playerNum)
     panel.normalFontHeight, panel.normalRowHeight = fontHeight, rowHeight
     panel.aimFontHeight = aimFontHeight
     panel.aimRowHeight = math.max(aimFontHeight, ICON_SIZE) + 2
+    panel.aimAmmoFontHeight = aimAmmoFontHeight
+    panel.aimAmmoRowHeight = math.max(aimAmmoFontHeight, ICON_SIZE) + 2
     panel.textInset = TEXT_INSET
     panel.background = false
     panel:initialise()

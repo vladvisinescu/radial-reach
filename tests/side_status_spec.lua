@@ -26,11 +26,12 @@ isoToScreenX = function(_, x, y) return 640 + (x - y) * 20 end
 isoToScreenY = function(_, x, y) return 400 + (x + y) * 10 end
 getCore = function() return { getZoom = function() return 1 end } end
 isGamePaused = function() return false end
-UIFont = { Small = "Small", Medium = "Medium", Dialogue = "Dialogue" }
+UIFont = { Small = "Small", Medium = "Medium", Large = "Large", Dialogue = "Dialogue" }
 getTextManager = function()
     return { getFontHeight = function(_, font)
         if font == UIFont.Dialogue then return 20 end
         if font == UIFont.Small then return 14 end
+        if font == UIFont.Large then return 28 end
         error("unexpected font")
     end }
 end
@@ -146,10 +147,10 @@ panel:prerender()
 assert(panel.cursorMode and panel.x == 480 and panel.y == 300 - panel.height / 2
     and panel.texts[2].side == "left" and panel.opacity == 1,
     "desktop mouse aiming must put the full readout to the cursor's right")
-assert(panel.texts[2].font == "Small" and panel.rowHeight == 16
-    and panel.texts[4].y - panel.texts[2].y == 16
-    and panel.texts[2].x == 25 and panel.height == 36,
-    "aiming must use smaller native text with tighter row and icon spacing")
+assert(panel.texts[2].font == "Large" and panel.texts[4].font == "Small"
+    and panel.rowHeight == 16 and panel.texts[4].y - panel.texts[2].y == 30
+    and panel.texts[2].x == 25 and panel.height == 50,
+    "aiming must enlarge only ammo and make room for it above the compact rows")
 local cursorTextX = panel.texts[2].x
 F.mouseX = 500
 F.forwardX, F.forwardY = 1, 0
