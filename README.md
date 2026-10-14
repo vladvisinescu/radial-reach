@@ -93,9 +93,9 @@ Controller input:
 1. Hold D-pad left to open. Release without moving the right stick to dismiss.
 2. Move the **right stick** to latch the wheel. Release D-pad left and keep using
    that same stick. Stick movement alone never equips or consumes anything.
-3. A or R1 uses the highlighted item or enters a menu. With the right stick
-   centered, A uses the suggested center action. R1 does not use the center.
-   R2 opens a submenu.
+3. R2 uses the highlighted item or enters a menu on a fresh press. A and R1
+   also confirm highlighted sectors. With the right stick centered, A uses
+   the suggested center action; R2 and R1 leave it alone.
 4. B returns one level, or closes at the root. X cancels at any depth.
 5. Recenter the right stick after entering or leaving a submenu before selecting
    again. Moving the left stick closes the wheel and restores movement. Start
@@ -186,13 +186,14 @@ code, permanent bar and NeatUI dependency are not bundled.
 - Try center click near a car, trailer, powered oven, locked door with Pry Open,
   and outdoors in darkness with an inactive equipped light. Move away or change
   the target before pressing; stale suggestions should not dispatch. With a
-  controller, A on a centered right stick uses the suggestion, R1 does not, and
-  A on a selected sector still uses that sector.
+  controller, A on a centered right stick uses the suggestion, R2 and R1 do not,
+  and R2 on a selected sector enters or confirms that sector.
 - Test Vehicle beside Context on foot near a car and while seated. Compare its
   choices with native V, confirm a safe action, try a disabled choice and move
   away from the car before confirming a choice. Vehicle release must stay inert.
 - Use a controller at 1280×800. Test quick release, latch, right-stick selection,
-  left-stick movement to dismiss, R1 versus R2, back at each depth, cancel while still holding left, pause and
+  left-stick movement to dismiss, R2 selection and held-trigger suppression,
+  back at each depth, cancel while still holding left, pause and
   controller disconnect. No release or directional selection should execute.
 - Check that the vanilla hotbar appears during mouse and keyboard play, while
   the game still applies its usual controller visibility behavior.

@@ -223,7 +223,7 @@ function Wheel:update()
     end
     self:sampleStick()
     local pressed = isJoypadRTPressed(data.id)
-    if pressed and not self.rtPressed then self:enter() end
+    if pressed and not self.rtPressed then self:confirm() end
     self.rtPressed = pressed
 end
 

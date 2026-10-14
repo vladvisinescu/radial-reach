@@ -213,6 +213,16 @@ assert(F.hotbars[0].equips == 1 and not F.joypad.focus and F.buttonsActive and #
     "R1 on a saved hotbar item must dispatch its native default action directly")
 
 F.axisX, F.axisY = 0, 0
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.axisY = -1; wheel:update()
+controller:onReleaseLeft()
+F.rt = true; wheel:update()
+assert(not wheel.open and F.hotbars[0].equips == 2 and F.hotbars[0].equipped == rifle
+    and not F.joypad.focus and F.buttonsActive,
+    "a fresh R2 press must confirm a highlighted hotbar slot and restore gameplay")
+F.rt = false
+F.axisY = 0
 ISInventoryPaneContextMenu = { eatItem = function(item, portion, playerNum)
     assert(item == apple and portion == 1 and playerNum == 0)
     F.eatCalls = (F.eatCalls or 0) + 1
@@ -252,7 +262,9 @@ F.axisX, F.axisY = 0.5, math.sqrt(3) / 2; wheel:update()
 assert(#wheel.session.pages == 1, "holding R2 before opening must not enter accidentally")
 F.rt = false; wheel:update()
 F.rt = true; wheel:update()
-assert(#wheel.session.pages == 2, "R2 must provide the same deliberate entry path as R1")
+assert(#wheel.session.pages == 2, "R2 must confirm a highlighted menu entry")
+wheel:update()
+assert(#wheel.session.pages == 2, "holding R2 must not confirm again on later frames")
 controller:onPressButton(Joypad.BButton)
 assert(#wheel.session.pages == 1 and wheel.open, "Back must return one submenu level")
 Events.OnGamepadDisconnect.handlers[1](2)
@@ -556,6 +568,11 @@ controller:onPressLeft()
 wheel = F.joypad.focus
 controller:onPressButton(Joypad.RBumper)
 assert(wheel.open and centerCalls == 1, "R1 with no sector selected must leave the center action alone")
+F.rt = false; wheel:update()
+F.rt = true; wheel:update()
+assert(wheel.open and centerCalls == 1,
+    "R2 with no sector selected must leave the center action to neutral-stick A")
+F.rt = false; wheel:update()
 controller:onPressButton(Joypad.AButton)
 controller:onReleaseLeft()
 assert(centerCalls == 2 and not wheel.open and not F.joypad.focus,
