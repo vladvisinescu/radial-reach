@@ -38,11 +38,17 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   When a hotbar item is selected, the center shows
   ammo count (including a chambered round), condition, or a relevant charge,
   contents, or radio battery level. The center uses a near-black disk with a
-  smooth round outline and a terminal-like readout: native code font, a prompt
-  marker, faint scan lines and slim green separators. Text rows follow the
+  wider, muted round outline and a terminal-like readout: native semibold text,
+  a plain item name, quieter status values, faint scan lines and slim green
+  separators. Text rows follow the
   inner curve with padding. The wheel uses Gruvbox charcoal surfaces, warm
   cream text and green/orange accents from the
   [Gruvbox dark palette](https://github.com/morhetz/gruvbox/blob/master/colors/gruvbox.vim).
+  After five seconds without pointer or right-stick movement or a menu action,
+  the wheel fades out over 0.7 seconds and closes. Moving the pointer or right
+  stick during the fade brings it back to full opacity.
+  The center stays hidden until the pointer or right stick first selects a
+  sector; it remains visible after returning to the middle.
 - With all three lower menus enabled, Food, Nearby actions and Vehicle occupy
   fixed lower anchors. Choose a food
   item to eat one full portion immediately through the native timed action,
@@ -108,8 +114,8 @@ Controller input:
    return to center before it can select anything.
 3. Selecting a menu sector keeps the wheel open on D-pad release. Press R2 to
    enter the menu or confirm a highlighted item inside it. A and R1 also
-   confirm highlighted sectors. With the right stick centered, A uses the
-   suggested center action; R2 and R1 leave it alone.
+   confirm highlighted sectors. After making a right-stick selection, returning
+   it to center lets A use the suggested center action; R2 and R1 leave it alone.
 4. B returns one level, or closes at the root. X cancels at any depth.
 5. Recenter the right stick after entering or leaving a submenu before selecting
    again. Moving the left stick closes the wheel and restores movement. Start
@@ -123,7 +129,8 @@ Mac keyboard/mouse input:
    or enters a highlighted menu.
    Clicks act on button press, matching the vanilla radial. Hovering, mouse
    release and releasing V execute nothing.
-   Left-click the center to use its suggested action.
+   After hovering a sector once, move to the center and left-click to use its
+   suggested action.
 3. **Right-click** returns one level, closing at the root.
 4. A click outside the ring closes the wheel at any depth. **Escape** also
    closes it at any depth.
@@ -175,7 +182,8 @@ code, permanent bar and NeatUI dependency are not bundled.
 
 - On this Mac, test V, left-click submenus and explicit action confirmation,
   right-click, clicking outside the ring, Escape, and Shift+V pass-through near a vehicle or animal. Check
-  that the wheel has no title, hints or buttons around the ring.
+  that the wheel has no title, hints or buttons around the ring. The center
+  should stay hidden until a sector is hovered once.
 - Turn each Radial Reach Mod Option off while in game, reopen the wheel and
   check that its sector is gone and the others fill the ring. Turn all three
   off to check the equipment-only wheel, then restore the desired settings.
@@ -207,7 +215,9 @@ code, permanent bar and NeatUI dependency are not bundled.
   choices with native V, confirm a safe action, try a disabled choice and move
   away from the car before confirming a choice. Vehicle release must stay inert.
 - Use a controller at 1280×800. Test quick release, root hotbar release action,
-  and a right stick already held when opening. Select Food, Actions or Vehicle,
+  and a right stick already held when opening. Check that the center is hidden
+  until a sector is selected, then remains visible after recentering the stick.
+  Select Food, Actions or Vehicle,
   release D-pad left, and confirm the menu with R2. Check left-stick movement
   to dismiss, held-trigger suppression, back at each depth, cancel while still
   holding left, pause and controller disconnect. Release must not execute a
@@ -227,7 +237,10 @@ code, permanent bar and NeatUI dependency are not bundled.
   applicable status appear only in the center for the selected item. Check the
   center disk against a bright scene and verify the text is readable without glow.
   Compare the muted idle sectors with the selected sector and check that the
-  center's code-font readout and faint scan lines remain legible at 1280×800.
+  center's semibold readout, muted wider border and faint scan lines remain
+  legible at 1280×800. Leave the wheel idle for five seconds and check that it
+  fades out smoothly; move the pointer or right stick during the fade and
+  check that it remains open at full opacity.
   Hold a slotted weapon, then put it away: its cream diamond should appear and
   disappear. Check that an almost empty gun, a badly worn weapon and a
   nearly drained flashlight or radio gain an orange outer-rim mark, which

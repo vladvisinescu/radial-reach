@@ -151,9 +151,11 @@ assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
     and wheel.y + wheel.height <= 800, "the wheel must fit the entire Steam Deck viewport")
 wheel:prerender()
 assert(#wheel.drawing <= 200, "cached radial and center geometry must keep active draw calls bounded")
-assert(wheel.drawing[1].alpha == 0.78 and wheel.drawing[5].alpha == 0.12
-    and wheel.drawing[49].alpha == 0.97,
-    "active sectors, empty sectors and the dark center must have distinct opacity")
+assert(#wheel.drawing == 48 and wheel.drawing[1].alpha == 0.78
+    and wheel.drawing[5].alpha == 0.12 and not wheel.centerRevealed,
+    "controller opening must show sectors without the center before stick selection")
+assert(wheel.centerFaces[1].outline[1] == wheel.layoutData.center + wheel.layoutData.inner - 12,
+    "the center must cache a wider outline")
 local placeholders = {}
 for _, record in ipairs(wheel.textRecords or {}) do
     if record.value == "Slot 4" or record.value == "Slot 5" then
@@ -172,6 +174,42 @@ assert(not wheel.session.selected, "left-stick/directional UI events must not se
 controller:onReleaseLeft()
 assert(not wheel.open and not F.joypad.focus and F.buttonsActive and F.hotbars[0].equips == 0,
     "unselected release must close, restore gameplay focus, and execute nothing")
+
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.now = 5100
+wheel:update()
+assert(wheel.open and wheel.idleOpacity == 1,
+    "the wheel must remain fully visible through five seconds of inactivity")
+F.now = 5450
+wheel:update()
+assert(wheel.open and math.abs(wheel.idleOpacity - 0.5) < 0.001,
+    "the idle fade must take longer than an instant close")
+wheel.drawing = {}
+wheel:prerender()
+assert(math.abs(wheel.drawing[1].alpha - 0.39) < 0.001,
+    "the whole wheel must fade together")
+F.axisY = -1
+F.now = 5460
+wheel:update()
+assert(wheel.open and wheel.idleOpacity == 1 and wheel.session.selected
+    and wheel.centerRevealed, "right-stick selection must reveal the center and cancel the fade")
+wheel.drawing = {}
+wheel:prerender()
+assert(wheel.drawing[49].alpha == 0.97 and wheel.drawing[50].red == Theme.gray[1]
+    and wheel.drawing[50].alpha == 0.48,
+    "selection must reveal the dark center with a muted border")
+F.axisY = 0
+F.now = 5470
+wheel:update()
+assert(wheel.centerRevealed and not wheel.session.selected,
+    "the center must stay visible after the right stick returns to neutral")
+F.now = 11171
+wheel:update()
+assert(not wheel.open and not F.joypad.focus and F.buttonsActive,
+    "inactivity must close the wheel after the fade and restore gameplay focus")
+controller:onReleaseLeft()
+F.axisY = 0
 
 controller:onPressLeft()
 wheel = F.joypad.focus
@@ -194,22 +232,23 @@ wheel:prerender()
 local titleX, ammoX, conditionX
 for _, record in ipairs(wheel.textRecords) do
     if record.alignment == "left" then
-        if record.value == "> " .. rifle.name then titleX = record.x end
+        if record.value == rifle.name then titleX = record.x end
         if record.value == "Ammo 8/15" then ammoX = record.x end
         if record.value == "Cond 40%" then conditionX = record.x end
         assert(record.x > wheel.layoutData.center - wheel.layoutData.inner
             and record.x < wheel.layoutData.center
             and math.abs(record.y - wheel.layoutData.center) < wheel.layoutData.inner,
             "center readout must stay padded inside its curved border")
-        local color = record.value == "> " .. rifle.name and Theme.light1 or Theme.light3
-        assert(record.font == UIFont.Code and record.red == color[1]
+        local title = record.value == rifle.name
+        local color = title and Theme.light1 or Theme.light3
+        assert(record.font == UIFont.Small and record.red == color[1]
             and record.green == color[2] and record.blue == color[3]
-            and record.alpha <= 0.90,
-            "central text must use Gruvbox terminal typography")
+            and record.alpha == (title and 0.94 or 0.78),
+            "central text must use native semibold type with quieter data values")
     end
 end
 assert(titleX and ammoX and conditionX and titleX > ammoX and conditionX > ammoX,
-    "three center rows must follow the circle's curve and show ammo and condition")
+    "three center rows must follow the circle's curve without a title prefix")
 local dividers, scanlines, progress = 0, 0, 0
 for _, rect in ipairs(wheel.rects) do
     if rect.height == 1 and rect.alpha == 0.30 then dividers = dividers + 1 end
@@ -621,14 +660,25 @@ centerProvider.execute = function() centerCalls = centerCalls + 1 end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
 wheel:prerender()
-assert(#wheel.drawing <= 200, "the filled center must keep render work bounded")
+assert(#wheel.drawing <= 200 and not wheel.centerRevealed,
+    "mouse opening must also keep the center hidden before a selection")
 local middle = wheel.layoutData.center
+wheel:onMouseDown(middle, middle)
+wheel:onMouseUp(middle, middle)
+assert(wheel.open and centerCalls == 0,
+    "clicking a hidden center must not dispatch a suggestion")
+wheel:selectMouse(wheel.geometry[1].x, wheel.geometry[1].y)
+wheel:selectMouse(middle, middle)
+assert(wheel.centerRevealed and not wheel.session.selected,
+    "mouse sector selection must reveal the center after returning to the middle")
 wheel:onMouseDown(middle, middle)
 wheel:onMouseUp(middle, middle)
 assert(centerCalls == 1 and not wheel.open, "one center click must execute exactly once")
 centerProvider.prepare = function() return false end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
+wheel:selectMouse(wheel.geometry[1].x, wheel.geometry[1].y)
+wheel:selectMouse(middle, middle)
 wheel:onMouseDown(middle, middle)
 assert(wheel.open and not wheel.centerAction and wheel.notice and centerCalls == 1,
     "a stale center suggestion must stay open with feedback and execute nothing")
@@ -645,9 +695,14 @@ assert(wheel.open and centerCalls == 1,
     "R2 with no sector selected must leave the center action to neutral-stick A")
 F.rt = false; wheel:update()
 controller:onPressButton(Joypad.AButton)
+assert(wheel.open and centerCalls == 1,
+    "the hidden center must not dispatch before a right-stick selection")
+F.axisY = -1; wheel:update()
+F.axisY = 0; wheel:update()
+controller:onPressButton(Joypad.AButton)
 controller:onReleaseLeft()
 assert(centerCalls == 2 and not wheel.open and not F.joypad.focus,
-    "A on the neutral stick must execute the center action; release stays inert")
+    "A on the neutral stick must execute a revealed center action; release stays inert")
 F.axisX = 1
 controller:onPressLeft()
 wheel = F.joypad.focus
@@ -655,6 +710,9 @@ controller:onPressButton(Joypad.AButton)
 assert(wheel.open and centerCalls == 2,
     "A must not trigger the center while the stick is away from neutral")
 F.axisX = 0
+wheel:update()
+F.axisY = -1; wheel:update()
+F.axisY = 0; wheel:update()
 controller:onPressButton(Joypad.AButton)
 controller:onReleaseLeft()
 assert(centerCalls == 3 and not wheel.open,

@@ -6,9 +6,15 @@ local Theme = require "RadialReach/Theme"
 local Wheel = ISPanelJoypad:derive("RadialReachWheel")
 local LEFT_STICK_DISMISS_ZONE = 0.4
 local CENTER_FACETS = 64
+local IDLE_TIMEOUT_MS = 5000
+local IDLE_FADE_MS = 700
 local CONTEXT_DOT = getTexture("media/ui/RadioButtonCircle.png")
 local GREEN, ORANGE = Theme.green, Theme.orange
 local TEXT, DETAIL = Theme.light1, Theme.light3
+
+local function opacity(wheel, alpha)
+    return alpha * wheel.idleOpacity
+end
 
 local function centerSpan(center, radius, y)
     local offset = y - center
@@ -16,16 +22,18 @@ local function centerSpan(center, radius, y)
     return center - halfWidth, halfWidth * 2
 end
 
-local function drawCenterText(wheel, value, center, radius, y, color)
+local function drawCenterText(wheel, value, center, radius, y, color, alpha)
     local x, width = centerSpan(center, radius, y + 8)
     wheel:setStencilRect(x, y, width, 18)
-    wheel:drawText(value, x, y, color[1], color[2], color[3], 0.90, UIFont.Code)
+    wheel:drawText(value, x, y, color[1], color[2], color[3],
+        opacity(wheel, alpha), UIFont.Small)
     wheel:clearStencilRect()
 end
 
 local function drawCenterDivider(wheel, center, radius, y)
     local x, width = centerSpan(center, radius, y)
-    wheel:drawRect(x, y, width, 1, 0.30, GREEN[1], GREEN[2], GREEN[3])
+    wheel:drawRect(x, y, width, 1, opacity(wheel, 0.30),
+        GREEN[1], GREEN[2], GREEN[3])
 end
 
 local function equipmentStatus(item)
@@ -142,10 +150,10 @@ function Wheel:rebuildGeometry()
                 center + x2 * radius, center + y2 * radius,
                 center, center },
             outline = {
-                center + x1 * (radius - 2), center + y1 * (radius - 2),
+                center + x1 * (radius - 5), center + y1 * (radius - 5),
                 center + x1 * radius, center + y1 * radius,
                 center + x2 * radius, center + y2 * radius,
-                center + x2 * (radius - 2), center + y2 * (radius - 2) },
+                center + x2 * (radius - 5), center + y2 * (radius - 5) },
         }
     end
 end
@@ -168,7 +176,25 @@ function Wheel:close()
     end
 end
 
+function Wheel:noteActivity()
+    self.lastActivityMs = getTimestampMs()
+    self.idleOpacity = 1
+end
+
+function Wheel:updateIdleFade()
+    if not self.open then return end
+    local fadeElapsed = getTimestampMs() - self.lastActivityMs - IDLE_TIMEOUT_MS
+    if fadeElapsed <= 0 then
+        self.idleOpacity = 1
+    elseif fadeElapsed >= IDLE_FADE_MS then
+        self:close()
+    else
+        self.idleOpacity = 1 - fadeElapsed / IDLE_FADE_MS
+    end
+end
+
 function Wheel:enter()
+    self:noteActivity()
     local entry = Session.highlighted(self.session)
     if entry and entry.enabled ~= false and (entry.action == "context" or entry.action == "vehicle") then
         entry.children = entry.action == "context" and Providers.contextEntries(self.character)
@@ -183,6 +209,7 @@ function Wheel:enter()
 end
 
 function Wheel:back()
+    self:noteActivity()
     if Session.back(self.session) then
         if self.inputMode == "mouse" then self.session.needsCenter = false end
         self.notice = nil
@@ -193,6 +220,7 @@ function Wheel:back()
 end
 
 function Wheel:confirm()
+    self:noteActivity()
     local entry = Session.highlighted(self.session)
     if not entry or entry.enabled == false then return end
     if entry.action == "context" or entry.action == "vehicle"
@@ -207,6 +235,8 @@ function Wheel:confirm()
 end
 
 function Wheel:confirmCenter()
+    if not self.centerRevealed then return end
+    self:noteActivity()
     if #self.session.pages ~= 1 or not self.centerAction then return end
     local action = self.centerAction
     if CenterAction.prepare(self.character, action) then
@@ -222,11 +252,19 @@ function Wheel:sampleStick()
     local data = getJoypadData(self.playerNum)
     if not data then return nil, nil end
     local x, y = getJoypadAimingAxisX(data.id), getJoypadAimingAxisY(data.id)
+    if (x - self.lastStickX) ^ 2 + (y - self.lastStickY) ^ 2 >= 0.0025 then
+        self:noteActivity()
+        self.lastStickX, self.lastStickY = x, y
+    end
     local previous = self.session.selected
     Session.sample(self.session, x, y)
     local entry = Session.highlighted(self.session)
     if entry and entry.enabled == false then self.session.selected = nil end
-    if self.session.selected ~= previous then self.notice = nil end
+    if self.session.selected then self.centerRevealed = true end
+    if self.session.selected ~= previous then
+        self.notice = nil
+        self:noteActivity()
+    end
     return x, y
 end
 
@@ -238,6 +276,7 @@ function Wheel:update()
     end
     if self.inputMode == "mouse" then
         self:selectMouse(self:getMouseX(), self:getMouseY())
+        self:updateIdleFade()
         return
     end
     local data = getJoypadData(self.playerNum)
@@ -252,6 +291,7 @@ function Wheel:update()
     local pressed = isJoypadRTPressed(data.id)
     if pressed and not self.rtPressed then self:confirm() end
     self.rtPressed = pressed
+    self:updateIdleFade()
 end
 
 function Wheel:prerender()
@@ -265,22 +305,23 @@ function Wheel:prerender()
         for _, face in ipairs(self.geometry[index].faces) do
             self:drawPolygon(nil, face[1], face[2], face[3], face[4], face[5], face[6],
                 face[7], face[8], fill[1], fill[2], fill[3],
-                selected and 0.88 or enabled and 0.78 or 0.12)
+                opacity(self, selected and 0.88 or enabled and 0.78 or 0.12))
         end
         local point = self.geometry[index]
         if not enabled and entry.placeholder then
             self:drawTextCentre(entry.placeholder, point.x, point.y - 8,
-                Theme.gray[1], Theme.gray[2], Theme.gray[3], 0.20, UIFont.Small)
+                Theme.gray[1], Theme.gray[2], Theme.gray[3],
+                opacity(self, 0.20), UIFont.Small)
         elseif entry.texture then
             local tint = selected and Theme.light1 or enabled and Theme.light3 or Theme.gray
             self:drawTextureScaledAspect(entry.texture, point.x - 18, point.y - 18,
-                36, 36, selected and 0.94 or enabled and 0.77 or 0.11,
+                36, 36, opacity(self, selected and 0.94 or enabled and 0.77 or 0.11),
                 tint[1], tint[2], tint[3])
         elseif enabled and entry.action == "context" and CONTEXT_DOT then
             local tint = selected and Theme.light1 or Theme.light3
             for dot = -1, 1 do
                 self:drawTextureScaledAspect(CONTEXT_DOT, point.x + dot * 13 - 4,
-                    point.y - 4, 8, 8, selected and 0.92 or 0.70,
+                    point.y - 4, 8, 8, opacity(self, selected and 0.92 or 0.70),
                     tint[1], tint[2], tint[3])
             end
         elseif enabled then
@@ -288,7 +329,7 @@ function Wheel:prerender()
             local tint = selected and Theme.light1 or Theme.light3
             self:drawTextCentre(label, point.x, point.y - 8,
                 tint[1], tint[2], tint[3],
-                selected and 0.96 or 0.68, UIFont.Small)
+                opacity(self, selected and 0.96 or 0.68), UIFont.Small)
         end
         if enabled and entry.action == "equipment" then
             local status = equipmentStatus(entry.item)
@@ -298,40 +339,41 @@ function Wheel:prerender()
                 local marker = point.equippedMarker
                 self:drawPolygon(nil, marker[1], marker[2], marker[3], marker[4],
                     marker[5], marker[6], marker[7], marker[8],
-                    Theme.light1[1], Theme.light1[2], Theme.light1[3], 0.88)
+                    Theme.light1[1], Theme.light1[2], Theme.light1[3], opacity(self, 0.88))
             end
             if status.warning then
                 local arc = point.warningArc
                 self:drawPolygon(nil, arc[1], arc[2], arc[3], arc[4],
                     arc[5], arc[6], arc[7], arc[8],
-                    ORANGE[1], ORANGE[2], ORANGE[3], 0.74)
+                    ORANGE[1], ORANGE[2], ORANGE[3], opacity(self, 0.74))
             end
         end
     end
+    if not self.centerRevealed then return end
     local center = layout.center
     local highlighted = Session.highlighted(self.session)
     local radius = layout.inner - 7
     local centerReady = #self.session.pages == 1 and self.centerAction and not highlighted
     local hover = centerReady and self.inputMode == "mouse"
         and (self:getMouseX() - center) ^ 2 + (self:getMouseY() - center) ^ 2 <= radius * radius
-    local accent = self.notice and ORANGE or GREEN
+    local accent = self.notice and ORANGE or Theme.gray
     for _, face in ipairs(self.centerFaces) do
         local fill, outline = face.fill, face.outline
         self:drawPolygon(nil, fill[1], fill[2], fill[3], fill[4],
             fill[5], fill[6], fill[7], fill[8],
             hover and Theme.dark1[1] or Theme.dark0[1],
             hover and Theme.dark1[2] or Theme.dark0[2],
-            hover and Theme.dark1[3] or Theme.dark0[3], 0.97)
+            hover and Theme.dark1[3] or Theme.dark0[3], opacity(self, 0.97))
         self:drawPolygon(nil, outline[1], outline[2], outline[3], outline[4],
             outline[5], outline[6], outline[7], outline[8],
             accent[1], accent[2], accent[3],
-            (centerReady or highlighted or self.notice) and 0.62 or 0.28)
+            opacity(self, (centerReady or highlighted or self.notice) and 0.48 or 0.22))
     end
     -- A few faint scan lines suggest a terminal without adding text or UI
     -- outside the center disk.
     for offset = -40, 40, 20 do
         local lineX, lineWidth = centerSpan(center, radius - 10, center + offset)
-        self:drawRect(lineX, center + offset, lineWidth, 1, 0.07,
+        self:drawRect(lineX, center + offset, lineWidth, 1, opacity(self, 0.07),
             GREEN[1], GREEN[2], GREEN[3])
     end
     local label = self.notice or (highlighted and highlighted.label)
@@ -342,29 +384,29 @@ function Wheel:prerender()
             and selectedStatus or nil
         local hasStatus = status and (status.first or status.second)
         local twoDetails = hasStatus and status.first and status.second
-        drawCenterText(self, "> " .. label, center, contentRadius,
-            center + (twoDetails and -44 or hasStatus and -31 or -8), TEXT)
+        drawCenterText(self, label, center, contentRadius,
+            center + (twoDetails and -44 or hasStatus and -31 or -8), TEXT, 0.94)
         if hasStatus then
             drawCenterDivider(self, center, contentRadius,
                 center + (twoDetails and -18 or -4))
             if status.first then
                 drawCenterText(self, status.first, center, contentRadius,
-                    center + (twoDetails and -9 or 5), DETAIL)
+                    center + (twoDetails and -9 or 5), DETAIL, 0.78)
             end
             if twoDetails then
                 drawCenterDivider(self, center, contentRadius, center + 12)
             end
             if status.second then
                 drawCenterText(self, status.second, center, contentRadius,
-                    center + (twoDetails and 20 or 5), DETAIL)
+                    center + (twoDetails and 20 or 5), DETAIL, 0.78)
             end
             if status.ratio then
                 local barY = center + (twoDetails and 45 or 35)
                 local barX, barWidth = centerSpan(center, contentRadius, barY)
-                self:drawRect(barX, barY, barWidth, 2, 0.8,
+                self:drawRect(barX, barY, barWidth, 2, opacity(self, 0.8),
                     Theme.dark2[1], Theme.dark2[2], Theme.dark2[3])
                 local color = status.ratio < 0.3 and ORANGE or GREEN
-                self:drawRect(barX, barY, barWidth * status.ratio, 2, 0.82,
+                self:drawRect(barX, barY, barWidth * status.ratio, 2, opacity(self, 0.82),
                     color[1], color[2], color[3])
             end
         end
@@ -372,6 +414,10 @@ function Wheel:prerender()
 end
 
 function Wheel:selectMouse(x, y)
+    if not self.lastMouseX or (x - self.lastMouseX) ^ 2 + (y - self.lastMouseY) ^ 2 >= 4 then
+        self:noteActivity()
+        self.lastMouseX, self.lastMouseY = x, y
+    end
     local layout = self.layoutData
     local dx, dy = x - layout.center, y - layout.center
     local radius = dx * dx + dy * dy
@@ -383,11 +429,16 @@ function Wheel:selectMouse(x, y)
         local entry = Session.highlighted(self.session)
         if entry and entry.enabled == false then self.session.selected = nil end
     end
-    if self.session.selected ~= previous then self.notice = nil end
+    if self.session.selected then self.centerRevealed = true end
+    if self.session.selected ~= previous then
+        self.notice = nil
+        self:noteActivity()
+    end
 end
 
 function Wheel:onMouseDown(x, y)
     if self.inputMode ~= "mouse" or not self.open then return true end
+    self:noteActivity()
     self:selectMouse(x, y)
     -- Match vanilla ISRadialMenu: an explicit press selects the action. A UI
     -- change can redirect the following release, so releases must be inert.
@@ -432,6 +483,7 @@ function Wheel:onKeyPress(key)
 end
 
 function Wheel:onJoypadDown(button)
+    self:noteActivity()
     if button == Joypad.RBumper then
         self:sampleStick()
         self:confirm()
@@ -487,6 +539,10 @@ function Wheel:new(player, data)
     object.session = Session.new(Providers.build(player, getTimestampMs()),
         data and getJoypadAimingAxisX(data.id) or 0, data and getJoypadAimingAxisY(data.id) or 0)
     object.centerAction = CenterAction.pick(player)
+    object.centerRevealed = false
+    object.lastActivityMs, object.idleOpacity = getTimestampMs(), 1
+    object.lastStickX = data and getJoypadAimingAxisX(data.id) or 0
+    object.lastStickY = data and getJoypadAimingAxisY(data.id) or 0
     object.rtPressed = data and isJoypadRTPressed(data.id) or false
     if not data then
         object.session.latched = true
