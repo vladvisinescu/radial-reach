@@ -183,13 +183,24 @@ assert(panel.cursorMode and panel.opacity == 1 and panel.x == 480,
     "cursor readout should reappear as soon as it fits on a rendered frame")
 F.steamDeck = true
 panel:update()
-assert(not panel.cursorMode and panel.x < 640
+assert(not panel.cursorMode and panel.x < 640 and panel.opacity == 1
     and panel.font == UIFont.Dialogue and panel.rowHeight == 23,
     "Steam Deck must retain player-relative placement while aiming")
+F.forwardX, F.forwardY = 0, 1
+panel:update()
+assert(panel.side == 1 and panel.opacity == 1,
+    "aiming on Deck must not fade out during a facing-side change")
+F.moving = false
+F.now = F.now + 24000
+panel:update()
+assert(panel.idleOpacity == 1 and #panel.rows >= 2 and panel.opacity == 1,
+    "stationary Deck aiming must keep ordinary rows visible past the idle delay")
+F.moving = true
+F.forwardX, F.forwardY = 1, 0
 F.steamDeck = false
 JoypadState.players[1] = {}
 panel:update()
-assert(not panel.cursorMode and panel.x < 640,
+assert(not panel.cursorMode and panel.x < 640 and panel.opacity == 1,
     "controller play must retain player-relative placement while aiming")
 JoypadState.players[1] = nil
 F.desktop = false
@@ -322,17 +333,37 @@ panel:update()
 assert(#panel.rows == 0, "the sleep row must have its own live Mod Option")
 options.SideSleep:setValue(true)
 
--- Stationary timed actions and resting share the native no-movement state.
+-- Aiming stays visible even when the character stops moving.
 F.moving = false
 F.aiming = true
 player.primary = rifle
 rifle.ammo, rifle.chambered = 7, true
 rifle.condition = 1
-local idleStart = F.now
 panel:update()
 assert(valueFor(panel.rows, "condition") == "10" and panel.cursorMode
     and panel.idleOpacity == 1,
-    "stopping must keep ordinary status visible during the idle delay")
+    "aiming must keep ordinary status visible at the cursor")
+F.now = F.now + 23000
+panel.texts = nil
+panel:update()
+panel:prerender()
+local aimingConditionAlpha
+for _, drawn in ipairs(panel.texts) do
+    if drawn.value == "10" and drawn.red == Theme.light1[1] then
+        aimingConditionAlpha = drawn.alpha
+    end
+end
+assert(panel.idleOpacity == 1 and valueFor(panel.rows, "condition") == "10",
+    "ordinary rows must never enter the stationary fade while aiming")
+assert(math.abs(aimingConditionAlpha - 0.6) < 0.001,
+    "aiming text must keep its usual 60% opacity after prolonged stillness")
+
+-- Stationary timed actions and resting still use the normal delay outside aim.
+F.aiming = false
+local idleStart = F.now
+panel:update()
+assert(panel.idleOpacity == 1 and valueFor(panel.rows, "condition") == "10",
+    "leaving aim must start a fresh idle delay")
 F.now = idleStart + 19999
 panel:update()
 assert(panel.idleOpacity == 1 and valueFor(panel.rows, "condition") == "10",
@@ -367,7 +398,6 @@ F.now = idleStart + 23000
 panel:update()
 assert(#panel.rows == 0 and not panel.cursorMode,
     "stationary actions must hide ordinary rows after the full delay and fade")
-F.aiming = false
 rifle.ammo, rifle.chambered = 1, false
 panel:update()
 assert(#panel.rows == 1 and valueFor(panel.rows, "ammo") == "1",

@@ -99,7 +99,8 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   screen edge it moves closer to the cursor, then hides if it cannot fit on
   the right. Cursor placement is disabled on Steam Deck, consoles and
   controller play;
-  those keep the player-relative readout while aiming.
+  those keep the player-relative readout while aiming. Aiming keeps ordinary
+  rows visible regardless of stillness and skips the facing-side fade.
   Gruvbox cream text and colored icons share rows sized from the active font, with icon centers
   aligned to the visible glyphs. Normal player-relative rows keep a five-pixel
   icon-to-value gap; mouse-aim rows keep their existing spacing. A small dark
@@ -112,7 +113,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   Tired levels, and a positive recent Zom-Boy radar
   contact count. Values are short and have small icons but no percent signs;
   the zombie count uses a tiny head silhouette.
-  When the character stops moving, including to read, eat or sit, ordinary rows
+  When the character stops moving outside aiming, including to read, eat or sit, ordinary rows
   remain for 20 seconds by default, then fade out over 3 seconds. A live Mod
   Option shortens the delay to 5 seconds. Critical rows stay fully visible
   throughout the fade and afterward: an empty or nearly empty equipped gun
@@ -232,6 +233,9 @@ code, permanent bar and NeatUI dependency are not bundled.
   and remains readable at 1280×800. Empty or inapplicable rows should vanish.
   While aiming with the mouse, move the cursor around and turn the character:
   the entire readout should stay to the cursor's right with stable alignment.
+  Hold aim while standing still beyond the selected idle delay and check that
+  ordinary rows remain visible. On Deck or controller, turn while aiming and
+  check that the side change does not fade the text.
   Compare its smaller, tighter rows with the normal player-side readout;
   the ammo number should be much larger, with a close but clear gap before
   the next row.

@@ -163,7 +163,8 @@ function SideStatus:update()
     end
     local now = getTimestampMs()
     self.rows = Data.rows(player, now, Options.enabled)
-    if player:isPlayerMoving() then
+    local aiming = player:isAiming()
+    if aiming or player:isPlayerMoving() then
         self.idleSinceMs = nil
         self.idleOpacity = 1
     else
@@ -181,7 +182,7 @@ function SideStatus:update()
         return
     end
 
-    self.cursorMode = player:isAiming() and canUseAimCursor(self.playerNum)
+    self.cursorMode = aiming and canUseAimCursor(self.playerNum)
     if self.cursorMode then
         self.font = UIFont.Small
         self.fontHeight = self.aimFontHeight
@@ -213,7 +214,9 @@ function SideStatus:update()
     local aimX = isoToScreenX(self.playerNum, px + forwardX, py + forwardY, pz) - screenX
     if math.abs(aimX) > 0.001 then self.targetSide = aimX > 0 and -1 or 1 end
     local targetSide = self.targetSide or self.side
-    if self.fade == nil then
+    if aiming then
+        self.fade = targetSide
+    elseif self.fade == nil then
         self.fade = targetSide
     else
         local step = math.max(0, now - (self.lastFadeMs or now)) / FADE_HALF_MS
