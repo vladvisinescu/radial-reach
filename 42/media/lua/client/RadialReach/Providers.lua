@@ -1,5 +1,6 @@
 require "ISUI/ISInventoryPaneContextMenu"
 local Inventory = require "RadialReach/Inventory"
+local Options = require "RadialReach/Options"
 local Context = require "RadialReach/Context"
 local Vehicle = require "RadialReach/Vehicle"
 local Providers = {}
@@ -64,6 +65,9 @@ end
 
 function Providers.build(player, now)
     local entries = {}
+    local showFood = Options.enabled("food")
+    local showContext = Options.enabled("context")
+    local showVehicle = Options.enabled("vehicle")
     local inVehicle = player:getVehicle() ~= nil
     local hotbar = getPlayerHotbar(player:getPlayerNum())
     local slots, maxSector = {}, 12
@@ -98,25 +102,40 @@ function Providers.build(player, now)
         end
     end
 
-    local food = {}
-    for _, item in ipairs(state.food) do
-        food[#food + 1] = { label = item:getDisplayName(), texture = item:getTex(),
-            action = "food", item = item }
+    if showFood then
+        local food = {}
+        for _, item in ipairs(state.food) do
+            food[#food + 1] = { label = item:getDisplayName(), texture = item:getTex(),
+                action = "food", item = item }
+        end
+        table.sort(food, function(left, right)
+            if left.label ~= right.label then return left.label < right.label end
+            return tostring(left.item:getID()) < tostring(right.item:getID())
+        end)
+        entries[6] = { label = "Food", placeholder = "Food", children = pages(food, "food"),
+            enabled = #food > 0 and not inVehicle,
+            texture = state.food[1] and state.food[1]:getTex() or nil }
     end
-    table.sort(food, function(left, right)
-        if left.label ~= right.label then return left.label < right.label end
-        return tostring(left.item:getID()) < tostring(right.item:getID())
-    end)
-    entries[6] = { label = "Food", placeholder = "Food", children = pages(food, "food"),
-        enabled = #food > 0 and not inVehicle,
-        texture = state.food[1] and state.food[1]:getTex() or nil }
-    local prompts = getButtonPrompts(player:getPlayerNum())
-    local context = prompts and prompts:getInteractOptionsButtonObjects(nil) or nil
-    entries[7] = { label = "Nearby actions", placeholder = "Actions",
-        action = "context", enabled = context ~= nil and not inVehicle }
-    entries[8] = { label = "Vehicle", placeholder = "Vehicle",
-        action = "vehicle", enabled = Vehicle.available(player) }
-    return entries
+    if showContext then
+        local prompts = getButtonPrompts(player:getPlayerNum())
+        local context = prompts and prompts:getInteractOptionsButtonObjects(nil) or nil
+        entries[7] = { label = "Nearby actions", placeholder = "Actions",
+            action = "context", enabled = context ~= nil and not inVehicle }
+    end
+    if showVehicle then
+        entries[8] = { label = "Vehicle", placeholder = "Vehicle",
+            action = "vehicle", enabled = Vehicle.available(player) }
+    end
+    -- Remove hidden categories before geometry is built. Every remaining
+    -- sector then receives an equal share of the ring on the next opening.
+    local visible = {}
+    for index = 1, maxSector do
+        if (index ~= 6 or showFood) and (index ~= 7 or showContext)
+            and (index ~= 8 or showVehicle) then
+            visible[#visible + 1] = entries[index]
+        end
+    end
+    return visible
 end
 
 function Providers.available(player, entry, now)

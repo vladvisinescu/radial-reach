@@ -621,6 +621,34 @@ ISHotbar.update(hotbar)
 assert(hotbar.visible and nativeHotbar == 2,
     "keyboard/mouse play must keep the vanilla hotbar visible")
 
+-- Mod Options are applied while the game is running. The next wheel opening
+-- must distribute the ring among only the enabled sectors.
+local modOptions = PZAPI.ModOptions.Dict.RadialReach.dict
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+local originalSectorX = wheel.geometry[2].x
+assert(#wheel.session.pages[1].entries == 12)
+modOptions.VehicleSector:setValue(false)
+assert(#wheel.session.pages[1].entries == 12,
+    "an already-open wheel must keep its current geometry")
+wheel:close()
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+assert(#wheel.session.pages[1].entries == 11 and #wheel.geometry == 11
+    and wheel.geometry[2].x > originalSectorX,
+    "a changed Mod Option must resize the sectors on the next opening")
+modOptions.FoodSector:setValue(false)
+modOptions.ContextSector:setValue(false)
+wheel:close()
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+assert(#wheel.session.pages[1].entries == 9 and #wheel.geometry == 9,
+    "disabling all lower menus must distribute the ring among hotbar slots")
+wheel:close()
+modOptions.FoodSector:setValue(true)
+modOptions.ContextSector:setValue(true)
+modOptions.VehicleSector:setValue(true)
+
 assert(loot:renderdetails(false) == "NATIVE_LOOT" and dots == 1 and texts[1] == "Nails (2)",
     "loot dots must annotate names without changing text, rows or vanilla return values")
 local scans = F.scans

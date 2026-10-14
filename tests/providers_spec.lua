@@ -22,6 +22,38 @@ assert(entries[6].label == "Food" and entries[7].action == "context" and entries
 assert(entries[4].placeholder == "Slot 4" and entries[5].placeholder == "Slot 5"
     and entries[6].placeholder == "Food" and entries[7].placeholder == "Actions"
     and entries[8].placeholder == "Vehicle", "fixed sectors must explain empty positions")
+local options = PZAPI.ModOptions.Dict.RadialReach
+assert(options and #PZAPI.ModOptions.Data == 1
+    and options.dict.FoodSector.value and options.dict.ContextSector.value
+    and options.dict.VehicleSector.value,
+    "Radial Reach must register three enabled native Mod Options")
+for _, hidden in ipairs({ "FoodSector", "ContextSector", "VehicleSector" }) do
+    options.dict[hidden]:setValue(false)
+    local compact = Providers.build(player, 100)
+    assert(#compact == 11 and compact[1].item == rifle
+        and compact[9].placeholder == "Slot 8"
+        and compact[10].placeholder == "Slot 7"
+        and compact[11].placeholder == "Slot 6",
+        "removing any one category must give its slice to the remaining sectors")
+    for _, entry in ipairs(compact) do
+        assert(entry.action ~= ({ FoodSector = "food", ContextSector = "context",
+            VehicleSector = "vehicle" })[hidden]
+            and entry.placeholder ~= ({ FoodSector = "Food", ContextSector = "Actions",
+                VehicleSector = "Vehicle" })[hidden],
+            "a hidden category must leave no reserved placeholder")
+    end
+    options.dict[hidden]:setValue(true)
+end
+options.dict.FoodSector:setValue(false)
+options.dict.ContextSector:setValue(false)
+options.dict.VehicleSector:setValue(false)
+local equipmentOnly = Providers.build(player, 100)
+assert(#equipmentOnly == 9 and equipmentOnly[1].item == rifle
+    and equipmentOnly[6].placeholder == "Slot 9",
+    "turning off all three categories must leave nine evenly spaced hotbar sectors")
+options.dict.FoodSector:setValue(true)
+options.dict.ContextSector:setValue(true)
+options.dict.VehicleSector:setValue(true)
 for _, entry in ipairs(entries) do
     assert(entry.item ~= extra and (not entry.children or not entry.children[1] or entry.children[1].item ~= extra),
         "unassigned equippable inventory must not populate the equipment wheel")

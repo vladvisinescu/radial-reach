@@ -4,8 +4,23 @@ local F = { now = 100, scans = 0, players = {}, data = {}, hotbars = {}, prompts
 for _, name in ipairs({ "ISUI/ISInventoryPaneContextMenu", "ISUI/ISInventoryPane",
     "ISUI/ISPanelJoypad", "Hotbar/ISHotbar", "ISUI/ISDPadWheels", "ISUI/Gamepad/JoyPadSetup",
     "ISUI/ISUIHandler", "Context/ISContextManager", "ISUI/ISContextMenu",
-    "Vehicles/ISUI/ISVehicleMenu", "ISUI/ISWorldObjectContextMenu" }) do
+    "Vehicles/ISUI/ISVehicleMenu", "ISUI/ISWorldObjectContextMenu",
+    "PZAPI/ModOptions" }) do
     package.preload[name] = function() return {} end
+end
+PZAPI = { ModOptions = { Data = {}, Dict = {} } }
+function PZAPI.ModOptions:create(id, name)
+    local options = { modOptionsID = id, name = name, dict = {} }
+    function options:addTickBox(optionId, label, value)
+        local option = { id = optionId, name = label, value = value }
+        function option:getValue() return self.value end
+        function option:setValue(newValue) self.value = newValue end
+        self.dict[optionId] = option
+        return option
+    end
+    self.Dict[id] = options
+    self.Data[#self.Data + 1] = options
+    return options
 end
 instanceof = function(value, class) return value and value.kind == class end
 getTimestampMs = function() return F.now end
