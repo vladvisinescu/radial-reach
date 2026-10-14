@@ -661,7 +661,8 @@ function radio:getDeviceData()
 end
 checkCenterResource(radio, "BATTERY  50%")
 
-local hotbar = { playerNum = 0, setVisible = function(self, value) self.visible = value end }
+local hotbar = { playerNum = 0, setVisible = function(self, value) self.visible = value end,
+    toolRender = { setVisible = function(self, value) self.visible = value end } }
 assert(ISHotbar.update(hotbar) == "NATIVE_HOTBAR" and hotbar.visible
     and JoypadState.players[1] == F.joypad,
     "Radial Reach must leave native hotbar updates and controller state alone")
@@ -673,6 +674,17 @@ assert(hotbar.visible and nativeHotbar == 2,
 -- Mod Options are applied while the game is running. The next wheel opening
 -- must distribute the ring among only the enabled sectors.
 local modOptions = PZAPI.ModOptions.Dict.RadialReach.dict
+assert(modOptions.HideHotbar and not modOptions.HideHotbar:getValue(),
+    "the vanilla hotbar must be visible by default")
+modOptions.HideHotbar:setValue(true)
+hotbar.toolRender.visible = true
+assert(ISHotbar.update(hotbar) == "NATIVE_HOTBAR" and not hotbar.visible
+    and not hotbar.toolRender.visible and nativeHotbar == 3,
+    "hiding the hotbar must keep native updates running and dismiss its tooltip")
+modOptions.HideHotbar:setValue(false)
+ISHotbar.update(hotbar)
+assert(hotbar.visible and nativeHotbar == 4,
+    "turning the option off must restore native visibility during play")
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
 local originalSectorX = wheel.geometry[2].x

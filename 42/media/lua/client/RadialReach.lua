@@ -6,6 +6,7 @@ local Inventory = require "RadialReach/Inventory"
 local LootDots = require "RadialReach/LootDots"
 local Wheel = require "RadialReach/Wheel"
 local SideStatus = require "RadialReach/SideStatus"
+local HotbarVisibility = require "RadialReach/HotbarVisibility"
 
 RadialReach = RadialReach or { wheels = {} }
 if RadialReach.installed then return end
@@ -94,6 +95,7 @@ end
 
 LootDots.install()
 SideStatus.install()
+HotbarVisibility.install()
 Events.OnContainerUpdate.Add(Inventory.invalidate)
 Events.OnClothingUpdated.Add(Inventory.invalidate)
 Events.OnRefreshInventoryWindowContainers.Add(Inventory.invalidate)

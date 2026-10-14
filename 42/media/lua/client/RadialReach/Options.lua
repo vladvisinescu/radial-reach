@@ -2,6 +2,8 @@ require "PZAPI/ModOptions"
 
 local modOptions = PZAPI.ModOptions:create("RadialReach", "Radial Reach")
 local sectors = {
+    hideHotbar = modOptions:addTickBox("HideHotbar", "Hide vanilla hotbar", false,
+        "Keep saved hotbar slots and number-key shortcuts active"),
     food = modOptions:addTickBox("FoodSector", "Show Food sector", true),
     context = modOptions:addTickBox("ContextSector", "Show Nearby actions sector", true),
     vehicle = modOptions:addTickBox("VehicleSector", "Show Vehicle sector", true),

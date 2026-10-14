@@ -13,8 +13,10 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   The index covers main inventory, equipped items, worn bags and nested carried
   bags. World storage is excluded. Names, sorting, selection and item data stay
   unchanged.
-- The vanilla hotbar follows the game's normal visibility rules while Radial
-  Reach is enabled. Saved slot assignments and number-key shortcuts still use
+- The vanilla hotbar follows the game's normal visibility rules by default.
+  **Options → Mods → Radial Reach → Hide vanilla hotbar** hides its panel during
+  play when enabled; turning it off restores normal visibility. Saved slot
+  assignments and number-key shortcuts still use
   the native slot action. Selecting a radial hotbar item directly performs the
   same action as clicking its vanilla slot, including toggling an attached
   flashlight without equipping it.
@@ -49,7 +51,8 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   Turning one off removes its sector, so the remaining sectors expand evenly
   around the ring. Changes take effect when the wheel is next opened, without
   restarting the game. These client Mod Options are separate from sandbox
-  settings and are saved independently on the Mac and Deck.
+  settings and are saved independently on the Mac and Deck. The hotbar switch
+  is off by default and takes effect during play.
 - A compact side readout follows the character. Facing screen-right puts it on
   the left with right-aligned values; facing screen-left moves it right and
   left-aligns the values. It fades out and back in over about 90 ms when it
@@ -199,8 +202,11 @@ code, permanent bar and NeatUI dependency are not bundled.
   to dismiss, held-trigger suppression, back at each depth, cancel while still
   holding left, pause and controller disconnect. Release must not execute a
   submenu or center suggestion.
-- Check that the vanilla hotbar appears during mouse and keyboard play, while
-  the game still applies its usual controller visibility behavior.
+- Check that the vanilla hotbar appears during mouse and keyboard play with its
+  switch off. Turn **Hide vanilla hotbar** on and off during play; confirm the
+  panel and its tooltip hide, then normal visibility returns. While hidden,
+  check that number keys and radial sectors still use saved slot assignments.
+  The game should still apply its usual controller visibility behavior.
 - Assign weapons/tools to hotbar slots through the normal inventory menu. Test
   equipping, putting away, broken or dropped items, and a changed assignment.
   Attach a flashlight and confirm its radial sector toggles the light without
