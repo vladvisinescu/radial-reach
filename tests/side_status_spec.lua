@@ -1,5 +1,6 @@
 local root = (... and ... ~= "") and ... or "."
 local F = assert(loadfile(root .. "/tests/support.lua"))(root)
+local Theme = require "RadialReach/Theme"
 local rifle = F.item("Base.Rifle", "HandWeapon")
 rifle.ranged, rifle.ammo, rifle.maxAmmo = true, 7, 15
 rifle.chamber, rifle.chambered = true, true
@@ -79,6 +80,13 @@ assert(panel.side == -1 and panel.texts[2].side == "right"
     "the whole readout must align vertically on the left without row-by-row shear")
 assert(panel.texts[2].font == "Dialogue" and panel.texts[2].alpha == 0.6,
     "normal player-side text must use the native font at 60% opacity")
+assert(panel.texts[2].red == Theme.light1[1]
+    and panel.texts[2].green == Theme.light1[2]
+    and panel.texts[2].blue == Theme.light1[3]
+    and panel.rects[4].red == Theme.light2[1]
+    and panel.rects[4].green == Theme.light2[2]
+    and panel.rects[4].blue == Theme.light2[3],
+    "side values and icons must share the Gruvbox palette")
 assert(panel.rowHeight == 23 and panel.texts[4].y - panel.texts[2].y == 23,
     "all rows must share spacing derived from the active font")
 assert(panel.rects[5].y == panel.texts[2].y + 5,

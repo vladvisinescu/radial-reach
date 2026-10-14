@@ -38,9 +38,10 @@ function ISPanel:addToUIManager() self.managed = true end
 function ISPanel:setX(x) self.x = x end
 function ISPanel:setY(y) self.y = y end
 function ISPanel:setHeight(height) self.height = height end
-function ISPanel:drawRect(x, y, width, height)
+function ISPanel:drawRect(x, y, width, height, alpha, red, green, blue)
     self.rects = self.rects or {}
-    self.rects[#self.rects + 1] = { x = x, y = y, width = width, height = height }
+    self.rects[#self.rects + 1] = { x = x, y = y, width = width, height = height,
+        alpha = alpha, red = red, green = green, blue = blue }
 end
 function ISPanel:drawPolygon() end
 function ISPanel:drawText(value, x, y, red, green, blue, alpha, font)

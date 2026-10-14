@@ -1,5 +1,6 @@
 local root = (... and ... ~= "") and ... or "."
 local F = assert(loadfile(root .. "/tests/support.lua"))(root)
+local Theme = require "RadialReach/Theme"
 local rifle = F.item("Base.Rifle", "HandWeapon")
 rifle.ranged, rifle.ammo, rifle.maxAmmo = true, 7, 15
 rifle.chamber, rifle.chambered = true, true
@@ -121,7 +122,7 @@ Events.OnGameStart.Add(function()
     Events.OnKeyStartPressed.Add(ISUIHandler.onKeyStartPressed)
     Events.OnKeyPressed.Add(ISUIHandler.onKeyPressed)
 end)
-local texts, dots = {}, 0
+local texts, dots, dotColor = {}, 0, nil
 ISInventoryPane = {}
 function ISInventoryPane:drawText(text, ...) texts[#texts + 1] = text end
 function ISInventoryPane:refreshContainer() return "REFRESH" end
@@ -132,7 +133,10 @@ function ISInventoryPane:renderdetails()
     self:drawText("Weight", self.column2 + 150, self.headerHgt + 2, 1, 1, 1, 1)
     return "NATIVE_LOOT"
 end
-function ISInventoryPane:drawRect() dots = dots + 1 end
+function ISInventoryPane:drawRect(_, _, _, _, _, red, green, blue)
+    dots = dots + 1
+    dotColor = { red, green, blue }
+end
 local loot = setmetatable({ player = 0, column2 = 40, itemHgt = 20, headerHgt = 10,
     fontHgt = 16 }, { __index = ISInventoryPane })
 F.data[0].lootInventory.inventoryPane = loot
@@ -196,8 +200,11 @@ for _, record in ipairs(wheel.textRecords) do
             and record.x < wheel.layoutData.center
             and math.abs(record.y - wheel.layoutData.center) < wheel.layoutData.inner,
             "center readout must stay padded inside its curved border")
-        assert(record.font == UIFont.Code and record.green < 0.85 and record.alpha <= 0.90,
-            "central text must use muted terminal typography")
+        local color = record.value == "> " .. rifle.name and Theme.light1 or Theme.light3
+        assert(record.font == UIFont.Code and record.red == color[1]
+            and record.green == color[2] and record.blue == color[3]
+            and record.alpha <= 0.90,
+            "central text must use Gruvbox terminal typography")
     end
 end
 assert(titleX and ammoX and conditionX and titleX > ammoX and conditionX > ammoX,
@@ -716,6 +723,8 @@ modOptions.VehicleSector:setValue(true)
 
 assert(loot:renderdetails(false) == "NATIVE_LOOT" and dots == 1 and texts[1] == "Nails (2)",
     "loot dots must annotate names without changing text, rows or vanilla return values")
+assert(dotColor[1] == Theme.green[1] and dotColor[2] == Theme.green[2]
+    and dotColor[3] == Theme.green[3], "loot dots must use the shared Gruvbox accent")
 local scans = F.scans
 for _ = 1, 50 do loot:renderdetails(false) end
 assert(F.scans == scans, "drawing many loot rows must not rescan carried bags per frame")

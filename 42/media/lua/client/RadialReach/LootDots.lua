@@ -1,5 +1,6 @@
 require "ISUI/ISInventoryPane"
 local Inventory = require "RadialReach/Inventory"
+local Theme = require "RadialReach/Theme"
 local LootDots = {}
 
 function LootDots.install()
@@ -29,7 +30,8 @@ function LootDots.install()
             local row = self.items and self.items[index] or nil
             local item = row and (row.getFullType and row or row.items and row.items[1]) or nil
             if item and self.radialReachTypes[item:getFullType()] then
-                self:drawRect(x - 6, y + self.fontHgt / 2 - 1.5, 3, 3, 0.85, 0.27, 0.82, 0.39)
+                self:drawRect(x - 6, y + self.fontHgt / 2 - 1.5, 3, 3, 0.85,
+                    Theme.green[1], Theme.green[2], Theme.green[3])
             end
         end
         return drawText(self, text, x, y, ...)

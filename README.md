@@ -9,7 +9,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
 
 ## Current prototype
 
-- A subtle green dot before a loot-row name means you carry that exact full type.
+- A subtle Gruvbox green dot before a loot-row name means you carry that exact full type.
   The index covers main inventory, equipped items, worn bags and nested carried
   bags. World storage is excluded. Names, sorting, selection and item data stay
   unchanged.
@@ -35,8 +35,9 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   contents, or radio battery level. The center uses a near-black disk with a
   smooth round outline and a terminal-like readout: native code font, a prompt
   marker, faint scan lines and slim green separators. Text rows follow the
-  inner curve with padding. Muted green and orange accents echo Zom-Boy's
-  palette without a runtime dependency on Zom-Boy.
+  inner curve with padding. The wheel uses Gruvbox charcoal surfaces, warm
+  cream text and green/orange accents from the
+  [Gruvbox dark palette](https://github.com/morhetz/gruvbox/blob/master/colors/gruvbox.vim).
 - With all three lower menus enabled, Food, Nearby actions and Vehicle occupy
   fixed lower anchors. Choose a food
   item to eat one full portion immediately through the native timed action,
@@ -68,7 +69,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   the right. Cursor placement is disabled on Steam Deck, consoles and
   controller play;
   those keep the player-relative readout while aiming.
-  Icons and light text share rows sized from the active font, with icon centers
+  Gruvbox cream text and colored icons share rows sized from the active font, with icon centers
   aligned to the visible glyphs and equal spacing on either side. A small dark
   shadow aids readability; there is no panel fill or accent edge behind them.
   Status text uses 60% opacity beside the player and while mouse aiming.
@@ -189,7 +190,8 @@ code, permanent bar and NeatUI dependency are not bundled.
   the two highest Tired levels (including a full bar at maximum fatigue),
   and a Zom-Boy radar contact if available. Toggle individual side indicators
   during play, then the master switch; confirm the panel never intercepts
-  clicks or controller actions.
+  clicks or controller actions. Compare the Gruvbox warning, resource and
+  radar colors over both dark and bright scenery.
 - Try center click near a car, trailer, powered oven, locked door with Pry Open,
   and outdoors in darkness with an inactive equipped light. Move away or change
   the target before pressing; stale suggestions should not dispatch. With a
@@ -221,7 +223,8 @@ code, permanent bar and NeatUI dependency are not bundled.
   Compare the muted idle sectors with the selected sector and check that the
   center's code-font readout and faint scan lines remain legible at 1280×800.
 - Loot a world container with exact matches and same-named different full types.
-  Add/remove copies in nested backpacks and fanny packs; dots should update.
+  Add/remove copies in nested backpacks and fanny packs; Gruvbox green dots
+  should update without recoloring vanilla loot text.
 - Test food from a bag, masks, unsuitable food, opening recipes, a too-full player,
   and moving/dropping the item before confirmation. Confirm a food item eats
   one full portion without a further submenu. Test Context's nested actions, disabled choices,

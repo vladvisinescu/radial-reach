@@ -2,15 +2,13 @@ require "ISUI/ISPanelJoypad"
 local Session = require "RadialReach/Session"
 local Providers = require "RadialReach/Providers"
 local CenterAction = require "RadialReach/CenterAction"
+local Theme = require "RadialReach/Theme"
 local Wheel = ISPanelJoypad:derive("RadialReachWheel")
 local LEFT_STICK_DISMISS_ZONE = 0.4
 local CENTER_FACETS = 64
 local CONTEXT_DOT = getTexture("media/ui/RadioButtonCircle.png")
-local GREEN = { 0.40, 0.59, 0.42 }
-local ORANGE = { 0.64, 0.46, 0.33 }
-local TEXT = { 0.69, 0.81, 0.69 }
-local DETAIL = { 0.52, 0.70, 0.55 }
-local SECTOR_TEXT = { 0.70, 0.75, 0.70 }
+local GREEN, ORANGE = Theme.green, Theme.orange
+local TEXT, DETAIL = Theme.light1, Theme.light3
 
 local function centerSpan(center, radius, y)
     local offset = y - center
@@ -234,32 +232,33 @@ function Wheel:prerender()
     for index, entry in ipairs(entries) do
         local enabled = entry.enabled ~= false
         local selected = enabled and index == self.session.selected
-        local red, green, blue = 0.055, 0.075, 0.07
-        if selected then red, green, blue = 0.12, 0.21, 0.15 end
+        local fill = selected and Theme.dark2 or Theme.dark1
         for _, face in ipairs(self.geometry[index].faces) do
             self:drawPolygon(nil, face[1], face[2], face[3], face[4], face[5], face[6],
-                face[7], face[8], red, green, blue,
+                face[7], face[8], fill[1], fill[2], fill[3],
                 selected and 0.88 or enabled and 0.78 or 0.12)
         end
         local point = self.geometry[index]
         if not enabled and entry.placeholder then
             self:drawTextCentre(entry.placeholder, point.x, point.y - 8,
-                SECTOR_TEXT[1], SECTOR_TEXT[2], SECTOR_TEXT[3], 0.20, UIFont.Small)
+                Theme.gray[1], Theme.gray[2], Theme.gray[3], 0.20, UIFont.Small)
         elseif entry.texture then
+            local tint = selected and Theme.light1 or enabled and Theme.light3 or Theme.gray
             self:drawTextureScaledAspect(entry.texture, point.x - 18, point.y - 18,
                 36, 36, selected and 0.94 or enabled and 0.77 or 0.11,
-                selected and 0.88 or 0.72, selected and 0.94 or 0.77,
-                selected and 0.86 or 0.72)
+                tint[1], tint[2], tint[3])
         elseif enabled and entry.action == "context" and CONTEXT_DOT then
+            local tint = selected and Theme.light1 or Theme.light3
             for dot = -1, 1 do
                 self:drawTextureScaledAspect(CONTEXT_DOT, point.x + dot * 13 - 4,
                     point.y - 4, 8, 8, selected and 0.92 or 0.70,
-                    SECTOR_TEXT[1], SECTOR_TEXT[2], SECTOR_TEXT[3])
+                    tint[1], tint[2], tint[3])
             end
         elseif enabled then
             local label = entry.action == "context" and "..." or entry.label
+            local tint = selected and Theme.light1 or Theme.light3
             self:drawTextCentre(label, point.x, point.y - 8,
-                SECTOR_TEXT[1], SECTOR_TEXT[2], SECTOR_TEXT[3],
+                tint[1], tint[2], tint[3],
                 selected and 0.96 or 0.68, UIFont.Small)
         end
     end
@@ -274,8 +273,9 @@ function Wheel:prerender()
         local fill, outline = face.fill, face.outline
         self:drawPolygon(nil, fill[1], fill[2], fill[3], fill[4],
             fill[5], fill[6], fill[7], fill[8],
-            hover and 0.055 or 0.025, hover and 0.085 or 0.040,
-            hover and 0.060 or 0.035, 0.97)
+            hover and Theme.dark1[1] or Theme.dark0[1],
+            hover and Theme.dark1[2] or Theme.dark0[2],
+            hover and Theme.dark1[3] or Theme.dark0[3], 0.97)
         self:drawPolygon(nil, outline[1], outline[2], outline[3], outline[4],
             outline[5], outline[6], outline[7], outline[8],
             accent[1], accent[2], accent[3],
@@ -315,7 +315,8 @@ function Wheel:prerender()
             if status.ratio then
                 local barY = center + (twoDetails and 45 or 35)
                 local barX, barWidth = centerSpan(center, contentRadius, barY)
-                self:drawRect(barX, barY, barWidth, 2, 0.8, 0.02, 0.04, 0.03)
+                self:drawRect(barX, barY, barWidth, 2, 0.8,
+                    Theme.dark2[1], Theme.dark2[2], Theme.dark2[3])
                 local color = status.ratio < 0.3 and ORANGE or GREEN
                 self:drawRect(barX, barY, barWidth * status.ratio, 2, 0.82,
                     color[1], color[2], color[3])

@@ -1,6 +1,7 @@
 require "ISUI/ISPanel"
 local Options = require "RadialReach/Options"
 local Data = require "RadialReach/SideStatusData"
+local Theme = require "RadialReach/Theme"
 
 local SideStatus = ISPanel:derive("RadialReachSideStatus")
 SideStatus.panels = {}
@@ -10,21 +11,21 @@ local TEXT_INSET = ICON_MARGIN + ICON_SIZE + ICON_GAP
 local AIM_TEXT_INSET = ICON_MARGIN + ICON_SIZE + 6
 local FADE_HALF_MS = 45
 local AIM_OFFSET_X, AIM_MIN_OFFSET_X = 80, 20
-local TEXT = { 0.96, 0.96, 0.92 }
-local SHADOW = { 0, 0, 0 }
+local TEXT = Theme.light1
+local SHADOW = Theme.dark0
 local COLORS = {
-    ammo = { 0.82, 0.84, 0.78 },
-    jam = { 0.94, 0.38, 0.27 },
-    fireMode = { 0.72, 0.76, 0.70 },
-    condition = { 0.86, 0.50, 0.29 },
-    light = { 0.92, 0.78, 0.34 },
-    health = { 0.90, 0.43, 0.38 },
-    bleeding = { 0.94, 0.34, 0.34 },
-    endurance = { 0.62, 0.76, 0.84 },
-    hunger = { 0.86, 0.64, 0.38 },
-    thirst = { 0.46, 0.72, 0.86 },
-    sleep = { 0.70, 0.66, 0.92 },
-    radar = { 0.40, 0.70, 0.45 },
+    ammo = Theme.light2,
+    jam = Theme.red,
+    fireMode = Theme.aqua,
+    condition = Theme.orange,
+    light = Theme.yellow,
+    health = Theme.red,
+    bleeding = Theme.red,
+    endurance = Theme.aqua,
+    hunger = Theme.yellow,
+    thirst = Theme.blue,
+    sleep = Theme.purple,
+    radar = Theme.green,
 }
 
 local function clamp(value, low, high)
@@ -124,7 +125,8 @@ local function drawSleepBar(panel, x, y, span, fill, side, color, opacity)
         color[1], color[2], color[3])
     if width > 0 then
         local fillX = side > 0 and x or x + span - width
-        panel:drawRect(fillX + 1, y + 1, width, 6, 0.92 * opacity, 0, 0, 0)
+        panel:drawRect(fillX + 1, y + 1, width, 6, 0.92 * opacity,
+            SHADOW[1], SHADOW[2], SHADOW[3])
         panel:drawRect(fillX, y, width, 6, 0.95 * opacity,
             color[1], color[2], color[3])
     end
@@ -132,10 +134,12 @@ end
 
 local function drawValue(panel, value, x, y, side, opacity, font)
     if side > 0 then
-        panel:drawText(value, x + 1, y + 1, 0, 0, 0, 0.95 * opacity, font)
+        panel:drawText(value, x + 1, y + 1,
+            SHADOW[1], SHADOW[2], SHADOW[3], 0.95 * opacity, font)
         panel:drawText(value, x, y, TEXT[1], TEXT[2], TEXT[3], opacity, font)
     else
-        panel:drawTextRight(value, x + 1, y + 1, 0, 0, 0,
+        panel:drawTextRight(value, x + 1, y + 1,
+            SHADOW[1], SHADOW[2], SHADOW[3],
             0.95 * opacity, font)
         panel:drawTextRight(value, x, y, TEXT[1], TEXT[2], TEXT[3],
             opacity, font)
