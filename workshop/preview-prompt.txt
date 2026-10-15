@@ -1,0 +1,5 @@
+Created with the built-in imagegen tool, then resized to 256x256 PNG for the
+Project Zomboid Workshop uploader. This file is not included in Contents.
+
+Final prompt:
+Use case: logo-brand. Asset type: square Steam Workshop thumbnail for a Project Zomboid Build 42 mod called Radial Reach. Create a crisp, restrained flat graphic, opaque square canvas. Background Gruvbox charcoal #282828. Upper roughly two thirds: a clean circular radial wheel emblem with eight broad annular sectors, charcoal gray and warm gray, one muted moss green sector #98971a and one muted orange sector #d65d0e, narrow charcoal gaps, near-black center with a small warm cream diamond. No gameplay screenshot, no weapons, no characters, no official game logos, no extra interface. Lower portion: bold beautifully spaced warm cream uppercase text on two centered lines, exactly 'RADIAL' then 'REACH'. A small centered label below reads exactly 'BUILD 42'. Keep generous margins and very high legibility at 256 by 256 pixels. Professional minimal game utility identity, flat shapes, no glow, no 3D, no gradient, no watermark. Output square PNG, preferably 256x256.
