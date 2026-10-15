@@ -5,7 +5,6 @@ require "ISUI/ISUIHandler"
 local Inventory = require "RadialReach/Inventory"
 local LootDots = require "RadialReach/LootDots"
 local Wheel = require "RadialReach/Wheel"
-local Providers = require "RadialReach/Providers"
 local SideStatus = require "RadialReach/SideStatus"
 local HotbarVisibility = require "RadialReach/HotbarVisibility"
 
@@ -95,7 +94,6 @@ JoypadControllerData.onPressButton = function(self, button)
 end
 
 LootDots.install()
-Providers.install()
 SideStatus.install()
 HotbarVisibility.install()
 Events.OnContainerUpdate.Add(Inventory.invalidate)

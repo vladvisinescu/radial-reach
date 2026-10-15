@@ -204,114 +204,51 @@ assert(not Providers.available(player, food, 200), "consumed or dropped food mus
 player.dead = true
 assert(not Providers.available(player, food, 200))
 
--- One remembered non-hotbar tool shares the angular space of the first two weapons.
-local saved = F.item("Base.Saved", "HandWeapon")
-local other = F.item("Base.Other", "HandWeapon")
-local recentTool = F.item("Base.Tool", "InventoryItem", "Tool")
-local unrelated = F.item("Base.Radio", "InventoryItem", "Light")
-local recentPlayer = F.player(1, { saved, other, recentTool, unrelated })
-local recentHotbar = F.hotbars[1]
-recentHotbar.attachedItems = { [1] = saved, [2] = other }
-local original = Providers.build(recentPlayer, 300)
-local originalAngles = Session.new(original, 0, 0).pages[1].angles
-Providers.observeEquipped(recentPlayer, saved)
-Providers.observeEquipped(recentPlayer, unrelated)
-assert(#Providers.build(recentPlayer, 301) == #original,
-    "hotbar items and unrelated equipped items must not create a recent sector")
-Providers.observeEquipped(recentPlayer, recentTool)
-local withRecent = Providers.build(recentPlayer, 302)
-assert(#withRecent == #original + 1 and withRecent[#withRecent].item == recentTool
-    and withRecent[#withRecent].action == "recentEquipment"
-    and withRecent[1].item == saved and withRecent[#withRecent - 1].item == other,
-    "the last equipped non-hotbar tool must enter its own root sector")
-local nextTool = F.item("Base.NextTool", "HandWeapon", "ToolWeapon")
-recentPlayer.inventory.values[#recentPlayer.inventory.values + 1] = nextTool
-Providers.observeEquipped(recentPlayer, nextTool)
-local replaced = Providers.build(recentPlayer, 302)
-assert(replaced[#replaced].item == nextTool,
-    "equipping another loose weapon must replace the single recent item")
-Providers.observeEquipped(recentPlayer, recentTool)
-withRecent = Providers.build(recentPlayer, 302)
-local session = Session.new(withRecent, 0, 0)
-local angles = session.pages[1].angles
-local _, contextIndex = byAction(withRecent, "context")
-assert(math.abs(angles[contextIndex].center - math.pi / 2) < 0.0001,
-    "Recent must not move the reserved context sector away from six o'clock")
-for _, index in ipairs({ 1, #withRecent - 1, #withRecent }) do
-    assert(math.abs(angles[index].span - originalAngles[1].span * 2 / 3) < 0.0001,
-        "three equipment sectors must share exactly two original sector widths")
-    Session.sample(session, math.cos(angles[index].center), math.sin(angles[index].center))
-    assert(session.selected == index, "mouse and stick selection must match squeezed sectors")
-end
-for index = 2, #withRecent - 2 do
-    assert(math.abs(angles[index].center - originalAngles[index].center) < 0.0001
-        and math.abs(angles[index].span - originalAngles[index].span) < 0.0001,
-        "all other sectors must retain their original position and size")
-end
-local recentEntry = withRecent[#withRecent]
-assert(Providers.available(recentPlayer, recentEntry, 302))
-local nativeEquips, nativeUnequips = {}, {}
-ISInventoryPaneContextMenu.equipWeapon = function(item, primary, both, playerNum)
-    nativeEquips[#nativeEquips + 1] = { item, primary, both, playerNum }
-end
-ISInventoryPaneContextMenu.unequipItem = function(item, playerNum)
-    nativeUnequips[#nativeUnequips + 1] = { item, playerNum }
-end
-Providers.execute(recentPlayer, recentEntry)
-assert(#nativeEquips == 1 and nativeEquips[1][1] == recentTool
-    and nativeEquips[1][2] == true and nativeEquips[1][4] == 1
-    and recentHotbar.activations == 0,
-    "a recent tool must use native timed equipping without changing hotbar assignments")
-recentPlayer.primary = recentTool
-Providers.execute(recentPlayer, recentEntry)
-assert(#nativeUnequips == 1 and nativeUnequips[1][1] == recentTool,
-    "selecting the held recent tool must queue native unequipping")
-recentPlayer.primary = nil
-table.remove(recentPlayer.inventory.values, 3)
-assert(not Providers.available(recentPlayer, recentEntry, 303),
-    "a dropped recent item must fail confirmation revalidation")
-local restored = Providers.build(recentPlayer, 303)
-local restoredAngles = Session.new(restored, 0, 0).pages[1].angles
-assert(#restored == #original and restored[#restored].item == original[#original].item,
-    "losing the recent item must remove its slot")
-for index = 1, #restored do
-    assert(math.abs(restoredAngles[index].center - originalAngles[index].center) < 0.0001,
-        "removing the recent item must restore every original sector")
-end
-Providers.execute(recentPlayer, recentEntry)
-assert(#nativeEquips == 1, "a stale recent entry must never dispatch")
-recentPlayer.secondary = other
-assert(#Providers.build(recentPlayer, 304) == #original,
-    "a hotbar item in the secondary hand must not become recent")
-recentPlayer.secondary = nextTool
-local inSecondHand = Providers.build(recentPlayer, 305)
-assert(inSecondHand[#inSecondHand].item == nextTool,
-    "a loose tool already in the secondary hand must be remembered on opening")
-recentHotbar.attachedItems[3] = nextTool
-assert(#Providers.build(recentPlayer, 306) == #original,
-    "attaching the recent item to the hotbar must remove its duplicate sector")
-
+-- Held or previously held loose items never add or resize equipment sectors.
 local firstGun = F.item("Base.FirstGun", "HandWeapon", "Weapon")
 local secondGun = F.item("Base.SecondGun", "HandWeapon", "Weapon")
-local oldRecent = F.item("Base.OldLooseTool", "HandWeapon", "ToolWeapon")
-local newRecent = F.item("Base.NewLooseTool", "HandWeapon", "ToolWeapon")
-local mixedPlayer = F.player(2,
-    { firstGun, secondGun, hammer, screwdriver, oldRecent, newRecent })
-F.hotbars[2].attachedItems = { [1] = firstGun, [2] = hammer,
-    [3] = screwdriver, [4] = secondGun }
-Providers.observeEquipped(mixedPlayer, oldRecent)
-Providers.observeEquipped(mixedPlayer, newRecent)
-local mixed = Providers.build(mixedPlayer, 400)
-local recentCount = 0
-for _, entry in ipairs(mixed) do
-    if entry.action == "recentEquipment" then recentCount = recentCount + 1 end
+local looseTool = F.item("Base.LooseTool", "InventoryItem", "Tool")
+local looseWeapon = F.item("Base.LooseWeapon", "HandWeapon", "ToolWeapon")
+local mixedPlayer = F.player(1,
+    { firstGun, secondGun, hammer, screwdriver, looseTool, looseWeapon })
+local mixedHotbar = F.hotbars[1]
+mixedHotbar.attachedItems = { [2] = hammer, [3] = screwdriver }
+for weaponCount = 0, 2 do
+    if weaponCount == 1 then mixedHotbar.attachedItems[1] = firstGun end
+    if weaponCount == 2 then mixedHotbar.attachedItems[4] = secondGun end
+    local original = Providers.build(mixedPlayer, 300)
+    local originalAngles = Session.new(original, 0, 0).pages[1].angles
+    for _, held in ipairs({
+        { primary = looseTool, secondary = looseWeapon },
+        { primary = looseWeapon, secondary = looseTool },
+        {},
+    }) do
+        mixedPlayer.primary, mixedPlayer.secondary = held.primary, held.secondary
+        local current = Providers.build(mixedPlayer, 301)
+        local session = Session.new(current, 0, 0)
+        assert(#current == #original and #current == 12,
+            "loose items in either hand or put away must leave the sector count unchanged")
+        for index, entry in ipairs(current) do
+            local angle = session.pages[1].angles[index]
+            assert(entry.item == original[index].item and entry.slot == original[index].slot
+                and entry.action == original[index].action
+                and math.abs(angle.center - originalAngles[index].center) < 0.0001
+                and math.abs(angle.span - math.pi / 6) < 0.0001,
+                "only saved hotbar items may occupy equipment sectors; spacing must stay uniform")
+            Session.sample(session, math.cos(angle.center), math.sin(angle.center))
+            assert(session.selected == index, "selection must match every drawn sector")
+        end
+    end
+    local _, contextIndex = byAction(original, "context")
+    assert(math.abs(originalAngles[contextIndex].center - math.pi / 2) < 0.0001,
+        "context must stay bottom-center with zero, one or two attached weapons")
 end
-assert(recentCount == 1 and mixed[#mixed].item == newRecent
-    and mixed[1].item == firstGun and mixed[2].item == hammer
-    and mixed[3].item == screwdriver and mixed[#mixed - 1].item == secondGun,
-    "only one loose item is Recent; attached tool weapons stay clockwise")
-local _, mixedContextIndex = byAction(mixed, "context")
-assert(math.abs(Session.new(mixed, 0, 0).pages[1].angles[mixedContextIndex].center
-    - math.pi / 2) < 0.0001,
-    "context remains bottom-center with two guns, attached tools and Recent")
+local mixed = Providers.build(mixedPlayer, 302)
+assert(mixed[1].item == firstGun and mixed[2].item == hammer
+    and mixed[3].item == screwdriver and mixed[#mixed].item == secondGun,
+    "attached tool weapons stay clockwise while guns run counterclockwise")
+mixedHotbar.attachedItems[5] = looseTool
+local attached = Providers.build(mixedPlayer, 303)
+assert(#attached == 12 and bySlot(attached, 5).item == looseTool,
+    "attaching a loose tool must populate its saved slot without adding a sector")
 print("[RadialReach test] curated shortcuts, stable sectors and native action dispatch passed")

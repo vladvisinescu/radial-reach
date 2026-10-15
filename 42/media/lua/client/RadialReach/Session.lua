@@ -3,16 +3,11 @@ Session.DEADZONE = 0.32
 Session.CENTER_ZONE = 0.18
 
 local function page(entries, title)
-    local total = 0
-    for _, entry in ipairs(entries) do total = total + (entry.weight or 1) end
-    local step = math.pi * 2 / math.max(1, total)
+    local step = math.pi * 2 / math.max(1, #entries)
     local start = -math.pi / 2 - step / 2 + step * (entries.startOffset or 0)
     local angles = {}
-    local offset = 0
-    for index, entry in ipairs(entries) do
-        local span = (entry.weight or 1) * step
-        angles[index] = { center = start + offset + span / 2, span = span }
-        offset = offset + span
+    for index = 1, #entries do
+        angles[index] = { center = start + (index - 0.5) * step, span = step }
     end
     return { title = title, entries = entries, angles = angles,
         firstAngle = start, step = step }
@@ -43,7 +38,7 @@ function Session.sample(session, x, y)
     local count = #current.entries
     if count > 0 then
         -- Native Kahlua has atan2; Lua used by validation has two-argument atan.
-        -- Normalize once so unequal sectors select within their drawn bounds.
+        -- Normalize once so sectors select within their drawn bounds.
         local angle = (math.atan2 or math.atan)(y, x) - current.firstAngle
         if angle < 0 then angle = angle + math.pi * 2 end
         if angle >= math.pi * 2 then angle = angle - math.pi * 2 end

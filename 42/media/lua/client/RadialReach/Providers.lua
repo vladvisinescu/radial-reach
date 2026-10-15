@@ -4,7 +4,6 @@ local Options = require "RadialReach/Options"
 local Context = require "RadialReach/Context"
 local Vehicle = require "RadialReach/Vehicle"
 local Providers = {}
-local recentByPlayer = {}
 
 local function equipped(player, item)
     return player:getPrimaryHandItem() == item or player:getSecondaryHandItem() == item
@@ -21,47 +20,6 @@ local function equipmentEntry(item, slot)
     -- Eligibility is checked on confirm, including temporary busy states.
     return { label = item:getDisplayName(), action = "equipment", item = item,
         slot = slot, texture = item:getTex() }
-end
-
-local function isToolOrWeapon(item)
-    return item and ((item.IsWeapon and item:IsWeapon())
-        or (item.getDisplayCategory and item:getDisplayCategory() == "Tool"))
-end
-
-local function isHotbarItem(hotbar, item)
-    if not hotbar then return false end
-    for _, attached in pairs(hotbar.attachedItems or {}) do
-        if attached == item then return true end
-    end
-    return false
-end
-
-function Providers.observeEquipped(player, item)
-    if not player or not isToolOrWeapon(item) then return end
-    if getSpecificPlayer(player:getPlayerNum()) ~= player then return end
-    local hotbar = getPlayerHotbar(player:getPlayerNum())
-    if isHotbarItem(hotbar, item) then return end
-    recentByPlayer[player:getPlayerNum()] = { player = player, item = item }
-end
-
-local function recentItem(player, hotbar, state)
-    local playerNum = player:getPlayerNum()
-    local saved = recentByPlayer[playerNum]
-    if saved and saved.player == player and state.items[saved.item]
-        and not isHotbarItem(hotbar, saved.item) then
-        return saved.item
-    end
-    recentByPlayer[playerNum] = nil
-    -- Cover a tool already in hand when the mod loads or a save is resumed.
-    local hands = { player:getPrimaryHandItem(), player:getSecondaryHandItem() }
-    for index = 1, 2 do
-        local item = hands[index]
-        if isToolOrWeapon(item) and state.items[item] and not isHotbarItem(hotbar, item) then
-            Providers.observeEquipped(player, item)
-            return item
-        end
-    end
-    return nil
 end
 
 local function sectorForSlot(slot)
@@ -116,13 +74,12 @@ local function reserveContext(others, weaponCount)
 end
 
 local function centerContext(visible)
-    local total, before, weight = 0, nil, nil
-    for _, entry in ipairs(visible) do
-        local span = entry.weight or 1
-        if entry.action == "context" then before, weight = total, span end
-        total = total + span
+    for index, entry in ipairs(visible) do
+        if entry.action == "context" then
+            visible.startOffset = #visible / 2 - (index - 1)
+            return
+        end
     end
-    if before then visible.startOffset = total / 2 - before - (weight - 1) / 2 end
 end
 
 local function pages(choices, title)
@@ -238,24 +195,6 @@ function Providers.build(player, now)
     if #weapons > 0 then visible[#visible + 1] = weapons[1] end
     for _, entry in ipairs(others) do visible[#visible + 1] = entry end
     for index = #weapons, 2, -1 do visible[#visible + 1] = weapons[index] end
-    local recent = recentItem(player, hotbar, state)
-    if recent then
-        local entry = { label = recent:getDisplayName(), action = "recentEquipment",
-            item = recent, texture = recent:getTex(), weight = 2 / 3 }
-        if inVehicle then entry.enabled = false end
-        if #weapons >= 2 then
-            -- The first two attached weapons straddle the top seam. Squeeze
-            -- Recent between them without shifting any other sector.
-            visible[1].weight, visible[#visible].weight = 2 / 3, 2 / 3
-            visible[#visible + 1] = entry
-            visible.startOffset = 1 / 3
-        else
-            -- With fewer than two attached weapons, retain the original
-            -- Recent layout beside the first two equipment positions.
-            visible[1].weight, visible[2].weight = 2 / 3, 2 / 3
-            table.insert(visible, 3, entry)
-        end
-    end
     centerContext(visible)
     return visible
 end
@@ -281,12 +220,6 @@ function Providers.available(player, entry, now)
         return false
     end
     local hotbar = getPlayerHotbar(player:getPlayerNum())
-    if entry.action == "recentEquipment" then
-        local saved = recentByPlayer[player:getPlayerNum()]
-        return saved and saved.player == player and saved.item == entry.item
-            and not isHotbarItem(hotbar, entry.item)
-            and canEquip(player, entry.item) or false
-    end
     return hotbar and hotbar.attachedItems[entry.slot] == entry.item and canEquip(player, entry.item) or false
 end
 
@@ -301,14 +234,6 @@ function Providers.execute(player, entry, inputMode)
             and hotbar.attachedItems[entry.slot] == entry.item then
             hotbar:activateSlot(entry.slot)
         end
-    elseif entry.action == "recentEquipment" then
-        if not Providers.available(player, entry, getTimestampMs()) then return end
-        if equipped(player, entry.item) then
-            ISInventoryPaneContextMenu.unequipItem(entry.item, playerNum)
-        else
-            ISInventoryPaneContextMenu.equipWeapon(entry.item, true,
-                entry.item.isTwoHandWeapon and entry.item:isTwoHandWeapon() or false, playerNum)
-        end
     elseif entry.action == "contextOption" then
         Context.execute(player, entry)
     elseif entry.action == "vehicleOption" then
@@ -321,11 +246,6 @@ function Providers.execute(player, entry, inputMode)
         ISInventoryPaneContextMenu.eatItem(entry.item, 1, playerNum,
             foodOpeningRecipe(player, entry.item), 100)
     end
-end
-
-function Providers.install()
-    Events.OnEquipPrimary.Add(Providers.observeEquipped)
-    Events.OnEquipSecondary.Add(Providers.observeEquipped)
 end
 
 return Providers

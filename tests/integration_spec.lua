@@ -169,9 +169,9 @@ end
 assert(contextIcon and contextIcon.alpha == 0.50
     and contextIcon.width == 32 and contextIcon.height == 32,
     "the Context list icon must remain smaller and quieter than equipment icons")
-assert(wheel.centerFaces[1].outline[3] - wheel.centerFaces[1].outline[1] == 6
+assert(wheel.centerFaces[1].outline[3] - wheel.centerFaces[1].outline[1] == 2
     and wheel.centerFaces[1].outline[3] == wheel.layoutData.center + wheel.layoutData.inner - 2,
-    "the green center border must be six pixels wide and cover most of the inner gap")
+    "the green center border must stay thin at two pixels wide")
 local placeholders = {}
 for _, record in ipairs(wheel.textRecords or {}) do
     if record.value == "Slot 4" or record.value == "Slot 5" then
@@ -212,8 +212,10 @@ assert(wheel.open and wheel.idleOpacity == 1 and wheel.session.selected
     and wheel.centerVisible, "right-stick selection must show the center and cancel the fade")
 wheel.drawing = {}
 wheel:prerender()
-assert(wheel.drawing[49].alpha == 0.97 and wheel.drawing[50].red == Theme.green[1]
-    and wheel.drawing[50].alpha == 0.20,
+local centerStart = #wheel.drawing - #wheel.centerFaces * 2 + 1
+assert(wheel.drawing[centerStart].alpha == 0.97
+    and wheel.drawing[centerStart + 1].red == Theme.green[1]
+    and wheel.drawing[centerStart + 1].alpha == 0.20,
     "selection must reveal the dark center with a subtle green border")
 F.axisY = 0
 F.now = 5470
@@ -879,33 +881,46 @@ modOptions.FoodSector:setValue(true)
 modOptions.ContextSector:setValue(true)
 modOptions.VehicleSector:setValue(true)
 
--- A native equip event adds one sector without moving the rest of the wheel.
+-- Native hand changes must leave wheel entries, geometry and hotbar assignments intact.
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
-local originalAngles = wheel.session.pages[1].angles
-local thirdX, thirdY = wheel.geometry[3].x, wheel.geometry[3].y
+local originalEntries = wheel.session.pages[1].entries
+local originalGeometry = wheel.geometry
+local originalAssignment = F.hotbars[0].attachedItems[1]
 wheel:close()
 local looseTool = F.item("Base.LooseTool", "HandWeapon", "ToolWeapon")
 player.inventory.values[#player.inventory.values + 1] = looseTool
-for _, handler in ipairs(Events.OnEquipPrimary.handlers) do handler(player, looseTool) end
-startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
-wheel = RadialReach.wheels[0]
-assert(#wheel.geometry == 13 and wheel.session.pages[1].entries[3].item == looseTool
-    and math.abs(wheel.geometry[4].x - thirdX) < 0.001
-    and math.abs(wheel.geometry[4].y - thirdY) < 0.001
-    and math.abs(wheel.session.pages[1].angles[4].center - originalAngles[3].center) < 0.001,
-    "the recent tool must divide only the first two equipment sectors")
-wheel:selectMouse(wheel.geometry[3].x, wheel.geometry[3].y)
-assert(wheel.session.selected == 3,
-    "mouse and controller selection must use the recent sector's drawn position")
-wheel:close()
-player.inventory.values[#player.inventory.values] = nil
-startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
-wheel = RadialReach.wheels[0]
-assert(#wheel.geometry == 12 and wheel.geometry[3].x == thirdX
-    and wheel.geometry[3].y == thirdY,
-    "dropping the recent tool must restore original sector geometry")
-wheel:close()
+for _, held in ipairs({
+    { primary = looseTool },
+    { secondary = looseTool },
+    {},
+    { dropped = true },
+}) do
+    player.primary, player.secondary = held.primary, held.secondary
+    for _, handler in ipairs(Events.OnEquipPrimary.handlers) do handler(player, held.primary) end
+    for _, handler in ipairs(Events.OnEquipSecondary.handlers) do handler(player, held.secondary) end
+    if held.dropped then player.inventory.values[#player.inventory.values] = nil end
+    startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+    wheel = RadialReach.wheels[0]
+    assert(#wheel.geometry == 12 and #wheel.session.pages[1].entries == 12,
+        "equipping, putting away or dropping a loose tool must not add wheel sectors")
+    for index, point in ipairs(wheel.geometry) do
+        local entry = wheel.session.pages[1].entries[index]
+        assert(entry.item == originalEntries[index].item
+            and entry.slot == originalEntries[index].slot
+            and math.abs(point.x - originalGeometry[index].x) < 0.001
+            and math.abs(point.y - originalGeometry[index].y) < 0.001,
+            "loose tools must leave all shortcuts and their drawn positions unchanged")
+        if entry.action == "equipment" then
+            wheel:selectMouse(point.x, point.y)
+            assert(wheel.session.selected == index,
+                "mouse selection must still match the hotbar item's drawn position")
+        end
+    end
+    assert(F.hotbars[0].attachedItems[1] == originalAssignment,
+        "native hand changes must preserve the saved hotbar assignment")
+    wheel:close()
+end
 
 assert(loot:renderdetails(false) == "NATIVE_LOOT" and dots == 1 and texts[1] == "Nails (2)",
     "loot dots must annotate names without changing text, rows or vanilla return values")

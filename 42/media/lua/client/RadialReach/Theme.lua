@@ -7,6 +7,7 @@ return {
     dark0 = rgb(40, 40, 40),
     dark1 = rgb(60, 56, 54),
     dark2 = rgb(80, 73, 69),
+    selection = rgb(92, 96, 50),
     light1 = rgb(235, 219, 178),
     light2 = rgb(213, 196, 161),
     light3 = rgb(189, 174, 147),

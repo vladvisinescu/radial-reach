@@ -22,17 +22,8 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   flashlight without equipping it.
   Actual equip eligibility is checked when the user confirms, so opening while
   a timed action finishes does not leave its shortcut permanently disabled.
-- Equipping a tool or weapon that is not assigned to the hotbar remembers that
-  item as one **Recent** sector. It stays available after unequipping while the
-  exact item remains carried, and selecting it uses the game's native timed
-  equip or unequip action. Hotbar assignments are untouched. With at least two
-  attached weapons, Recent appears between the first two weapons in the
-  counterclockwise group; those three each take one third of the first two
-  weapons' original combined space. With fewer weapons, Recent shares the
-  first two visible sectors as before. Other sectors keep their angles.
-  Dropping or otherwise losing the exact item removes Recent and restores the
-  original layout on the next open.
 - A custom transient radial gives each numbered hotbar slot its own sector.
+  Loose tools and weapons do not add sectors, including while held in either hand.
   Attached items with Build 42's `Weapon` display category start at the top
   and run counterclockwise in saved slot order. `ToolWeapon` items, including
   hammers and screwdrivers, stay on the right in the clockwise area. Other
@@ -44,7 +35,8 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   in the nonweapon area. Empty sectors show faint slot names; unavailable Food,
   Actions and Vehicle sectors show faint purpose
   labels. These sectors remain very dim and cannot be highlighted. Sector fills,
-  icons and labels use muted colors, with the selected sector kept clearer.
+  icons and labels use muted colors. The selected or hovered sector has a
+  brighter olive fill, a clear green outer rim and a larger, brighter icon.
   A small cream diamond near the inner rim marks a hotbar item held in either
   hand. A faint orange arc just outside the sector's full outer edge flags low loaded ammo
   (25% or less, including a chambered round), low drainable or radio charge
@@ -53,7 +45,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   When a hotbar item is selected, the center shows
   ammo count (including a chambered round), condition, or a relevant charge,
   contents, or radio battery level. The center uses a near-black disk with a
-  six-pixel faint green ring and a plain item name. Status rows use the
+  two-pixel faint green ring and a plain item name. Status rows use the
   native small font with muted labels and brighter, right-aligned values.
   Text rows follow the
   inner curve with padding. The wheel uses Gruvbox charcoal surfaces, warm
@@ -65,8 +57,6 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   The center shows selected-sector details while an active sector is selected.
   At neutral, it shows a suggested action when one is available; otherwise it
   disappears.
-
-![Example showing the weapon, Recent, other attachment, Food, Nearby actions, Vehicle, empty slot and center areas](docs/radial-areas.png)
 
 - When enabled, Nearby actions reserves the sector centered at the bottom of
   the wheel. Food and Vehicle sit beside it when enabled. Empty hotbar sectors
@@ -107,7 +97,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   shadow aids readability; there is no panel fill or accent edge behind them.
   Status text uses 60% opacity beside the player and while mouse aiming.
   It shows only applicable values: equipped weapon ammo (including a chambered
-  round), a jam, select-fire mode, weapon condition below 90, charge on an
+  round), a jam, select-fire mode, weapon condition below 20%, charge on an
   active hand-held light, player health below 90, bleeding count, endurance
   below 30, hunger or thirst above 50, a sleep bar at the two highest native
   Tired levels, and a positive recent Zom-Boy radar
@@ -269,13 +259,11 @@ confusing local development files with the downloaded release.
   check that its sector is gone and the others fill the ring. Turn all three
   off to check the equipment-only wheel, then restore the desired settings.
 - With Nearby actions enabled, check its list icon stays centered at the
-  bottom with and without a Recent item, and after hiding Food or Vehicle.
+  bottom as hotbar assignments change, and after hiding Food or Vehicle.
 - Equip a loose tool or weapon that is not attached to the hotbar. Open the
-  wheel: with two attached weapons, Recent should appear between them in the
-  counterclockwise group, with the rest of the ring unmoved. Put it away and select Recent to re-equip it through
-  the native action. Drop that exact item, reopen the wheel and confirm Recent
-  disappears and the first two sectors regain their original size. An equipped
-  hotbar item or a non-tool item should not replace Recent.
+  wheel with it in either hand, after putting it away, and after dropping it.
+  The wheel should keep the same sectors and spacing throughout. Attach it to
+  a hotbar slot and confirm it appears only in that slot's sector.
 - Check the side readout while facing several directions. Confirm it swaps
   sides and text alignment with only a quick fade, without text scaling or
   movement within a side. Check that it does not cover the character,
@@ -333,7 +321,7 @@ confusing local development files with the downloaded release.
   With Plysken Attachments Reborn, attach two weapons including one to a bag;
   confirm both appear as direct sectors from the top counterclockwise in saved
   slot order. Attach a hammer and screwdriver and confirm both stay clockwise
-  to the right; only the last loose tool belongs in Recent. Check that empty
+  to the right. Check that empty
   sectors stay dim and cannot hover, and that ammo, condition and other
   applicable status appear only in the center for the selected item. Check the
   center disk against a bright scene and verify the text is readable without glow.

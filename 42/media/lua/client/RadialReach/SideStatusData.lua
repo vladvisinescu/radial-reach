@@ -119,7 +119,7 @@ function Data.rows(player, now, enabled)
         end
         if weapon.getCondition and weapon.getConditionMax then
             local current, maximum = weapon:getCondition(), weapon:getConditionMax()
-            if current and maximum and maximum > 0 and current / maximum < 0.9 then
+            if current and maximum and maximum > 0 and current / maximum < 0.2 then
                 add(rows, enabled, "condition", shortPercent(current / maximum))
             end
         end

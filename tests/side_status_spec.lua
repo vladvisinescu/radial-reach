@@ -45,13 +45,21 @@ local inventoryScans = F.scans
 local rows = Data.rows(player, F.now)
 assert(#rows == 1 and rows[1].kind == "ammo" and rows[1].value == "8",
     "equipped ranged ammo must be a short loaded count including the chamber")
-rifle.condition = 9
+rifle.condition, rifle.maxCondition = 21, 100
 assert(#Data.rows(player, F.now) == 1,
-    "condition at exactly 90 must remain hidden")
-rifle.condition = 8
+    "condition above 20 percent must remain hidden")
+rifle.condition = 20
+assert(#Data.rows(player, F.now) == 1,
+    "condition at exactly 20 percent must remain hidden")
+rifle.condition = 19
 rows = Data.rows(player, F.now)
-assert(#rows == 2 and rows[2].kind == "condition" and rows[2].value == "80",
-    "low weapon condition must show a whole number without a percent sign")
+assert(#rows == 2 and rows[2].kind == "condition" and rows[2].value == "19",
+    "condition below 20 percent must show a whole number without a percent sign")
+rifle.condition = 0
+rows = Data.rows(player, F.now)
+assert(#rows == 2 and rows[2].kind == "condition" and rows[2].value == "0",
+    "broken equipped weapons must retain their condition warning")
+rifle.condition, rifle.maxCondition = 1, 10
 
 ZomBoyUI = { modules = { RADAR = true }, moduleTiers = { RADAR = 2 },
     nearbyZombieCount = 4, lastNearbyZombieScanMs = 9000 }

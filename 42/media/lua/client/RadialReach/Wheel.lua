@@ -7,7 +7,8 @@ local Wheel = ISPanelJoypad:derive("RadialReachWheel")
 local LEFT_STICK_DISMISS_ZONE = 0.4
 local CENTER_FACETS = 64
 local CENTER_RADIUS_INSET = 2
-local CENTER_BORDER_WIDTH = 6
+local CENTER_BORDER_WIDTH = 2
+local SELECTION_RIM_WIDTH = 4
 local WARNING_ARC_FACETS = 6
 local IDLE_TIMEOUT_MS = 5000
 local IDLE_FADE_MS = 700
@@ -101,7 +102,7 @@ function Wheel:rebuildGeometry()
     self.geometry = {}
     local facets = math.max(4, math.ceil(48 / math.max(1, count)))
     for index = 1, count do
-        local geometry = { faces = {} }
+        local geometry = { faces = {}, selectionRimFaces = {} }
         local angle = current.angles[index]
         local direction = angle.center
         local gap = math.min(0.025, angle.span * 0.06)
@@ -115,6 +116,13 @@ function Wheel:rebuildGeometry()
                 c + math.cos(first) * layout.outer, c + math.sin(first) * layout.outer,
                 c + math.cos(last) * layout.outer, c + math.sin(last) * layout.outer,
                 c + math.cos(last) * layout.inner, c + math.sin(last) * layout.inner,
+            }
+            local rimInner = layout.outer - SELECTION_RIM_WIDTH
+            geometry.selectionRimFaces[facet] = {
+                c + math.cos(first) * rimInner, c + math.sin(first) * rimInner,
+                c + math.cos(first) * layout.outer, c + math.sin(first) * layout.outer,
+                c + math.cos(last) * layout.outer, c + math.sin(last) * layout.outer,
+                c + math.cos(last) * rimInner, c + math.sin(last) * rimInner,
             }
         end
         local radius = (layout.inner + layout.outer) / 2
@@ -322,26 +330,34 @@ function Wheel:prerender()
     for index, entry in ipairs(entries) do
         local enabled = entry.enabled ~= false
         local selected = enabled and index == self.session.selected
-        local fill = selected and Theme.dark2 or Theme.dark1
+        local fill = selected and Theme.selection or Theme.dark1
         for _, face in ipairs(self.geometry[index].faces) do
             self:drawPolygon(nil, face[1], face[2], face[3], face[4], face[5], face[6],
                 face[7], face[8], fill[1], fill[2], fill[3],
-                opacity(self, selected and 0.88 or enabled and 0.78 or 0.12))
+                opacity(self, selected and 0.98 or enabled and 0.78 or 0.12))
         end
         local point = self.geometry[index]
+        if selected then
+            for _, face in ipairs(point.selectionRimFaces) do
+                self:drawPolygon(nil, face[1], face[2], face[3], face[4], face[5], face[6],
+                    face[7], face[8], GREEN[1], GREEN[2], GREEN[3], opacity(self, 0.95))
+            end
+        end
         if not enabled and entry.placeholder then
             self:drawTextCentre(entry.placeholder, point.x, point.y - 8,
                 Theme.gray[1], Theme.gray[2], Theme.gray[3],
                 opacity(self, 0.20), UIFont.Small)
         elseif entry.texture then
             local tint = selected and Theme.light1 or enabled and Theme.light3 or Theme.gray
-            self:drawTextureScaledAspect(entry.texture, point.x - 18, point.y - 18,
-                36, 36, opacity(self, selected and 0.94 or enabled and 0.77 or 0.11),
+            local size = selected and 44 or 36
+            self:drawTextureScaledAspect(entry.texture, point.x - size / 2, point.y - size / 2,
+                size, size, opacity(self, selected and 1 or enabled and 0.77 or 0.11),
                 tint[1], tint[2], tint[3])
         elseif enabled and entry.action == "context" and CONTEXT_LIST then
             local tint = selected and Theme.light1 or Theme.light3
-            self:drawTextureScaledAspect(CONTEXT_LIST, point.x - 16, point.y - 16,
-                32, 32, opacity(self, selected and 0.72 or 0.50),
+            local size = selected and 40 or 32
+            self:drawTextureScaledAspect(CONTEXT_LIST, point.x - size / 2, point.y - size / 2,
+                size, size, opacity(self, selected and 1 or 0.50),
                 tint[1], tint[2], tint[3])
         elseif enabled then
             local label = entry.action == "context" and "..." or entry.label
@@ -350,7 +366,7 @@ function Wheel:prerender()
                 tint[1], tint[2], tint[3],
                 opacity(self, selected and 0.96 or 0.68), UIFont.Small)
         end
-        if enabled and (entry.action == "equipment" or entry.action == "recentEquipment") then
+        if enabled and entry.action == "equipment" then
             local status = equipmentStatus(entry.item)
             if selected then selectedStatus = status end
             if self.character:getPrimaryHandItem() == entry.item
@@ -389,7 +405,7 @@ function Wheel:prerender()
     if label then
         local contentRadius = radius - CENTER_BORDER_WIDTH - 7
         local status = not self.notice and highlighted
-            and (highlighted.action == "equipment" or highlighted.action == "recentEquipment")
+            and highlighted.action == "equipment"
             and selectedStatus or nil
         local hasStatus = status and (status.first or status.second)
         local twoDetails = hasStatus and status.first and status.second
