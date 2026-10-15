@@ -204,11 +204,60 @@ the ring uses approximately 48 polygon draws and the center uses 128, only while
 Dedicated bandaging, wound disinfection, dismantling, water, fuel and sleep
 shortcuts remain design experiments. Their existing native options can appear
 inside Context or Vehicle when the game supplies them. The prototype uses native actions
-and does not replace every context menu. Workshop publishing is not part of this pass.
+and does not replace every context menu.
 
 UX reference: [The Shortcut [B42]](https://steamcommunity.com/sharedfiles/filedetails/?id=3470659758).
 Its curated shortcuts and explicit action selection informed the prototype; its
 code, permanent bar and NeatUI dependency are not bundled.
+
+## Workshop staging and publishing
+
+Run `python3 scripts/stage-workshop.py` to validate and prepare
+`~/Zomboid/Workshop/RadialReach`. This is a separate upload copy, with the
+[Build 42 versioned layout](https://projectzomboid.com/blog/news/2024/08/tidy-up-time/):
+
+```text
+RadialReach/
+  workshop.txt
+  preview.png
+  Contents/mods/RadialReach/
+    common/
+    42/
+      mod.info
+      media/
+```
+
+Only the `42/` payload goes inside `Contents`; development files are excluded.
+The command verifies SHA-256 parity, removes obsolete staged payload files and
+keeps the existing upload intact if preparation fails. An optional destination
+argument must also end in `Workshop/RadialReach` and be outside this checkout.
+The script never uploads, launches the game or changes enabled mods.
+
+The initial title, description, tags and public visibility come from
+`workshop/workshop.txt`. The thumbnail is `workshop/preview.png`, sized to the
+uploader's [256x256 PNG requirement](https://github.com/TheIndieStone/ProjectZomboidTranslations/blob/master/EN/UI_EN.txt).
+Subsequent staging preserves the destination's `workshop.txt` exactly, including
+the Workshop ID Steam assigns and edits made in the uploader. Update listing
+text in the uploader or the staged file after the first build; changing the
+template alone does not overwrite an existing listing. The preview image always
+refreshes from the tracked asset. Keep the staged `workshop.txt` backed up after
+the first upload: losing its ID can lead to creating a duplicate item.
+
+For the first release:
+
+1. Run `./scripts/sync-previews.sh` after successful validation and confirm Mac
+   and Deck payload checksums. Perform the in-game checks below.
+2. Run `python3 scripts/stage-workshop.py` for the exact release payload.
+3. Open the game yourself and choose **Workshop → Create and update items**.
+   Select **RadialReach**, review the listing and visibility, and create a new
+   item. Choose the existing item for subsequent releases.
+4. Add release notes, review any Steam Workshop agreement, and use the upload
+   button. After upload, add gameplay screenshots to the Workshop page and
+   verify the listing and downloaded mod.
+
+Keep mod ID `RadialReach`; never enable it together with `DeckHotbarTouch`.
+When testing a Workshop subscription, use one active RadialReach copy to avoid
+confusing local development files with the downloaded release.
 
 ## In-game checks
 

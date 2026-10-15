@@ -14,3 +14,4 @@ for spec in "${ROOT}"/tests/*_spec.lua; do
     "${LUA}" -e 'unpack=table.unpack' "${spec}" "${ROOT}"
 done
 "${PYTHON_BIN:-python3}" "${ROOT}/tests/migrate_save_mods_spec.py" "${ROOT}"
+"${PYTHON_BIN:-python3}" "${ROOT}/tests/stage_workshop_spec.py" "${ROOT}"
