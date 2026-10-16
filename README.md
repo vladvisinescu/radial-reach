@@ -5,14 +5,23 @@ DeckHotbarTouch, with the new mod ID `RadialReach`. Saved vanilla hotbar slot
 assignments remain the source of equipment shortcuts. Zom-Boy is not required
 or modified. Install and enable only one of these two mod IDs at a time.
 
-Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
+Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24) (prototype milestone)
+and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current repository scope and release validation).
 
 ## Current prototype
 
-- A subtle Gruvbox green dot before a loot-row name means you carry that exact full type.
+- A subtle sage dot before a loot-row name means you carry that exact full type.
   The index covers main inventory, equipped items, worn bags and nested carried
   bags. World storage is excluded. Names, sorting, selection and item data stay
-  unchanged.
+  unchanged. Dot placement supports vanilla name spacing and CleanUI's scaled
+  padding and favorite-star offset without changing either renderer's text.
+  Loot-item tooltips add a compact summary such as
+  `Carried: 3 (Backpack 2, Inventory 1)`. It uses the native tooltip font,
+  ordinary white text, an eight-pixel text inset and native line spacing, wrapping
+  within the existing tooltip width. A single location omits the repeated count.
+  Nested bags show their path; identical displayed paths combine. Counts use
+  exact full types and the same on-demand cache as the dots. Up to four
+  locations are named, with remaining counts combined as Other.
 - The vanilla hotbar follows the game's normal visibility rules by default.
   **Options → Mods → Radial Reach → Hide vanilla hotbar** hides its panel during
   play when enabled; turning it off restores normal visibility. Saved slot
@@ -35,22 +44,33 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   in the nonweapon area. Empty sectors show faint slot names; unavailable Food,
   Actions and Vehicle sectors show faint purpose
   labels. These sectors remain very dim and cannot be highlighted. Sector fills,
-  icons and labels use muted colors. The selected or hovered sector has a
-  brighter olive fill, a clear green outer rim and a larger, brighter icon.
-  A small cream diamond near the inner rim marks a hotbar item held in either
-  hand. A faint orange arc just outside the sector's full outer edge flags low loaded ammo
-  (25% or less, including a chambered round), low drainable or radio charge
-  (20% or less), or low weapon condition (25% or less). The two marks can appear
-  together and update while the wheel is open.
-  When a hotbar item is selected, the center shows
-  ammo count (including a chambered round), condition, or a relevant charge,
-  contents, or radio battery level. The center uses a near-black disk with a
-  two-pixel faint green ring and a plain item name. Status rows use the
-  native small font with muted labels and brighter, right-aligned values.
-  Text rows follow the
-  inner curve with padding. The wheel uses Gruvbox charcoal surfaces, warm
-  cream text and green/orange accents from the
-  [Gruvbox dark palette](https://github.com/morhetz/gruvbox/blob/master/colors/gruvbox.vim).
+  icons and labels use muted colors. Item and action icons use a centered
+  42-pixel box at every menu depth, preserving each texture's aspect ratio.
+  Category/navigation entries use a shared monochrome set for Food and Nearby
+  actions; Vehicle uses a detailed painted car key with native inventory-item colors. More pages use an ellipsis with a visible label. Native
+  submenu categories retain their own icons or identifying text instead of all
+  sharing a generic arrow; actual items keep their native textures.
+  Narrow gaps separate darker, more opaque charcoal sectors. The selected or
+  hovered sector has a subtle sage tint and a three-pixel sage outer rim; the
+  tint settles over 80 ms without changing icon size or delaying input.
+  A small sage diamond near the inner rim marks a hotbar item held in either
+  hand. A faint amber arc just outside the sector's full outer edge flags low
+  loaded ammo (25% or less, including a chambered round), low drainable or radio
+  charge (20% or less), or low weapon condition (25% or less). Empty or jammed
+  guns and broken weapons use soft red. The two marks can appear together and
+  update while the wheel is open.
+  When a hotbar item is selected, the center shows ammo count (including a
+  chambered round), condition, or a relevant charge, contents, or radio battery
+  level. The center uses a near-black disk with a two-pixel faint sage ring and
+  a plain item name. Ammo values use the native medium font with brighter ivory
+  text; supporting condition/resource rows use the small font and muted values.
+  Low values use amber and empty/broken values use soft red. Text rows follow
+  the inner curve with 18 pixels of padding inside the border; the condition
+  bar shares that inset. The palette uses warm charcoal (#282828), ivory
+  (#EBDBB2), warm gray (#928374), sage (#A6AD76), amber (#E5A04B) and soft red
+  (#E06C5F). Menu entry and back use a 100 ms fade from 75% to full opacity.
+  These transitions affect presentation only; native actions and confirmation
+  never wait for them.
   After five seconds without pointer or right-stick movement or a menu action,
   the wheel fades out over 0.7 seconds and closes. Moving the pointer or right
   stick during the fade brings it back to full opacity.
@@ -62,7 +82,7 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   the wheel. Food and Vehicle sit beside it when enabled. Empty hotbar sectors
   move around those anchors as attached items change. Choose a food
   item to eat one full portion immediately through the native timed action,
-  including opening recipes, masks and normal restrictions. A small, muted list icon
+  including opening recipes, masks and normal restrictions. A muted list icon
   opens vanilla's nearby-object actions inside the radial, including nested and
   mod-added actions.
   Vehicle opens the choices from Build 42's native vehicle radial inside this
@@ -77,10 +97,23 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   restarting the game. These client Mod Options are separate from sandbox
   settings and are saved independently on the Mac and Deck. The hotbar switch
   is off by default and takes effect during play.
+- **Options → Mods → Radial Reach → Visual preset** offers Quiet, Balanced
+  (default) and High visibility. Presets change wheel contrast, warning prominence
+  and side-status opacity live, while all individual indicator switches remain
+  independent. Balanced uses the standard palette and contrast.
+- Submenus show a small faded white category mark inside the upper edge of the center:
+  a bowl for Food, a list for Nearby actions and a small key for Vehicle. Nested pages
+  inherit their category. The mark hides with the center at neutral, follows the
+  wheel's idle fade and disappears when the wheel closes. Returning restores the previous page and highlight;
+  reopening a visited menu restores its last highlight during that wheel opening.
+  Controller confirmation waits for stick recentering after navigation. Mouse
+  highlights persist until the pointer moves; clicks select at the click position.
+  Navigation memory clears when the wheel closes. Nearby and vehicle choices are
+  gathered once per opening and still revalidated before dispatch.
 - A compact side readout follows the character. Facing screen-right puts it on
   the left with right-aligned values; facing screen-left moves it right and
   left-aligns the values. It fades out and back in over about 90 ms when it
-  changes sides. Text, icons and the sleep bar keep their size and spacing;
+  changes sides. Text and icons keep their size and spacing;
   rows stay vertically aligned instead of tracing the character's outline.
   During mouse aiming on desktop, the whole readout instead sits to the right
   of the aiming cursor, normally 80 pixels away, with left-aligned values. It
@@ -91,15 +124,20 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   controller play;
   those keep the player-relative readout while aiming. Aiming keeps ordinary
   rows visible regardless of stillness and skips the facing-side fade.
-  Gruvbox cream text and colored icons share rows sized from the active font, with icon centers
+  Ivory text and icons share rows sized from the active font, with icon centers
   aligned to the visible glyphs. Normal player-relative rows keep a five-pixel
   icon-to-value gap; mouse-aim rows keep their existing spacing. A small dark
   shadow aids readability; there is no panel fill or accent edge behind them.
-  Status text uses 60% opacity beside the player and while mouse aiming.
+  Status text uses 60% opacity in the Balanced preset beside the player and
+  while mouse aiming. Ordinary ammo, fire mode, charged lights and radar counts
+  use ivory; low resources use amber; empty guns, jams, bleeding, serious wounds
+  and targeting warnings use soft red. Icons and values use the same severity
+  color on either side of the player. Color does not change which rows persist
+  after the idle fade.
   It shows only applicable values: equipped weapon ammo (including a chambered
   round), a jam, select-fire mode, weapon condition below 20%, charge on an
   active hand-held light, player health below 90, bleeding count, endurance
-  below 30, hunger or thirst above 50, a sleep bar at the two highest native
+  below 30, hunger or thirst above 50, a `SLEEP` hint at the two highest native
   Tired levels, and a positive recent Zom-Boy radar
   contact count. Values are short and have small icons but no percent signs;
   the zombie count uses a tiny head silhouette.
@@ -114,9 +152,8 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   The targeting warning checks the native last attacker and spotted list for a
   current target; it does not run a separate zombie scan. Serious wounds and
   targeting warnings have their own live Mod Options.
-  The sleep bar fills toward maximum fatigue, mirrors its fill direction
-  when the readout changes sides, and uses a small endpoint instead of a
-  background track.
+  The sleep hint uses the same compact icon-and-label format as `JAM`, with
+  three rising amber Zs beside `SLEEP`.
   The radar integration reads only Zom-Boy's published count and works when
   Zom-Boy is absent. The panel does not take mouse input and hides during the
   wheel, pause, death, or vehicle use. A master switch and separate switches
@@ -126,7 +163,35 @@ Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24).
   attach/detach a trailer, enter a nearby car, or turn on an equipped portable
   light outdoors in darkness. A locked vehicle door may also offer the Pry Open
   action. Suggestions are gathered when the wheel opens and rechecked on Y;
-  if none qualifies, the center stays empty. The optional mod is never required.
+  if none qualifies, the center stays empty. At an available driver door,
+  direct entry takes priority: the inner disk shows `Enter car` and
+  `Y: Driver seat`. Passenger-door entry identifies the passenger seat instead.
+  Entry requires the native usable vehicle/door, an installed unoccupied seat,
+  an unblocked entrance and an open, unlocked or natively unlockable door
+  (including the game's key-in-door route). The shortcut does not move seat
+  contents or substitute another seat. Y repeats all checks before calling
+  vanilla's entry action; moving away, locking the door or occupying the seat
+  prevents stale dispatch. The hint is hidden while sector details occupy the
+  center. The optional mod is never required.
+
+
+- Y also supports native window climbing, light switches, generator toggles,
+  dedicated water-container filling, siphoning and pump refueling. If several
+  action types qualify, Y opens an action chooser. Each type uses its nearest
+  eligible target from native adjacent interact targeting; water containers get
+  individual choices. Refueling uses the nearby pump selected by vanilla.
+- X is separate: only enabled native electrical/carpentry disassembly options
+  qualify, with required tools present. Multiple eligible objects open a filtered
+  radial; a single object runs its native action. Metalworking is excluded.
+  The Y hint uses larger, brighter text; the X hint is smaller and faded below it.
+- These shortcuts read enabled native callbacks, never localized label guesses.
+  Targets, toggle intent, required tools and selected containers are rechecked
+  on confirmation. Water filling includes only the game's Water/WaterContainer
+  display categories with free capacity, containing water or empty; cooking
+  vessels and Fill All are excluded. Siphoning and refueling retain vanilla's
+  hose/container, engine and pump availability checks. Optional Pry Open uses
+  its own category, crowbar, strength, lock and barricade checks. No idle world
+  scanner is installed. Moving away or losing eligibility cancels dispatch.
 
 Controller input:
 
@@ -138,7 +203,8 @@ Controller input:
    enter the menu or confirm a highlighted item inside it. A and R1 also
    confirm highlighted sectors. Y (or the console's equivalent face button)
    uses an available suggested action, including with the stick at neutral.
-4. B returns one level, or closes at the root. X cancels at any depth.
+4. B returns one level, or closes at the root. X at the root dismantles an
+   eligible electrical/carpentry object, or opens a filtered chooser when several qualify.
 5. Recenter the right stick after entering or leaving a submenu before selecting
    again. Moving the left stick closes the wheel and restores movement. Start
    and Back continue to their normal game behavior.
@@ -152,6 +218,7 @@ Mac keyboard/mouse input:
    Clicks act on button press, matching the vanilla radial. Hovering, mouse
    release and releasing V execute nothing.
    Press **Y** while the wheel is open to use an available suggested action.
+   Press **X** for eligible electrical/carpentry dismantling.
    Clicking the center does nothing.
 3. **Right-click** returns one level, closing at the root.
 4. A click outside the ring closes the wheel at any depth. **Escape** also
@@ -191,9 +258,8 @@ the ring uses approximately 48 polygon draws and the center uses 128, only while
 
 ## Prototype boundary
 
-Dedicated bandaging, wound disinfection, dismantling, water, fuel and sleep
-shortcuts remain design experiments. Their existing native options can appear
-inside Context or Vehicle when the game supplies them. The prototype uses native actions
+Dedicated bandaging, wound disinfection and sleep shortcuts remain design
+experiments. Their existing native options can appear inside Context when supplied. The prototype uses native actions
 and does not replace every context menu.
 
 UX reference: [The Shortcut [B42]](https://steamcommunity.com/sharedfiles/filedetails/?id=3470659758).
@@ -281,17 +347,23 @@ confusing local development files with the downloaded release.
   On Steam Deck or with a controller, confirm it remains beside the player.
   Test an empty gun, a jammed/select-fire gun, a damaged weapon, an active
   flashlight in either hand, low health/endurance, bleeding, hunger/thirst,
-  the two highest Tired levels (including a full bar at maximum fatigue),
+  the two highest Tired levels (both showing the same `SLEEP` hint),
   and a Zom-Boy radar contact if available. Toggle individual side indicators
   during play, then the master switch; confirm the panel never intercepts
-  clicks or controller actions. Compare the Gruvbox warning, resource and
-  radar colors over both dark and bright scenery.
+  clicks or controller actions. Compare ivory, amber and soft-red status colors over both dark and bright scenery.
   Stand still, read, eat and sit: ordinary rows should remain for 20 seconds,
   fade out over 3 seconds, and return immediately on movement. Turn on the
   short-delay Mod Option and repeat with a 5-second wait. Confirm critical
   ammo, a jam, very low health, multiple bleeding parts, serious wounds and a
   zombie targeting the character remain visible while still, then clear when
   resolved. Low weapon condition alone should fade out after the chosen delay.
+- Stand beside an accessible driver door and open the wheel without selecting
+  a sector. Check `Enter car` / `Y: Driver seat` inside the center, then press Y
+  to use the native entry action. Repeat with a locked door without a key, a
+  valid key/unlock route, an open or removed door, an occupied or removed seat,
+  a blocked entrance, the passenger side and the trunk. Change the seat/lock or
+  move away before confirming: stale suggestions must not queue entry or choose
+  another seat. Confirm ordinary sector actions still use their normal bindings.
 - Press Y with the wheel open near a car, trailer, powered oven, locked door with Pry Open,
   and outdoors in darkness with an inactive equipped light. Move away or change
   the target before pressing; stale suggestions should not dispatch. With a
@@ -326,17 +398,39 @@ confusing local development files with the downloaded release.
   applicable status appear only in the center for the selected item. Check the
   center disk against a bright scene and verify the text is readable without glow.
   Compare the muted idle sectors with the selected sector and check that the
-  center's semibold item name, brighter data values and faint green border remain
+  center's item name, larger ammo values and faint sage border remain
   legible at 1280×800. Leave the wheel idle for five seconds and check that it
   fades out smoothly; move the pointer or right stick during the fade and
   check that it remains open at full opacity.
-  Hold a slotted weapon, then put it away: its cream diamond should appear and
+  Hold a slotted weapon, then put it away: its sage diamond should appear and
   disappear. Check that an almost empty gun, a badly worn weapon and a
-  nearly drained flashlight or radio gain a faint curved orange mark along the
+  nearly drained flashlight or radio gain a faint curved amber mark along the
   full outer edge of their sectors, which
   clears after replenishing or replacing the resource.
+- Check the darker wheel over bright grass, snow and dark interiors. Compare
+  the shared Food, Actions, Vehicle and nested-menu symbols with actual item
+  textures. Icons should keep their 42-pixel size when selected. Move quickly
+  between sectors: the sage rim must respond immediately while the tint settles.
+  Enter and return through menus: the brief page fade must never delay input,
+  restart the idle timer on its own or leave a category mark after closing.
+  Check ammo in the center against supporting condition values. Compare ordinary,
+  low and empty ammo; verify matching ivory/amber/red side text and icons on both
+  sides of the character, and amber low health versus red critical health.
+- Cycle Visual preset through Quiet, Balanced and High visibility while the
+  wheel and side readout are visible. Check contrast and warning prominence over
+  bright and dark scenery; confirm individual indicator switches stay unchanged.
+- Enter Food, Nearby actions and Vehicle, including a nested or More actions
+  page. Check the small category icon stays inside the center, clear of labels.
+  Return and reenter: the page and last highlight should return. With a controller,
+  keep the stick held during back, try confirming, then recenter and confirm;
+  a held stick must not dispatch. Close and reopen to clear navigation memory.
+- Hover loot-item tooltips with zero, one and several exact carried matches.
+  Check compact white text matching the native tooltip font, nested paths, worn bags without duplicate
+  counts, and same-named different item types. Move items between bags and check
+  that counts update. Check tooltip borders and text near the screen edges and
+  with a controller; native item details should remain intact.
 - Loot a world container with exact matches and same-named different full types.
-  Add/remove copies in nested backpacks and fanny packs; Gruvbox green dots
+  Add/remove copies in nested backpacks and fanny packs; sage dots
   should update without recoloring vanilla loot text.
 - Test food from a bag, masks, unsuitable food, opening recipes, a too-full player,
   and moving/dropping the item before confirmation. Confirm a food item eats

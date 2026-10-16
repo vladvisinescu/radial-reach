@@ -6,7 +6,7 @@ local Theme = require "RadialReach/Theme"
 local SideStatus = ISPanel:derive("RadialReachSideStatus")
 SideStatus.panels = {}
 
-local WIDTH, ICON_SIZE, ICON_GAP, ICON_MARGIN, BAR_WIDTH = 112, 12, 5, 7, 64
+local WIDTH, ICON_SIZE, ICON_GAP, ICON_MARGIN = 112, 12, 5, 7
 local TEXT_INSET = ICON_MARGIN + ICON_SIZE + ICON_GAP
 local AIM_TEXT_INSET = ICON_MARGIN + ICON_SIZE + 6
 local FADE_HALF_MS = 45
@@ -14,22 +14,7 @@ local IDLE_FADE_MS = 3000
 local AIM_OFFSET_X, AIM_MIN_OFFSET_X = 80, 20
 local TEXT = Theme.light1
 local SHADOW = Theme.dark0
-local COLORS = {
-    ammo = Theme.light2,
-    jam = Theme.red,
-    fireMode = Theme.aqua,
-    condition = Theme.orange,
-    light = Theme.yellow,
-    health = Theme.red,
-    bleeding = Theme.red,
-    endurance = Theme.aqua,
-    hunger = Theme.yellow,
-    thirst = Theme.blue,
-    sleep = Theme.purple,
-    radar = Theme.green,
-    threat = Theme.red,
-    wound = Theme.red,
-}
+local COLORS = { normal = Theme.light1, warning = Theme.orange, critical = Theme.red }
 
 local function clamp(value, low, high)
     return math.max(low, math.min(high, value))
@@ -115,36 +100,30 @@ local function drawIcon(panel, kind, x, y, color, opacity)
         panel:drawRect(x + 5, y, 3, 12, solid, red, green, blue)
         panel:drawRect(x + 10, y, 2, 12, solid, red, green, blue)
     elseif kind == "sleep" then
-        panel:drawRect(x + 3, y, 8, 2, solid, red, green, blue)
-        panel:drawRect(x + 1, y + 2, 3, 8, solid, red, green, blue)
-        panel:drawRect(x + 3, y + 10, 8, 2, solid, red, green, blue)
+        -- Three Zs rise and grow across the existing 12-pixel icon area.
+        for index = 0, 2 do
+            local left, top = x + index * 4, y + 8 - index * 4
+            local width, height = index == 2 and 4 or 3, 4 + index
+            panel:drawRect(left, top, width, 1, solid, red, green, blue)
+            panel:drawPolygon(nil,
+                left + width - 1, top + 1, left + width, top + 1,
+                left + 1, top + height - 1, left, top + height - 1,
+                red, green, blue, solid)
+            panel:drawRect(left, top + height - 1, width, 1, solid, red, green, blue)
+        end
     end
 end
 
-local function drawSleepBar(panel, x, y, span, fill, side, color, opacity)
-    local width = math.floor(span * clamp(fill, 0, 1) + 0.5)
-    local endX = side > 0 and x + span - 2 or x
-    panel:drawRect(endX, y - 2, 2, 10, 0.58 * opacity,
-        color[1], color[2], color[3])
-    if width > 0 then
-        local fillX = side > 0 and x or x + span - width
-        panel:drawRect(fillX + 1, y + 1, width, 6, 0.92 * opacity,
-            SHADOW[1], SHADOW[2], SHADOW[3])
-        panel:drawRect(fillX, y, width, 6, 0.95 * opacity,
-            color[1], color[2], color[3])
-    end
-end
-
-local function drawValue(panel, value, x, y, side, opacity, font)
+local function drawValue(panel, value, x, y, side, opacity, font, color)
     if side > 0 then
         panel:drawText(value, x + 1, y + 1,
             SHADOW[1], SHADOW[2], SHADOW[3], 0.95 * opacity, font)
-        panel:drawText(value, x, y, TEXT[1], TEXT[2], TEXT[3], opacity, font)
+        panel:drawText(value, x, y, color[1], color[2], color[3], opacity, font)
     else
         panel:drawTextRight(value, x + 1, y + 1,
             SHADOW[1], SHADOW[2], SHADOW[3],
             0.95 * opacity, font)
-        panel:drawTextRight(value, x, y, TEXT[1], TEXT[2], TEXT[3],
+        panel:drawTextRight(value, x, y, color[1], color[2], color[3],
             opacity, font)
     end
 end
@@ -249,15 +228,15 @@ function SideStatus:prerender()
     local y = 2
     for _, row in ipairs(self.rows) do
         local opacity = self.opacity * (row.critical and 1 or self.idleOpacity)
-        local textOpacity = 0.60 * opacity
+        local visual = Options.visual()
+        local textOpacity = visual.sideText * opacity
         local ammoAim = self.cursorMode and row.kind == "ammo"
         local font = ammoAim and UIFont.Large or self.font
         local fontHeight = ammoAim and self.aimAmmoFontHeight or self.fontHeight
         local height = rowHeight(self, row)
-        local color = COLORS[row.kind]
+        local color = COLORS[row.severity] or TEXT
         local textY = y + 2
         local iconY = textY + math.floor((fontHeight - ICON_SIZE) / 2) + 1
-        local barY = textY + math.floor((fontHeight - 6) / 2) + 1
         local iconX, valueX
         if side > 0 then
             iconX = ICON_MARGIN
@@ -268,13 +247,8 @@ function SideStatus:prerender()
         end
         if opacity > 0 then
             drawIcon(self, row.kind, iconX + 1, iconY + 1, SHADOW, opacity)
-            drawIcon(self, row.kind, iconX, iconY, color, opacity)
-            if row.kind == "sleep" then
-                local barX = side > 0 and valueX or valueX - BAR_WIDTH
-                drawSleepBar(self, barX, barY, BAR_WIDTH, row.fill, side, color, opacity)
-            else
-                drawValue(self, row.value, valueX, textY, side, textOpacity, font)
-            end
+            drawIcon(self, row.kind, iconX, iconY, color, opacity * visual.sideIcon)
+            drawValue(self, row.value, valueX, textY, side, textOpacity, font, color)
         end
         y = y + height
     end

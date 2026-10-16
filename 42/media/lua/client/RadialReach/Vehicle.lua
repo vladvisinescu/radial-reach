@@ -51,6 +51,50 @@ local function pages(entries)
     return first
 end
 
+-- Match the native interact prompt's usable door/seat, then reject entry
+-- paths that would only fail, move seat contents or switch through another seat.
+function Vehicle.entrySeat(player)
+    if not player or player:getVehicle() or not player.getUseableVehicle
+        or (player.isBlockMovement and player:isBlockMovement()) then return nil end
+    local vehicle = player:getUseableVehicle()
+    if not vehicle or targetFor(player) ~= vehicle or not vehicle.getBestSeat
+        or not vehicle.getUseablePart or not vehicle.getMaxPassengers
+        or not vehicle.isSeatInstalled or not vehicle.isSeatOccupied
+        or not vehicle.isEnterBlocked or not vehicle.getPassengerDoor then return nil end
+    local part = vehicle:getUseablePart(player)
+    local seat
+    if part then
+        for index = 0, vehicle:getMaxPassengers() - 1 do
+            if vehicle:getPassengerDoor(index) == part
+                or (vehicle.getPassengerDoor2 and vehicle:getPassengerDoor2(index) == part) then
+                seat = index
+                break
+            end
+        end
+    else
+        seat = vehicle:getBestSeat(player)
+    end
+    if not seat or seat < 0 or seat >= vehicle:getMaxPassengers()
+        or not vehicle:isSeatInstalled(seat) or vehicle:isSeatOccupied(seat) then return nil end
+    local secondDoor = vehicle.isPassengerUseDoor2 and vehicle:isPassengerUseDoor2(player, seat)
+    if secondDoor then
+        if not vehicle.isEnterBlocked2 or not vehicle.getPassengerDoor2
+            or vehicle:isEnterBlocked2(player, seat) then return nil end
+    elseif vehicle:isEnterBlocked(player, seat) then
+        return nil
+    end
+    local doorPart = secondDoor and vehicle:getPassengerDoor2(seat) or vehicle:getPassengerDoor(seat)
+    if doorPart and doorPart:getInventoryItem() then
+        local door = doorPart:getDoor()
+        if door and not door:isOpen() and door:isLocked()
+            and not (vehicle.isKeyIsOnDoor and vehicle:isKeyIsOnDoor())
+            and not (vehicle.canUnlockDoor and vehicle:canUnlockDoor(doorPart, player)) then
+            return nil
+        end
+    end
+    return vehicle, seat
+end
+
 function Vehicle.available(player)
     return targetFor(player) ~= nil
 end
@@ -64,7 +108,25 @@ function Vehicle.entries(player)
         entries[#entries + 1] = { label = tostring(slice.text or ""), texture = slice.texture,
             enabled = command and command[1] ~= nil or false,
             action = "vehicleOption", vehicleTarget = target, vehicleIndex = index,
-            vehicleCommand = command and command[1] or nil }
+            vehicleCommand = command and command[1] or nil,
+            vehicleArguments = command }
+    end
+    -- Pin native actions before pagination, retaining their original indices
+    -- for revalidation: Exit, Shut Off, then headlights clockwise from top.
+    local function pin(command, position)
+        if not command then return false end
+        for index, entry in ipairs(entries) do
+            if entry.vehicleCommand == command then
+                table.remove(entries, index)
+                table.insert(entries, position, entry)
+                return true
+            end
+        end
+        return false
+    end
+    if pin(ISVehicleMenu.onExit, 1) then
+        pin(ISVehicleMenu.onShutOff, 2)
+        pin(ISVehicleMenu.onToggleHeadlights, math.min(3, #entries))
     end
     return pages(entries)
 end
@@ -78,6 +140,7 @@ function Vehicle.prepare(player, entry)
     local command = slice and slice.command
     if not slice or slice.text ~= entry.label or not command or not command[1]
         or command[1] ~= entry.vehicleCommand then return false end
+    if entry.vehicleValidate and not entry.vehicleValidate(command) then return false end
     entry.preparedVehicleCommand = command
     return true
 end

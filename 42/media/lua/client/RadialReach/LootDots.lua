@@ -25,13 +25,24 @@ function LootDots.install()
         return result
     end
     ISInventoryPane.drawText = function(self, text, x, y, ...)
-        if self.radialReachTypes and x == self.column2 + 8 and y >= self.headerHgt then
+        if self.radialReachTypes and y >= self.headerHgt then
             local index = math.floor((y - self.headerHgt) / self.itemHgt) + 1
             local row = self.items and self.items[index] or nil
             local item = row and (row.getFullType and row or row.items and row.items[1]) or nil
             if item and self.radialReachTypes[item:getFullType()] then
-                self:drawRect(x - 6, y + self.fontHgt / 2 - 1.5, 3, 3, 0.85,
-                    Theme.green[1], Theme.green[2], Theme.green[3])
+                -- Vanilla uses a fixed 8px inset. CleanUI uses font-scaled
+                -- padding and places a favorite star before the item name.
+                local padding = tonumber(self.padding)
+                local nameX = self.column2 + (padding or 8)
+                local textX = nameX
+                if padding and item.isFavorite and item:isFavorite() then
+                    textX = textX + math.floor(self.fontHgt * 0.5) + 2
+                end
+                if x == textX then
+                    -- Anchor before the whole name area, including any star.
+                    self:drawRect(nameX - 6, y + self.fontHgt / 2 - 1.5, 3, 3, 0.85,
+                        Theme.green[1], Theme.green[2], Theme.green[3])
+                end
             end
         end
         return drawText(self, text, x, y, ...)

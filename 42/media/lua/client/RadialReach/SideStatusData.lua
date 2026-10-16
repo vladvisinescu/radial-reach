@@ -1,8 +1,9 @@
 local Data = {}
 
-local function add(rows, enabled, kind, value, critical)
+local function add(rows, enabled, kind, value, critical, severity)
     if value ~= nil and (not enabled or enabled(kind)) then
-        rows[#rows + 1] = { kind = kind, value = tostring(value), critical = critical or false }
+        rows[#rows + 1] = { kind = kind, value = tostring(value), critical = critical or false,
+            severity = severity or (critical and "critical" or "normal") }
     end
 end
 
@@ -105,7 +106,8 @@ function Data.rows(player, now, enabled)
             if weapon:haveChamber() and weapon:isRoundChambered() then loaded = loaded + 1 end
             local capacity = weapon:getMaxAmmo() + (weapon:haveChamber() and 1 or 0)
             add(rows, enabled, "ammo", math.max(0, loaded),
-                loaded <= 0 or loaded / capacity <= 0.15)
+                loaded <= 0 or loaded / capacity <= 0.15,
+                loaded <= 0 and "critical" or loaded / capacity <= 0.25 and "warning" or "normal")
             if weapon.isJammed and weapon:isJammed() then
                 add(rows, enabled, "jam", "JAM", true)
             end
@@ -120,11 +122,13 @@ function Data.rows(player, now, enabled)
         if weapon.getCondition and weapon.getConditionMax then
             local current, maximum = weapon:getCondition(), weapon:getConditionMax()
             if current and maximum and maximum > 0 and current / maximum < 0.2 then
-                add(rows, enabled, "condition", shortPercent(current / maximum))
+                add(rows, enabled, "condition", shortPercent(current / maximum), false,
+                    current <= 0 and "critical" or "warning")
             end
         end
     end
-    add(rows, enabled, "light", lightCharge(equippedLight(player)))
+    local charge = lightCharge(equippedLight(player))
+    add(rows, enabled, "light", charge, false, charge and charge <= 20 and "warning" or "normal")
 
     local body = player.getBodyDamage and player:getBodyDamage()
     if body then
@@ -132,14 +136,14 @@ function Data.rows(player, now, enabled)
             local health = body:getOverallBodyHealth()
             if health and health < 90 then
                 add(rows, enabled, "health", math.max(0, math.floor(health + 0.5)),
-                    health <= 30)
+                    health <= 30, health <= 30 and "critical" or "warning")
             end
         end
         if body.getNumPartsBleeding then
             local bleeding = body:getNumPartsBleeding()
             if bleeding and bleeding > 0 then
                 add(rows, enabled, "bleeding", math.floor(bleeding),
-                    bleeding >= 2 or (body.isNeckBleeding and body:isNeckBleeding()))
+                    bleeding >= 2 or (body.isNeckBleeding and body:isNeckBleeding()), "critical")
             end
         end
         if not enabled or enabled("wound") then
@@ -151,24 +155,20 @@ function Data.rows(player, now, enabled)
     if stats and CharacterStat then
         local endurance = CharacterStat.ENDURANCE and stats:get(CharacterStat.ENDURANCE)
         if endurance and endurance < 0.3 then
-            add(rows, enabled, "endurance", shortPercent(endurance))
+            add(rows, enabled, "endurance", shortPercent(endurance), false, "warning")
         end
         local hunger = CharacterStat.HUNGER and stats:get(CharacterStat.HUNGER)
         if hunger and hunger > 0.5 then
-            add(rows, enabled, "hunger", shortPercent(hunger))
+            add(rows, enabled, "hunger", shortPercent(hunger), false, "warning")
         end
         local thirst = CharacterStat.THIRST and stats:get(CharacterStat.THIRST)
         if thirst and thirst > 0.5 then
-            add(rows, enabled, "thirst", shortPercent(thirst))
+            add(rows, enabled, "thirst", shortPercent(thirst), false, "warning")
         end
         local moodles = player.getMoodles and player:getMoodles()
-        if CharacterStat.FATIGUE and MoodleType and MoodleType.TIRED and moodles
+        if MoodleType and MoodleType.TIRED and moodles
             and moodles:getMoodleLevel(MoodleType.TIRED) >= 3 then
-            local fatigue = stats:get(CharacterStat.FATIGUE)
-            if type(fatigue) == "number" and (not enabled or enabled("sleep")) then
-                rows[#rows + 1] = { kind = "sleep",
-                    fill = math.max(0, math.min(1, fatigue)) }
-            end
+            add(rows, enabled, "sleep", "SLEEP", false, "warning")
         end
     end
     local count = radarCount(now)

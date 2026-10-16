@@ -1,0 +1,144 @@
+local root = (... and ... ~= "") and ... or "."
+local F = assert(loadfile(root .. "/tests/support.lua"))(root)
+local player = F.player(0, {})
+local Context = require "RadialReach/Context"
+local Vehicle = require "RadialReach/Vehicle"
+local Inventory = require "RadialReach/Inventory"
+local Shortcuts = require "RadialReach/Shortcuts"
+local function object(x)
+    local square = { getX = function() return x or 10 end,
+        getY = function() return 20 end, getZ = function() return 0 end }
+    return { getSquare = function() return square end }
+end
+local function callback() return function() end end
+ISWorldObjectContextMenu = { onClimbThroughWindow = callback(), onToggleLight = callback(),
+    onActivateGenerator = callback(), onTakeWater = callback() }
+ISDisassembleMenu = { disassemble = callback() }
+ISVehiclePartMenu = { onTakeFuelNew = callback(), onTakeGasoline = callback(), onPumpGasoline = callback() }
+Perks = { Electricity = 1, Woodwork = 2, MetalWelding = 3 }
+ISMoveableDefinitions = { getInstance = function() return {
+    getScrapDefinition = function(material) return { perk = material } end } end }
+local entries = {}
+Context.entries = function(_, surrounding) assert(surrounding); return entries end
+Vehicle.available = function() return false end
+local function entry(name, command, receiver, ...)
+    return { label = name, enabled = true, action = "contextOption",
+        contextDescription = { command = command, receiver = receiver, args = { ... } } }
+end
+local function scrap(name, perk, x, tools)
+    local data = { object = object(x), moveProps = { material = perk, scrapUseTool = true },
+        resultScrap = { canScrap = tools ~= false, haveTool = tools ~= false, haveTool2 = tools ~= false } }
+    return entry(name, ISDisassembleMenu.disassemble, player, data), data
+end
+local radio, radioData = scrap("Radio", Perks.Electricity, 10)
+local chair, chairData = scrap("Chair", Perks.Woodwork, 11)
+local metal = scrap("Metal fence", Perks.MetalWelding, 10)
+local missing = scrap("Missing saw", Perks.Woodwork, 10, false)
+local disabled = scrap("Disabled parent", Perks.Woodwork, 10)
+entries = { radio, chair, metal, missing, { enabled = false, children = { disabled } } }
+local collected = Shortcuts.collect(player)
+assert(#collected == 2, "only enabled, tool-ready electrical and carpentry objects qualify")
+assert(not Shortcuts.pick(player), "dismantling must never leak onto Y")
+local x = Shortcuts.pick(player, nil, true)
+assert(x.children and #x.children == 2 and x.hint == "X: Choose item")
+assert(x.children[1].label == "Radio" and x.children[2].label == "Chair")
+radioData.resultScrap.haveTool2 = false
+assert(not radio.contextValidate(radio.contextDescription), "losing a tool invalidates native dispatch")
+assert(Shortcuts.refresh(player, x) and #x.children == 1 and x.children[1].label == "Chair")
+chairData.resultScrap.canScrap = false
+assert(not Shortcuts.refresh(player, x), "no stale dismantle choices remain")
+
+local near, far = object(10), object(11)
+for _, light in ipairs({ near, far }) do
+    light.canSwitchLight = function(self) return not self.unavailable end
+    light.isActivated = function(self) return self.active or false end
+end
+entries = { entry("Far light", ISWorldObjectContextMenu.onToggleLight, {}, far, 0),
+    entry("Near light", ISWorldObjectContextMenu.onToggleLight, {}, near, 0) }
+local y = Shortcuts.pick(player)
+assert(y.target == near and not y.children, "Y chooses the nearest eligible light")
+near.active = true
+assert(not Shortcuts.refresh(player, y), "a changed toggle intent must not dispatch the opposite action")
+local window = object(10)
+window.canClimbThrough = function(self, who) assert(who == player); return self.open end
+entries = { entry("Window", ISWorldObjectContextMenu.onClimbThroughWindow, {}, window, 0) }
+assert(not Shortcuts.pick(player))
+window.open = true
+assert(Shortcuts.pick(player).kind == "climbWindow")
+window.open = false
+assert(not entries[1].contextValidate(entries[1].contextDescription))
+local generator = object(10)
+generator.isActivated = function() return false end
+generator.getFuel = function(self) return self.fuel or 0 end
+generator.getCondition = function() return 100 end
+generator.isConnected = function(self) return self.connected end
+entries = { entry("Generator", ISWorldObjectContextMenu.onActivateGenerator, {}, true, generator, 0) }
+assert(not Shortcuts.pick(player))
+generator.fuel, generator.connected = 30, true
+assert(Shortcuts.pick(player).kind == "toggleGenerator")
+generator.connected = false
+assert(not Shortcuts.pick(player))
+
+local carried = {}
+Inventory.get = function() return { items = carried } end
+local function vessel(category)
+    local fluid = { getFreeCapacity = function(self) return self.full and 0 or 1 end,
+        isInputLocked = function(self) return self.locked end,
+        isEmpty = function(self) return not self.nonempty end,
+        isWaterOnlySource = function(self) return self.water end }
+    local item = { getDisplayCategory = function() return category end,
+        getFluidContainer = function() return fluid end, getDisplayName = function() return category end }
+    carried[item] = true
+    return item, fluid
+end
+local bottle, fluid = vessel("Water")
+local canteen = vessel("WaterContainer")
+local pot = vessel("Cooking")
+local source = object(10)
+entries = {}
+for _, item in ipairs({ bottle, canteen, pot }) do
+    entries[#entries + 1] = entry("Fill " .. item:getDisplayName(), ISWorldObjectContextMenu.onTakeWater, {}, source, nil, item, 0)
+end
+entries[#entries + 1] = entry("Fill All", ISWorldObjectContextMenu.onTakeWater, {}, source, { bottle, pot }, nil, 0)
+assert(#Shortcuts.collect(player) == 2, "only individual dedicated water containers qualify")
+fluid.nonempty = true
+assert(#Shortcuts.collect(player) == 1, "mixed or nonwater contents are excluded")
+fluid.nonempty, fluid.locked = false, true
+assert(#Shortcuts.collect(player) == 1)
+fluid.locked, fluid.full = false, true
+assert(#Shortcuts.collect(player) == 1)
+carried[canteen] = nil
+assert(not Shortcuts.pick(player), "containers must still be carried")
+
+local car, pump = object(10), object(11)
+pump.getPipedFuelAmount = function(self) return self.empty and 0 or 30 end
+local part = { getVehicle = function() return car end }
+ISVehiclePartMenu.getNearbyFuelPump = function() return pump end
+entries = { entry("Pump", ISVehiclePartMenu.onPumpGasoline, player, part) }
+assert(Shortcuts.pick(player).kind == "refuelPump")
+pump.empty = true
+assert(not Shortcuts.pick(player))
+entries = { entry("Siphon", ISVehiclePartMenu.onTakeGasoline, player, part) }
+assert(Shortcuts.pick(player).kind == "siphonGas")
+entries[1].enabled = false
+assert(not Shortcuts.pick(player), "native missing hose, container, power or engine checks cannot be bypassed")
+
+STA_PryOpen_ISContextMenu = { onPrySelect = callback() }
+STA_PryOpen_Utils = { getTargetCategory = function() return "Any supported category" end,
+    isCategoryEnabled = function() return true end, findUsableCrowbar = function() return true end,
+    meetsStrengthRequirement = function() return true end, isLockedWorldObject = function() return true end,
+    isBarricadedForPlayer = function() return false end }
+entries = { entry("Pry", STA_PryOpen_ISContextMenu.onPrySelect, { type = "world", obj = object(10), player = player }) }
+assert(Shortcuts.pick(player).kind == "pry", "use the optional mod's categories without a hardcoded subset")
+STA_PryOpen_Utils.meetsStrengthRequirement = function() return false end
+assert(not Shortcuts.pick(player))
+STA_PryOpen_ISContextMenu = nil
+assert(not Shortcuts.pick(player))
+
+ISContextMenu = { onGetUpAndThen = callback() }
+local raw = { onSelect = ISContextMenu.onGetUpAndThen, target = {},
+    param1 = ISWorldObjectContextMenu.onClimbThroughWindow, param2 = {}, param3 = window, param4 = 0 }
+local decoded = Context.describe(raw)
+assert(decoded.command == raw.param1 and decoded.receiver == raw.param2 and decoded.args[1] == window
+    and decoded.args[2] == 0, "classify stand-up wrappers without changing native dispatch")
+print("[RadialReach test] X dismantle filtering, Y targets, tools, water, fuel and optional pry eligibility passed")

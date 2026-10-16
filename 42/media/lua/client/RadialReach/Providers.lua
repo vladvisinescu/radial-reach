@@ -88,7 +88,7 @@ local function pages(choices, title)
     for index = 1, 7 do result[index] = choices[index] end
     local remaining = {}
     for index = 8, #choices do remaining[#remaining + 1] = choices[index] end
-    result[8] = { label = "More " .. title, children = pages(remaining, title) }
+    result[8] = { label = "More " .. title, navigation = "more", children = pages(remaining, title) }
     return result
 end
 
@@ -160,18 +160,18 @@ function Providers.build(player, now)
             if left.label ~= right.label then return left.label < right.label end
             return tostring(left.item:getID()) < tostring(right.item:getID())
         end)
-        entries[6] = { label = "Food", placeholder = "Food", children = pages(food, "food"),
+        entries[6] = { label = "Food", category = "food", placeholder = "Food", children = pages(food, "food"),
             enabled = #food > 0 and not inVehicle,
             texture = state.food[1] and state.food[1]:getTex() or nil }
     end
     if showContext then
         local prompts = getButtonPrompts(player:getPlayerNum())
         local context = prompts and prompts:getInteractOptionsButtonObjects(nil) or nil
-        entries[7] = { label = "Nearby actions", placeholder = "Actions",
+        entries[7] = { label = "Nearby actions", category = "context", placeholder = "Actions",
             action = "context", enabled = context ~= nil and not inVehicle }
     end
     if showVehicle then
-        entries[8] = { label = "Vehicle", placeholder = "Vehicle",
+        entries[8] = { label = "Vehicle", category = "vehicle", placeholder = "Vehicle",
             action = "vehicle", enabled = Vehicle.available(player) }
     end
     -- The native Weapon display category excludes tool weapons such as

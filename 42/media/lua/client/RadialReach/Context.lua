@@ -2,15 +2,25 @@ require "Context/ISContextManager"
 require "ISUI/ISContextMenu"
 local Context = {}
 
-local function objectsFor(player)
+local function objectsFor(player, surrounding)
     local prompts = getButtonPrompts(player:getPlayerNum())
-    local objects = prompts and prompts:getInteractOptionsButtonObjects(nil)
-    if not objects then return nil end
-    -- ISButtonPrompt reuses its LuaList, so snapshot the array before asking
-    -- it for targets again. Engine objects stay in this transient client UI.
-    local result = {}
-    for index, object in ipairs(objects.items) do result[index] = object end
-    return result
+    if not prompts then return nil end
+    local result, seen = {}, {}
+    local function add(direction)
+        local objects = prompts:getInteractOptionsButtonObjects(direction)
+        for _, object in ipairs(objects and objects.items or {}) do
+            if not seen[object] then
+                seen[object], result[#result + 1] = true, object
+            end
+        end
+    end
+    -- Use the game's adjacent interact targeting, including its wall rules.
+    -- Its LuaList is reused, so copy each direction before asking for another.
+    add(nil)
+    if surrounding and IsoDirections and IsoDirections.fromIndex then
+        for index = 0, 7 do add(IsoDirections.fromIndex(index)) end
+    end
+    return #result > 0 and result or nil
 end
 
 local function sameObjects(left, right)
@@ -45,11 +55,23 @@ local function pages(entries)
     local first, rest = {}, {}
     for index = 1, 7 do first[index] = entries[index] end
     for index = 8, #entries do rest[#rest + 1] = entries[index] end
-    first[8] = { label = "More actions", children = pages(rest) }
+    first[8] = { label = "More actions", navigation = "more", children = pages(rest) }
     return first
 end
 
-local function convert(menu, objects, path, seen)
+-- Decode the native stand-up wrapper for classification only. Dispatch keeps
+-- the original wrapper and all of its arguments, including nil positions.
+function Context.describe(option)
+    local result = { command = option.onSelect, receiver = option.target, args = {} }
+    for index = 1, 10 do result.args[index] = option["param" .. index] end
+    if ISContextMenu.onGetUpAndThen and result.command == ISContextMenu.onGetUpAndThen then
+        result.command, result.receiver = option.param1, option.param2
+        for index = 1, 10 do result.args[index] = option["param" .. (index + 2)] end
+    end
+    return result
+end
+
+local function convert(menu, objects, path, seen, surrounding)
     if seen[menu] then return {} end
     seen[menu] = true
     local entries = {}
@@ -64,12 +86,15 @@ local function convert(menu, objects, path, seen)
                 entry.action, entry.contextPath, entry.contextObjects = "contextOption", nextPath, objects
                 -- Keep the source callback and target for optional action ranking.
                 -- Dispatch still rebuilds the native menu in prepare().
-                entry.contextCommand, entry.contextTarget = option.onSelect, option.param1
-                entry.contextCategory, entry.contextKind = option.param2, option.param3
+                local description = Context.describe(option)
+                entry.contextDescription, entry.contextRawCommand = description, option.onSelect
+                entry.contextCommand, entry.contextTarget = description.command, description.args[1]
+                entry.contextCategory, entry.contextKind = description.args[2], description.args[3]
+                entry.contextSurrounding = surrounding
             end
             local child = option.subOption and menu:getSubMenu(option.subOption)
             if child then
-                entry.children = convert(child, objects, nextPath, seen)
+                entry.children = convert(child, objects, nextPath, seen, surrounding)
                 if #entry.children == 0 then entry.children = nil end
             end
             if not entry.action and not entry.children then entry.enabled = false end
@@ -80,14 +105,14 @@ local function convert(menu, objects, path, seen)
     return pages(entries)
 end
 
-function Context.entries(player)
-    local objects = objectsFor(player)
+function Context.entries(player, surrounding)
+    local objects = objectsFor(player, surrounding)
     if not objects then return {} end
     local menu
     local ok, result = pcall(function()
         menu = buildMenu(player, objects)
         if not menu then return {} end
-        return convert(menu, objects, {}, {})
+        return convert(menu, objects, {}, {}, surrounding)
     end)
     hideMenu(menu)
     if not ok then
@@ -99,7 +124,7 @@ end
 
 function Context.prepare(player, entry)
     entry.preparedContextOption = nil
-    local objects = objectsFor(player)
+    local objects = objectsFor(player, entry.contextSurrounding)
     if not entry.contextPath or not sameObjects(entry.contextObjects, objects) then return false end
     local menu
     local ok, option = pcall(function()
@@ -115,6 +140,7 @@ function Context.prepare(player, entry)
             end
         end
         if not selected or not selected.onSelect or selected.notAvailable or selected.isDisabled then return nil end
+        if entry.contextValidate and not entry.contextValidate(Context.describe(selected)) then return nil end
         local copy = { onSelect = selected.onSelect, target = selected.target }
         for index = 1, 10 do copy["param" .. index] = selected["param" .. index] end
         return copy

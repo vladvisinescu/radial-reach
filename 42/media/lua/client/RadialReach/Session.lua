@@ -10,7 +10,7 @@ local function page(entries, title)
         angles[index] = { center = start + (index - 0.5) * step, span = step }
     end
     return { title = title, entries = entries, angles = angles,
-        firstAngle = start, step = step }
+        firstAngle = start, step = step, children = {} }
 end
 
 function Session.new(entries, x, y)
@@ -30,9 +30,10 @@ function Session.sample(session, x, y)
         return
     end
     if length < Session.DEADZONE * Session.DEADZONE then
-        session.selected = nil
+        if not session.restored then session.selected = nil end
         return
     end
+    session.restored = nil
     session.latched = true
     local current = Session.page(session)
     local count = #current.entries
@@ -47,6 +48,7 @@ function Session.sample(session, x, y)
             edge = edge + current.angles[index].span
             if angle < edge or index == count then
                 session.selected = index
+                if current.entries[index].enabled ~= false then current.selected = index end
                 break
             end
         end
@@ -61,16 +63,37 @@ end
 
 function Session.enter(session)
     local entry = Session.highlighted(session)
-    if not entry or entry.enabled == false or not entry.children or #entry.children == 0 then return false end
-    session.pages[#session.pages + 1] = page(entry.children, entry.label)
-    session.selected, session.needsCenter = nil, true
+    if session.needsCenter or not entry or entry.enabled == false or not entry.children or #entry.children == 0 then return false end
+    local current = Session.page(session)
+    current.selected = session.selected
+    local child = current.children[entry]
+    if not child or child.entries ~= entry.children then
+        child = page(entry.children, entry.label)
+        child.category = entry.category or current.category
+        current.children[entry] = child
+    end
+    session.pages[#session.pages + 1] = child
+    session.selected, session.needsCenter = child.selected, true
+    session.restored = session.selected ~= nil
     return true
+end
+
+function Session.push(session, entries, title, category)
+    local current = Session.page(session)
+    current.selected = session.selected
+    local child = page(entries, title)
+    child.category = category
+    session.pages[#session.pages + 1] = child
+    session.selected, session.needsCenter, session.restored = nil, true, nil
+    session.latched = true
 end
 
 function Session.back(session)
     if #session.pages == 1 then return false end
-    table.remove(session.pages)
-    session.selected, session.needsCenter = nil, true
+    local leaving = table.remove(session.pages)
+    if session.selected then leaving.selected = session.selected end
+    session.selected, session.needsCenter = Session.page(session).selected, true
+    session.restored = session.selected ~= nil
     return true
 end
 

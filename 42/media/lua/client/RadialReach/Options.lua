@@ -1,6 +1,20 @@
 require "PZAPI/ModOptions"
 
 local modOptions = PZAPI.ModOptions:create("RadialReach", "Radial Reach")
+local appearance = modOptions:addComboBox("Appearance", "Visual preset",
+    "Changes wheel contrast, warning prominence and side-status opacity; indicator switches stay independent")
+appearance:addItem("Quiet")
+appearance:addItem("Balanced", true)
+appearance:addItem("High visibility")
+modOptions:addDescription(
+    "Quiet: Softer wheel contrast, subtler warnings, dimmer side status. <LINE> " ..
+    "Balanced (default): Standard contrast and brightness. <LINE> " ..
+    "High visibility: Stronger contrast, clearer warnings, brighter side status.")
+local profiles = {
+    { contrast = 0.80, warning = 0.65, sideText = 0.45, sideIcon = 0.80 },
+    { contrast = 1, warning = 1, sideText = 0.60, sideIcon = 1 },
+    { contrast = 1.28, warning = 2, sideText = 0.95, sideIcon = 1 },
+}
 local sectors = {
     hideHotbar = modOptions:addTickBox("HideHotbar", "Hide vanilla hotbar", false,
         "Keep saved hotbar slots and number-key shortcuts active"),
@@ -29,6 +43,10 @@ local sectors = {
 }
 
 local Options = {}
+
+function Options.visual()
+    return profiles[appearance:getValue()] or profiles[2]
+end
 
 function Options.enabled(sector)
     return sectors[sector]:getValue()

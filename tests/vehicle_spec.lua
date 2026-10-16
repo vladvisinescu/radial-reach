@@ -34,6 +34,9 @@ ISVehicleMenu = {
                 vehicle, "fresh", nil, F.argument or "first")
             menu:addSlice("Unavailable", nil, nil, vehicle)
         end
+        if F.includeHeadlights then menu:addSlice("Headlights", nil, ISVehicleMenu.onToggleHeadlights, current) end
+        if F.includeShutOff then menu:addSlice("Turn off engine", nil, ISVehicleMenu.onShutOff, current) end
+        if F.includeExit then menu:addSlice("Exit vehicle", nil, ISVehicleMenu.onExit, current) end
         menu:addToUIManager()
         setJoypadFocus(current:getPlayerNum(), menu)
         menu.hideWhenButtonReleased = 99
@@ -78,6 +81,56 @@ assert(#entries == 8 and entries[8].label == "More vehicle actions"
 assert(Vehicle.prepare(player, entries[8].children[1]))
 Vehicle.execute(entries[8].children[1])
 assert(received.first == 8, "pagination must retain the original native slice index")
+local exitCalls = 0
+ISVehicleMenu.onExit = function(current) assert(current == player); exitCalls = exitCalls + 1 end
+F.includeExit = true
+player.vehicle = vehicle
+entries = Vehicle.entries(player)
+assert(entries[1].vehicleCommand == ISVehicleMenu.onExit and entries[1].vehicleIndex == 11,
+    "Exit must occupy the top sector of the first page even when vanilla supplies it last")
+local Session = require "RadialReach/Session"
+local session = Session.new(entries, 0, 0)
+Session.sample(session, 0, -1)
+assert(Session.highlighted(session) == entries[1], "straight up must select Exit")
+assert(Vehicle.prepare(player, entries[1]))
+Vehicle.execute(entries[1])
+assert(exitCalls == 1, "pinned Exit must retain the fresh native callback and player argument")
+assert(entries[2].vehicleIndex == 1 and entries[8].children[1].vehicleIndex == 7,
+    "pinning Exit must preserve the other native actions and their dispatch indices")
+local shutOffCalls = 0
+ISVehicleMenu.onShutOff = function(current) assert(current == player); shutOffCalls = shutOffCalls + 1 end
+F.includeShutOff = true
+entries = Vehicle.entries(player)
+assert(entries[1].vehicleCommand == ISVehicleMenu.onExit
+    and entries[2].vehicleCommand == ISVehicleMenu.onShutOff and entries[2].vehicleIndex == 11,
+    "native engine shutoff must occupy the second clockwise slot after Exit before pagination")
+session = Session.new(entries, 0, 0)
+local angle = -math.pi / 2 + 2 * math.pi / #entries
+Session.sample(session, math.cos(angle), math.sin(angle))
+assert(Session.highlighted(session) == entries[2], "the sector clockwise from top must select shutoff")
+assert(Vehicle.prepare(player, entries[2]))
+Vehicle.execute(entries[2])
+assert(shutOffCalls == 1, "pinned shutoff must dispatch vanilla with the fresh player argument")
+local headlightsCalls = 0
+ISVehicleMenu.onToggleHeadlights = function(current) assert(current == player); headlightsCalls = headlightsCalls + 1 end
+F.includeHeadlights = true
+entries = Vehicle.entries(player)
+assert(entries[1].vehicleCommand == ISVehicleMenu.onExit
+    and entries[2].vehicleCommand == ISVehicleMenu.onShutOff
+    and entries[3].vehicleCommand == ISVehicleMenu.onToggleHeadlights,
+    "the first three clockwise sectors must be Exit, Shut Off and headlights")
+assert(Vehicle.prepare(player, entries[3]))
+Vehicle.execute(entries[3])
+assert(headlightsCalls == 1, "pinned headlights must retain vanilla's toggle callback")
+F.includeHeadlights = false
+assert(not Vehicle.prepare(player, entries[3]), "removed headlights must fail revalidation")
+F.includeShutOff = false
+assert(not Vehicle.prepare(player, entries[2]), "an engine state change removing shutoff must reject dispatch")
+assert(Vehicle.entries(player)[2].vehicleIndex == 1,
+    "no engine-off action should be fabricated when vanilla does not offer it")
+F.includeExit = false
+assert(not Vehicle.prepare(player, entries[1]), "a removed Exit action must never dispatch stale data")
+player.vehicle = nil
 F.many = false
 F.failBuild = true
 local nativePrint, buildError = print, nil

@@ -13,7 +13,8 @@ F.prompts[0].available = true
 F.axisX, F.axisY, F.rt = 0, 0, false
 F.moveX, F.moveY = 0, 0
 Joypad = { DPadLeft = 1, RBumper = 2, AButton = 3, BButton = 4, XButton = 5,
-    LBumper = 6, Start = 7, Back = 8, YButton = 9 }
+    LBumper = 6, Start = 7, Back = 8, YButton = 9,
+    Texture = { YButton = { path = "native-Y" }, XButton = { path = "native-X" } } }
 F.joypad = { id = 2, player = 0 }
 JoypadState = { players = { F.joypad } }
 getJoypadData = function() return F.joypad end
@@ -25,16 +26,20 @@ getJoypadAimingAxisY = function() return F.axisY end
 getJoypadMovementAxisX = function() return F.moveX end
 getJoypadMovementAxisY = function() return F.moveY end
 isJoypadRTPressed = function() return F.rt end
-Keyboard = { KEY_V = 47, KEY_LSHIFT = 42, KEY_RSHIFT = 54, KEY_ESCAPE = 1, KEY_Y = 21 }
+Keyboard = { KEY_V = 47, KEY_LSHIFT = 42, KEY_RSHIFT = 54, KEY_ESCAPE = 1, KEY_Y = 21, KEY_X = 45 }
 isKeyDown = function(key) return F.keys and F.keys[key] or false end
 GameKeyboard = { eatKeyPress = function(key) F.eatenKey = key end }
 getPlayerRadialMenu = function() return { isReallyVisible = function() return F.nativeRadialVisible end } end
 ISVehicleMenu = { getVehicleToInteractWith = function(current)
     return current:getVehicle() or current.nearVehicle
 end }
-UIFont = { Small = "Small", Code = "Code" }
+UIFont = { Small = "Small", Medium = "Medium", Code = "Code" }
+getTextManager = function() return { getFontHeight = function(_, font)
+    return font == UIFont.Medium and 20 or 14
+end, MeasureStringX = function(_, font, text) return #text * (font == UIFont.Medium and 8 or 6) end } end
 getTexture = function(path)
-    assert(path == "media/ui/craftingMenus/Icon_List.png")
+    assert(path == "media/ui/craftingMenus/Icon_List.png"
+        or path == "media/textures/RadialReach/VehicleKey.png")
     return { path = path }
 end
 ISPanelJoypad = {}
@@ -56,10 +61,11 @@ function ISPanelJoypad:drawPolygon(_, ...)
     self.drawing[#self.drawing + 1] = {
         alpha = values[12], red = values[9], green = values[10], blue = values[11] }
 end
-function ISPanelJoypad:drawTextureScaledAspect(texture, x, y, width, height, alpha)
+function ISPanelJoypad:drawTextureScaledAspect(texture, x, y, width, height, alpha, red, green, blue)
     self.textureDraws = self.textureDraws or {}
     self.textureDraws[#self.textureDraws + 1] = { texture = texture.path,
-        x = x, y = y, width = width, height = height, alpha = alpha }
+        x = x, y = y, width = width, height = height, alpha = alpha,
+        red = red, green = green, blue = blue }
 end
 local function recordText(self, value, x, y, red, green, blue, alpha, alignment, font)
     assert(x >= 0 and x < self.width and y >= 0 and y < self.height)
@@ -159,16 +165,16 @@ assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
     and wheel.y + wheel.height <= 800, "the wheel must fit the entire Steam Deck viewport")
 wheel:prerender()
 assert(#wheel.drawing <= 200, "cached radial and center geometry must keep active draw calls bounded")
-assert(#wheel.drawing == 48 and wheel.drawing[1].alpha == 0.78
+assert(#wheel.drawing == 49 and wheel.drawing[1].alpha == 0.92
     and wheel.drawing[5].alpha == 0.12 and not wheel.centerVisible,
     "controller opening must show sectors without the center before stick selection")
 local contextIcon
 for _, draw in ipairs(wheel.textureDraws or {}) do
     if draw.texture == "media/ui/craftingMenus/Icon_List.png" then contextIcon = draw end
 end
-assert(contextIcon and contextIcon.alpha == 0.50
-    and contextIcon.width == 32 and contextIcon.height == 32,
-    "the Context list icon must remain smaller and quieter than equipment icons")
+assert(contextIcon and contextIcon.alpha == 0.65
+    and contextIcon.width == 42 and contextIcon.height == 42,
+    "the Context list icon must use the larger sector size while keeping its muted opacity")
 assert(wheel.centerFaces[1].outline[3] - wheel.centerFaces[1].outline[1] == 2
     and wheel.centerFaces[1].outline[3] == wheel.layoutData.center + wheel.layoutData.inner - 2,
     "the green center border must stay thin at two pixels wide")
@@ -203,7 +209,7 @@ assert(wheel.open and math.abs(wheel.idleOpacity - 0.5) < 0.001,
     "the idle fade must take longer than an instant close")
 wheel.drawing = {}
 wheel:prerender()
-assert(math.abs(wheel.drawing[1].alpha - 0.39) < 0.001,
+assert(math.abs(wheel.drawing[1].alpha - 0.46) < 0.001,
     "the whole wheel must fade together")
 F.axisY = -1
 F.now = 5460
@@ -224,7 +230,7 @@ assert(not wheel.centerVisible and not wheel.session.selected,
     "the center must disappear when the right stick returns to neutral")
 wheel.drawing = {}
 wheel:prerender()
-assert(#wheel.drawing == 48, "neutral input must leave only the wheel sectors visible")
+assert(#wheel.drawing == 49, "neutral input must leave only the wheel sectors visible")
 F.now = 11171
 wheel:update()
 assert(not wheel.open and not F.joypad.focus and F.buttonsActive,
@@ -269,11 +275,12 @@ for _, record in ipairs(wheel.textRecords) do
             and math.abs(record.y - wheel.layoutData.center) < wheel.layoutData.inner,
             "center readout must stay padded inside its curved border")
         local value = record.alignment == "right"
-        local color = value and Theme.light1 or Theme.light3
-        assert(record.font == UIFont.Small and record.red == color[1]
+        local primary = record.value == "Ammo" or record.value == "8/15"
+        local color = value and primary and Theme.light1 or Theme.light3
+        assert(record.font == (value and primary and UIFont.Medium or UIFont.Small) and record.red == color[1]
             and record.green == color[2] and record.blue == color[3]
-            and record.alpha == (value and 0.94 or 0.62),
-            "central data must use the slim font with brighter right-aligned values")
+            and record.alpha == (value and (primary and 0.98 or 0.78) or (primary and 0.62 or 0.48)),
+            "center hierarchy must emphasize ammo and mute supporting condition details")
     end
 end
 assert(titleX and ammoX and conditionX and ammoValueX and conditionValueX
@@ -290,7 +297,7 @@ assert(dividers == 0 and progress == 2,
 local function countMarkers(preview)
     local equipped, warningFaces = 0, 0
     for _, polygon in ipairs(preview.drawing) do
-        if polygon.red == Theme.light1[1] and polygon.green == Theme.light1[2]
+        if polygon.red == Theme.green[1] and polygon.green == Theme.green[2]
             and polygon.alpha == 0.88 then equipped = equipped + 1 end
         if polygon.red == Theme.orange[1] and polygon.green == Theme.orange[2]
             and polygon.alpha == 0.40 then warningFaces = warningFaces + 1 end
@@ -316,7 +323,7 @@ wheel.drawing = {}
 wheel:prerender()
 local equipped, warning = countMarkers(wheel)
 assert(equipped == 1 and warning == 1 and #wheel.drawing <= 200,
-    "a held low-ammo weapon needs separate cream and orange markers within the draw budget")
+    "a held low-ammo weapon needs separate sage and amber markers within the draw budget")
 rifle.ammo, rifle.condition = 7, 2
 wheel.drawing = {}
 wheel:prerender()
@@ -366,7 +373,7 @@ F.hotbars[0].attachedItems[1] = nil
 controller:onReleaseLeft()
 assert(wheel.open and wheel.notice and F.hotbars[0].equips == 3,
     "release confirmation must recheck a hotbar assignment changed while open")
-controller:onPressButton(Joypad.XButton)
+controller:onPressButton(Joypad.BButton)
 F.hotbars[0].attachedItems[1] = rifle
 F.axisY = 0
 ISInventoryPaneContextMenu = { eatItem = function(item, portion, playerNum)
@@ -393,7 +400,7 @@ assert(not wheel.open and F.eatCalls == 1 and F.buttonsActive,
 F.axisY = 0
 controller:onPressLeft()
 wheel = F.joypad.focus
-controller:onPressButton(Joypad.XButton)
+controller:onPressButton(Joypad.BButton)
 controller:onPressLeft()
 assert(not F.joypad.focus, "cancel while holding Left must suppress reopening from key repeat")
 controller:onReleaseLeft()
@@ -698,7 +705,8 @@ local centerProvider = require "RadialReach/CenterAction"
 local originalPick, originalPrepare, originalExecute =
     centerProvider.pick, centerProvider.prepare, centerProvider.execute
 local centerCalls = 0
-centerProvider.pick = function() return { kind = "test", label = "Suggested action", target = player } end
+centerProvider.pick = function() return { kind = "test", label = "Suggested action",
+    hint = "Y: Driver seat", target = player } end
 centerProvider.prepare = function() return true end
 centerProvider.execute = function() centerCalls = centerCalls + 1 end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
@@ -707,6 +715,8 @@ wheel:prerender()
 assert(#wheel.drawing <= 200 and wheel.centerVisible
     and table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
     "an available suggestion must appear in the center before any selection")
+assert(table.concat(wheel.drawnTexts, "|"):find("Driver seat", 1, true),
+    "an available entry suggestion must advertise Y inside the center")
 local suggestionCentered = false
 for _, record in ipairs(wheel.textRecords or {}) do
     if record.value == "Suggested action" and record.alignment == "center"
@@ -725,6 +735,8 @@ wheel:prerender()
 assert(table.concat(wheel.drawnTexts, "|"):find(wheel.session.pages[1].entries[1].label, 1, true)
     and not table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
     "selected item details must take the center while a suggestion remains available")
+assert(not table.concat(wheel.drawnTexts, "|"):find("Driver seat", 1, true),
+    "the Y suggestion hint must not overlap selected-sector details")
 wheel:selectMouse(middle, middle)
 assert(wheel.centerVisible and not wheel.session.selected,
     "the available suggestion must return when the pointer leaves the sector")
@@ -782,6 +794,66 @@ controller:onReleaseLeft()
 assert(centerCalls == 3 and not wheel.open,
     "Y may trigger a suggestion without requiring a stick selection")
 F.axisX = 0
+local originalDismantle = centerProvider.dismantle
+centerProvider.dismantle = function() return { kind = "shortcutChoices", label = "Dismantle nearby item",
+    hint = "X: Choose item", children = { { label = "Radio", action = "contextOption" },
+        { label = "Chair", action = "contextOption" } } } end
+controller:onPressLeft()
+wheel = F.joypad.focus
+wheel.drawnTexts = {}
+wheel:prerender()
+assert(table.concat(wheel.drawnTexts, "|"):find("Choose item", 1, true)
+    and table.concat(wheel.drawnTexts, "|"):find("Driver seat", 1, true),
+    "both available shortcut hints must fit inside the neutral center")
+local yHint, xHint
+for _, record in ipairs(wheel.textRecords) do
+    if record.value == "Driver seat" then yHint = record end
+    if record.value == "Choose item" then xHint = record end
+end
+assert(yHint and xHint and yHint.font == UIFont.Medium and xHint.font == UIFont.Small
+    and yHint.alpha > xHint.alpha and yHint.y < xHint.y,
+    "Y must be larger and brighter, with X faded below it")
+local yBadge, xBadge
+for _, draw in ipairs(wheel.textureDraws or {}) do
+    if draw.texture == "native-Y" then yBadge = draw end
+    if draw.texture == "native-X" then xBadge = draw end
+end
+assert(yBadge and xBadge and yBadge.width == 28 and xBadge.width == 20
+    and yBadge.alpha > xBadge.alpha and yBadge.y < xBadge.y,
+    "shortcut hints must use vanilla button glyphs with a larger primary Y badge")
+controller:onPressButton(Joypad.XButton)
+assert(wheel.open and #wheel.session.pages == 2 and #wheel.session.pages[2].entries == 2
+    and centerCalls == 3, "X opens only the dismantle chooser without dispatching Y")
+controller:onReleaseLeft()
+assert(wheel.open, "releasing D-pad after opening the chooser must not perform an action")
+controller:onPressButton(Joypad.BButton)
+assert(#wheel.session.pages == 1, "B returns from dismantling to the root")
+controller:onPressButton(Joypad.BButton)
+centerProvider.dismantle = originalDismantle
+controller:onReleaseLeft()
+controller.left = true
+local beforeQuick = centerCalls
+controller:onPressButton(Joypad.YButton)
+assert(centerCalls == beforeQuick + 1 and not F.joypad.focus and controller.radialReachLeftHeld,
+    "a held Left+Y chord before the display callback must open, recheck and dispatch once")
+controller:onPressLeft()
+assert(not F.joypad.focus and centerCalls == beforeQuick + 1,
+    "the later D-pad callback must not reopen after a quick shortcut")
+controller:onPressButton(Joypad.YButton)
+assert(not F.joypad.focus and centerCalls == beforeQuick + 1,
+    "another Y press during the same Left hold must not reopen or redispatch")
+controller.left = false
+controller:onReleaseLeft()
+controller:onPressButton(Joypad.YButton)
+assert(not F.joypad.focus and centerCalls == beforeQuick + 1,
+    "Y without held Left must keep its native gameplay behavior")
+controller.left = true
+F.joypad.isDoingNavigation = true
+controller:onPressButton(Joypad.YButton)
+assert(not F.joypad.focus and centerCalls == beforeQuick + 1,
+    "a fast chord must not intercept controller navigation")
+F.joypad.isDoingNavigation = false
+controller.left = false
 centerProvider.pick, centerProvider.prepare, centerProvider.execute =
     originalPick, originalPrepare, originalExecute
 
@@ -922,10 +994,113 @@ for _, held in ipairs({
     wheel:close()
 end
 
+-- Native submenu categories must remain distinguishable before selection.
+local iconSession = require "RadialReach/Session"
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+wheel.session = iconSession.new({
+    { label = "Gardening", children = { { label = "Dig" } } },
+    { label = "Craft", children = { { label = "Make" } }, texture = { path = "test/craft" } },
+    { label = "More actions", navigation = "more", children = { { label = "Next" } } },
+}, 0, 0)
+wheel:rebuildGeometry()
+wheel.drawnTexts, wheel.textureDraws = {}, {}
+wheel:prerender()
+local visibleLabels = table.concat(wheel.drawnTexts, "|")
+assert(visibleLabels:find("Gardening", 1, true) and visibleLabels:find("More actions", 1, true),
+    "native text-only categories and pagination must retain visible identifying labels")
+local nativeIcon
+for _, draw in ipairs(wheel.textureDraws) do
+    if draw.texture == "test/craft" then nativeIcon = draw end
+end
+assert(nativeIcon and nativeIcon.width == 42, "native submenu artwork must be preserved")
+wheel:close()
+
+-- Menu identity and category marks survive nested navigation during one opening.
+local Session = require "RadialReach/Session"
+local options = PZAPI.ModOptions.Dict.RadialReach.dict
+local nested = { label = "More actions", navigation = "more", children = {
+    { label = "Inspect", action = "test", texture = { path = "test/action" } } } }
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+wheel.session = Session.new({ { label = "Nearby actions", category = "context", children = { nested } } }, 0, 0)
+wheel.session.selected = 1
+wheel:enter()
+local remembered = Session.page(wheel.session)
+wheel:selectMouse(wheel.geometry[1].x, wheel.geometry[1].y)
+local mouseX, mouseY = wheel.geometry[1].x, wheel.geometry[1].y
+wheel:enter()
+assert(Session.page(wheel.session).category == "context")
+F.now = F.now + 100
+wheel.textureDraws = {}
+wheel:prerender()
+local submenuIcon
+for _, draw in ipairs(wheel.textureDraws) do
+    if draw.texture == "test/action" then submenuIcon = draw end
+end
+assert(submenuIcon and submenuIcon.width == 42 and submenuIcon.height == 42
+    and submenuIcon.x + 21 == wheel.geometry[1].x
+    and submenuIcon.y + 21 == wheel.geometry[1].y,
+    "nested action icons must use the larger centered sector size")
+wheel:back()
+assert(Session.page(wheel.session) == remembered and wheel.session.selected == 1)
+wheel:selectMouse(mouseX, mouseY)
+assert(wheel.session.selected == 1, "stationary pointer must retain the restored highlight")
+F.now = F.now + 100
+wheel.textureDraws = {}
+wheel:prerender()
+local categoryMark
+for _, draw in ipairs(wheel.textureDraws) do
+    if draw.width == 18 and draw.height == 18 then categoryMark = draw end
+end
+assert(categoryMark and categoryMark.y < wheel.layoutData.center
+    and categoryMark.y > wheel.layoutData.center - wheel.layoutData.inner,
+    "the parent category mark must remain inside the center's upper edge")
+assert(categoryMark.red == 1 and categoryMark.green == 1 and categoryMark.blue == 1
+    and math.abs(categoryMark.alpha - 0.40) < 0.001,
+    "category marks must use faded white rather than the category accent color")
+wheel.idleOpacity = 0.5
+wheel.textureDraws = {}
+wheel:prerender()
+for _, draw in ipairs(wheel.textureDraws) do
+    if draw.width == 18 then
+        assert(math.abs(draw.alpha - categoryMark.alpha * 0.5) < 0.001,
+            "category marks must fade at the same rate as the wheel")
+    end
+end
+wheel.centerVisible = false
+wheel.textureDraws = {}
+wheel:prerender()
+for _, draw in ipairs(wheel.textureDraws) do
+    assert(draw.width ~= 18, "neutral must hide category marks together with the center")
+end
+wheel.idleOpacity, wheel.centerVisible = 1, true
+local balancedAlpha
+for index = 1, 3 do
+    options.Appearance:setValue(index)
+    wheel.drawing = {}
+    wheel:prerender()
+    if index == 1 then
+        assert(wheel.drawing[1].alpha < 0.98)
+    elseif index == 2 then
+        balancedAlpha = wheel.drawing[1].alpha
+        assert(balancedAlpha == 0.98)
+    else
+        assert(wheel.drawing[1].alpha > balancedAlpha and wheel.drawing[1].alpha <= 1)
+    end
+end
+options.Appearance:setValue(2)
+wheel:close()
+wheel.textureDraws, wheel.drawing = {}, {}
+wheel:prerender()
+wheel:drawCategory("context")
+assert(#wheel.textureDraws == 0 and #wheel.drawing == 0 and not wheel.centerVisible,
+    "closed wheels must not draw an orphan category mark or any ring geometry")
+
 assert(loot:renderdetails(false) == "NATIVE_LOOT" and dots == 1 and texts[1] == "Nails (2)",
     "loot dots must annotate names without changing text, rows or vanilla return values")
 assert(dotColor[1] == Theme.green[1] and dotColor[2] == Theme.green[2]
-    and dotColor[3] == Theme.green[3], "loot dots must use the shared Gruvbox accent")
+    and dotColor[3] == Theme.green[3], "loot dots must use the shared sage accent")
 local scans = F.scans
 for _ = 1, 50 do loot:renderdetails(false) end
 assert(F.scans == scans, "drawing many loot rows must not rescan carried bags per frame")

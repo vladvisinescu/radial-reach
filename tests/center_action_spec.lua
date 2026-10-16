@@ -42,7 +42,25 @@ assert(not CenterAction.pick(player), "no pry suggestion should remain when the 
 STA_PryOpen_ISContextMenu = { onPrySelect = pryCommand }
 contextEntries = {}
 
-local vehicle = { getBestSeat = function() return 0 end }
+local driverDoor = { installed = true, locked = false, open = false }
+function driverDoor:getInventoryItem() return self.installed end
+function driverDoor:getDoor() return self end
+function driverDoor:isOpen() return self.open end
+function driverDoor:isLocked() return self.locked end
+local passengerDoor = setmetatable({}, { __index = driverDoor })
+local vehicle = { part = driverDoor, bestSeat = 0 }
+function vehicle:getBestSeat() return self.bestSeat end
+function vehicle:getUseablePart() return self.part end
+function vehicle:getMaxPassengers() return 2 end
+function vehicle:getPassengerDoor(seat) return seat == 0 and driverDoor or passengerDoor end
+function vehicle:getPassengerDoor2(seat) return seat == 0 and self.secondaryDoor or nil end
+function vehicle:isPassengerUseDoor2() return self.useSecondDoor or false end
+function vehicle:isSeatInstalled(seat) return self.missingSeat ~= seat end
+function vehicle:isSeatOccupied(seat) return self.occupiedSeat == seat end
+function vehicle:isEnterBlocked() return self.blocked or false end
+function vehicle:isEnterBlocked2() return self.blockedSecond or false end
+function vehicle:canUnlockDoor() return self.unlockable or false end
+function vehicle:isKeyIsOnDoor() return self.keyOnDoor or false end
 player.nearVehicle = vehicle
 ISVehicleMenu.getVehicleToInteractWith = function() return player.nearVehicle end
 local enterCalls = 0
@@ -51,24 +69,75 @@ ISVehicleMenu.onEnter = function(_, target, seat)
     enterCalls = enterCalls + 1
 end
 candidate = CenterAction.pick(player)
-assert(candidate and candidate.kind == "enterVehicle", "a free seat should suggest direct car entry")
+assert(candidate and candidate.kind == "enterVehicle" and candidate.seat == 0
+    and candidate.hint == "Y: Driver seat", "an accessible driver door should suggest direct driver-seat entry")
 assert(CenterAction.prepare(player, candidate))
 CenterAction.execute(player, candidate)
 assert(enterCalls == 1, "car entry should use vanilla's direct enter callback")
+-- Availability is checked on open and again on confirm, without changing world state.
+vehicle.bestSeat = 1
+assert(CenterAction.pick(player).seat == 0,
+    "the actual driver door must determine the seat rather than a different best-seat fallback")
+vehicle.occupiedSeat = 0
+assert(not CenterAction.pick(player) and not CenterAction.prepare(player, candidate),
+    "an occupied driver seat must never silently substitute a passenger seat")
+vehicle.bestSeat = 0
+vehicle.occupiedSeat, vehicle.missingSeat = nil, 0
+assert(not CenterAction.pick(player), "a removed driver seat must not be suggested")
+vehicle.missingSeat, vehicle.blocked = nil, true
+assert(not CenterAction.pick(player), "a blocked driver entrance must not be suggested")
+vehicle.blocked, player.blockedMovement = false, true
+assert(not CenterAction.pick(player), "movement restrictions must suppress car entry")
+player.blockedMovement = false
+driverDoor.locked = true
+assert(not CenterAction.pick(player) and not CenterAction.prepare(player, candidate),
+    "a newly locked door without a native unlock route must fail revalidation")
+vehicle.unlockable = true
+assert(CenterAction.pick(player).seat == 0 and CenterAction.prepare(player, candidate),
+    "a closed locked door that vanilla can unlock remains enterable")
+vehicle.unlockable, vehicle.keyOnDoor = false, true
+assert(CenterAction.pick(player).seat == 0, "vanilla's key-in-door route must remain available")
+vehicle.keyOnDoor, driverDoor.open = false, true
+assert(CenterAction.pick(player).seat == 0, "an open door need not be unlocked to enter")
+driverDoor.open, driverDoor.installed = false, false
+assert(CenterAction.pick(player).seat == 0, "a removed door must not impose a stale lock restriction")
+driverDoor.installed, driverDoor.locked = true, false
+vehicle.part = {}
+assert(not CenterAction.pick(player), "standing at a trunk must not offer driver-seat entry")
+vehicle.part = driverDoor
+vehicle.secondaryDoor = setmetatable({}, {__index = driverDoor})
+vehicle.part, vehicle.useSecondDoor = vehicle.secondaryDoor, true
+assert(CenterAction.pick(player).seat == 0)
+vehicle.blockedSecond = true
+assert(not CenterAction.pick(player), "secondary door entry must use its native blocked check")
+vehicle.part, vehicle.useSecondDoor, vehicle.blockedSecond = driverDoor, false, false
+local usableVehicle = player.getUseableVehicle
+player.getUseableVehicle = function() return nil end
+assert(not CenterAction.pick(player), "a merely nearby vehicle is insufficient without native usable access")
+player.getUseableVehicle = usableVehicle
+player.vehicle = vehicle
+assert(not CenterAction.pick(player), "already seated players must not receive an enter suggestion")
+player.vehicle = nil
+assert(enterCalls == 1, "availability checks must not queue any entry actions")
 player.nearVehicle = nil
 assert(not CenterAction.prepare(player, candidate), "moving away must invalidate a car entry")
 
 player.nearVehicle = vehicle
+vehicle.part, vehicle.bestSeat = passengerDoor, 1
 ISVehicleMenu.onAttachTrailer = function() end
 attachEntry = { label = "Attach trailer", action = "vehicleOption", enabled = true,
     vehicleCommand = ISVehicleMenu.onAttachTrailer, vehicleTarget = vehicle }
 vehicleEntries = { attachEntry }
 candidate = CenterAction.pick(player)
 assert(candidate and candidate.kind == "attachTrailer" and candidate.entry == attachEntry,
-    "a native towing option should outrank ordinary car entry")
+    "a native towing option should retain priority over ordinary passenger entry")
 assert(CenterAction.prepare(player, candidate))
 CenterAction.execute(player, candidate)
 assert(executed == 2, "towing should dispatch through the native vehicle provider")
+vehicle.part, vehicle.bestSeat = driverDoor, 0
+assert(CenterAction.pick(player).kind == "enterVehicle" and CenterAction.pick(player).seat == 0,
+    "an available driver door must prioritize entry over the general towing suggestion")
+vehicle.part, vehicle.bestSeat = passengerDoor, 1
 vehicleEntries = { attachEntry, { label = "Attach another trailer", action = "vehicleOption",
     enabled = true, vehicleCommand = ISVehicleMenu.onAttachTrailer, vehicleTarget = vehicle } }
 assert(CenterAction.pick(player).kind == "enterVehicle",

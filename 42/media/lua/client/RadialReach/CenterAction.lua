@@ -2,6 +2,7 @@ require "ISUI/ISWorldObjectContextMenu"
 local Context = require "RadialReach/Context"
 local Vehicle = require "RadialReach/Vehicle"
 local Providers = require "RadialReach/Providers"
+local Shortcuts = require "RadialReach/Shortcuts"
 local CenterAction = {}
 
 local function visit(entries, callback)
@@ -85,11 +86,20 @@ end
 function CenterAction.pick(player)
     if not player or player:isDead() then return nil end
     local inVehicle = player:getVehicle() ~= nil
+    local enterTarget, enterSeat
+    if not inVehicle then enterTarget, enterSeat = Vehicle.entrySeat(player) end
+    if enterSeat == 0 then
+        return { kind = "enterVehicle", label = "Enter car", hint = "Y: Driver seat",
+            target = enterTarget, seat = enterSeat }
+    end
     local nearbyStove = not inVehicle and stove(player) or nil
     if not inVehicle then
         if nearbyStove and nearbyStove:Activated() then
             return { kind = "ovenOff", label = "Turn off oven", target = nearbyStove }
         end
+
+        local shortcut = Shortcuts.pick(player)
+        if shortcut then return shortcut end
 
         -- The optional mod owns all pry eligibility and execution. Its action
         -- must already be offered and enabled by the native context menu.
@@ -121,13 +131,9 @@ function CenterAction.pick(player)
                 target = pry.vehicleTarget, entry = pry }
         end
 
-        local vehicle = ISVehicleMenu.getVehicleToInteractWith(player)
-        if vehicle and vehicle.getBestSeat then
-            local seat = vehicle:getBestSeat(player)
-            if seat and seat >= 0 then
-                return { kind = "enterVehicle", label = "Get in car",
-                    target = vehicle, seat = seat }
-            end
+        if enterTarget then
+            return { kind = "enterVehicle", label = "Enter car", hint = "Y: Passenger seat",
+                target = enterTarget, seat = enterSeat }
         end
         if nearbyStove and not nearbyStove:Activated() then
             return { kind = "ovenOn", label = "Turn on oven", target = nearbyStove }
@@ -143,8 +149,17 @@ function CenterAction.pick(player)
     return nil
 end
 
+function CenterAction.dismantle(player)
+    if not player or player:isDead() then return nil end
+    return Shortcuts.pick(player, nil, true)
+end
+
 function CenterAction.prepare(player, candidate)
     if not candidate then return false end
+    if candidate.shortcut then
+        if not Shortcuts.refresh(player, candidate) then return false end
+        return candidate.children ~= nil or Providers.available(player, candidate.entry, getTimestampMs())
+    end
     local fresh = CenterAction.pick(player)
     if not fresh or fresh.kind ~= candidate.kind or fresh.target ~= candidate.target
         or fresh.seat ~= candidate.seat then return false end

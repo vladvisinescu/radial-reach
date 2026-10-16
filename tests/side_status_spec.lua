@@ -43,7 +43,8 @@ local Data = require "RadialReach/SideStatusData"
 local SideStatus = require "RadialReach/SideStatus"
 local inventoryScans = F.scans
 local rows = Data.rows(player, F.now)
-assert(#rows == 1 and rows[1].kind == "ammo" and rows[1].value == "8",
+assert(#rows == 1 and rows[1].kind == "ammo" and rows[1].value == "8"
+    and rows[1].severity == "normal",
     "equipped ranged ammo must be a short loaded count including the chamber")
 rifle.condition, rifle.maxCondition = 21, 100
 assert(#Data.rows(player, F.now) == 1,
@@ -53,7 +54,8 @@ assert(#Data.rows(player, F.now) == 1,
     "condition at exactly 20 percent must remain hidden")
 rifle.condition = 19
 rows = Data.rows(player, F.now)
-assert(#rows == 2 and rows[2].kind == "condition" and rows[2].value == "19",
+assert(#rows == 2 and rows[2].kind == "condition" and rows[2].value == "19"
+    and rows[2].severity == "warning" and not rows[2].critical,
     "condition below 20 percent must show a whole number without a percent sign")
 rifle.condition = 0
 rows = Data.rows(player, F.now)
@@ -94,9 +96,9 @@ assert(panel.textInset == 24,
 assert(panel.texts[2].red == Theme.light1[1]
     and panel.texts[2].green == Theme.light1[2]
     and panel.texts[2].blue == Theme.light1[3]
-    and panel.rects[4].red == Theme.light2[1]
-    and panel.rects[4].green == Theme.light2[2]
-    and panel.rects[4].blue == Theme.light2[3],
+    and panel.rects[4].red == Theme.light1[1]
+    and panel.rects[4].green == Theme.light1[2]
+    and panel.rects[4].blue == Theme.light1[3],
     "side values and icons must share the Gruvbox palette")
 assert(panel.rowHeight == 23 and panel.texts[4].y - panel.texts[2].y == 23,
     "all rows must share spacing derived from the active font")
@@ -306,36 +308,35 @@ function player:getMoodles()
 end
 assert(not valueFor(Data.rows(player, F.now), "sleep")
     and #Data.rows(player, F.now) == 0,
-    "sleep bar must stay hidden below the two highest tiredness levels")
+    "sleep hint must stay hidden below the two highest tiredness levels")
 player.tiredLevel = 3
 rows = Data.rows(player, F.now)
-assert(#rows == 1 and rows[1].kind == "sleep" and rows[1].fill == 0.75
-    and rows[1].value == nil, "sleep need should use native fatigue without a percentage")
+assert(#rows == 1 and valueFor(rows, "sleep") == "SLEEP",
+    "the two highest tiredness levels should show a simple sleep hint")
 F.forwardX, F.forwardY = 1, 0
 panel.fade = nil
 panel.rects = {}
+panel.texts = {}
 panel:update()
 panel:prerender()
-local shadow, fill = panel.rects[#panel.rects - 1], panel.rects[#panel.rects]
-assert(fill.width == math.floor(64 * 0.75 + 0.5)
-    and fill.x + fill.width == 112 - panel.textInset
-    and shadow.x == fill.x + 1,
-    "facing right should fill the sleep bar toward the right-aligned edge")
+assert(panel.texts[2].value == "SLEEP" and panel.texts[2].side == "right"
+    and panel.texts[2].x == 112 - panel.textInset,
+    "facing right should right-align the sleep hint like other status labels")
 F.forwardX, F.forwardY = 0, 1
 panel.rects = {}
+panel.texts = {}
 F.now = F.now + 90
 panel:update()
 panel:prerender()
-fill = panel.rects[#panel.rects]
-assert(fill.width == math.floor(64 * 0.75 + 0.5)
-    and fill.x == panel.textInset,
-    "facing left should fill the sleep bar from the left-aligned edge")
+assert(panel.texts[2].value == "SLEEP" and panel.texts[2].side == "left"
+    and panel.texts[2].x == panel.textInset,
+    "facing left should left-align the sleep hint like other status labels")
 for _, rect in ipairs(panel.rects) do
-    assert(rect.width < 64, "the sleep bar must not draw a filled background track")
+    assert(rect.width <= 12, "the sleep hint should draw only its small icon, without a bar")
 end
 player.tiredLevel, player.stats.FATIGUE = 4, 1
 rows = Data.rows(player, F.now)
-assert(rows[1].fill == 1, "the highest tiredness should fill the bar completely")
+assert(valueFor(rows, "sleep") == "SLEEP", "maximum fatigue should keep the same simple sleep hint")
 options.SideSleep:setValue(false)
 panel:update()
 assert(#panel.rows == 0, "the sleep row must have its own live Mod Option")
@@ -357,7 +358,7 @@ panel:update()
 panel:prerender()
 local aimingConditionAlpha
 for _, drawn in ipairs(panel.texts) do
-    if drawn.value == "10" and drawn.red == Theme.light1[1] then
+    if drawn.value == "10" and drawn.red == Theme.orange[1] then
         aimingConditionAlpha = drawn.alpha
     end
 end
@@ -382,7 +383,7 @@ panel.texts = nil
 panel:prerender()
 local conditionAlpha
 for _, drawn in ipairs(panel.texts) do
-    if drawn.value == "10" and drawn.red == Theme.light1[1] then
+    if drawn.value == "10" and drawn.red == Theme.orange[1] then
         conditionAlpha = drawn.alpha
     end
 end
@@ -395,7 +396,7 @@ panel.texts = nil
 panel:prerender()
 local criticalAlpha
 for _, drawn in ipairs(panel.texts) do
-    if drawn.value == "1" and drawn.red == Theme.light1[1] then
+    if drawn.value == "1" and drawn.red == Theme.orange[1] then
         criticalAlpha = drawn.alpha
     end
 end
@@ -518,4 +519,48 @@ assert(panel.idleOpacity == 1 and valueFor(panel.rows, "condition") == "10",
     "switching the live Mod Option off must restore the 20-second delay")
 assert(F.scans == inventoryScans, "side status must not index or scan inventory")
 
+local balancedTextAlpha
+for index, expected in ipairs({ 0.45, 0.60, 0.95 }) do
+    options.Appearance:setValue(index)
+    panel.texts = {}
+    panel:prerender()
+    local found
+    for _, text in ipairs(panel.texts) do
+        if text.red == Theme.light1[1] and text.green == Theme.light1[2]
+            and text.blue == Theme.light1[3] then
+            found = text.alpha
+            break
+        end
+    end
+    assert(found and math.abs(found - expected * panel.opacity) < 0.001,
+        "visual presets must change side text opacity live")
+    if index == 2 then balancedTextAlpha = found end
+end
+options.Appearance:setValue(2)
+assert(balancedTextAlpha)
+-- Severity is independent of persistence: low resources stay amber, danger red.
+rifle.ammo, rifle.chambered = 3, false
+rows = Data.rows(player, F.now)
+assert(rows[1].severity == "warning" and not rows[1].critical)
+rifle.ammo = 0
+rows = Data.rows(player, F.now)
+assert(rows[1].severity == "critical" and rows[1].critical)
+for _, side in ipairs({ 1, -1 }) do
+    panel.cursorMode, panel.side, panel.opacity, panel.idleOpacity = false, side, 1, 1
+    panel.rows = {
+        { kind = "ammo", value = "ordinary", severity = "normal" },
+        { kind = "condition", value = "low", severity = "warning" },
+        { kind = "jam", value = "danger", severity = "critical", critical = true },
+    }
+    panel.texts = {}
+    panel:prerender()
+    local colors = { ordinary = Theme.light1, low = Theme.orange, danger = Theme.red }
+    for index, text in ipairs(panel.texts) do
+        if index % 2 == 0 then
+            local color = colors[text.value]
+            assert(text.red == color[1] and text.green == color[2] and text.blue == color[3],
+                "status text must use the same severity colors on both sides of the player")
+        end
+    end
+end
 print("[RadialReach test] fading side status, desktop aim cursor and live options passed")

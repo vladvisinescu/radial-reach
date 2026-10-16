@@ -4,6 +4,7 @@ require "ISUI/Gamepad/JoyPadSetup"
 require "ISUI/ISUIHandler"
 local Inventory = require "RadialReach/Inventory"
 local LootDots = require "RadialReach/LootDots"
+local LootTooltip = require "RadialReach/LootTooltip"
 local Wheel = require "RadialReach/Wheel"
 local SideStatus = require "RadialReach/SideStatus"
 local HotbarVisibility = require "RadialReach/HotbarVisibility"
@@ -88,12 +89,22 @@ end
 local pressButton = JoypadControllerData.onPressButton
 JoypadControllerData.onPressButton = function(self, button)
     local focus = self.joypad and self.joypad.focus or nil
+    -- A quick Left+Y chord can arrive before the D-pad display callback.
+    -- Open through the same native focus/navigation gates, then deliver this
+    -- press normally. Never queue it or reopen after an action/cancel.
+    if button == Joypad.YButton and self.left and not self.radialReachLeftHeld
+        and self.joypad and not focus and not self.joypad.isDoingNavigation
+        and not isGamePaused() then
+        self:onPressLeft()
+        focus = self.joypad.focus
+    end
     if focus and focus.isRadialReachWheel
         and (button == Joypad.Start or button == Joypad.Back) then focus:close() end
     return pressButton(self, button)
 end
 
 LootDots.install()
+LootTooltip.install()
 SideStatus.install()
 HotbarVisibility.install()
 Events.OnContainerUpdate.Add(Inventory.invalidate)

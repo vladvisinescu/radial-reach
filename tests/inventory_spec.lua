@@ -19,6 +19,9 @@ assert(index.types["Base.Nails"] == 1 and index.types["OtherMod.Nails"] == 1
     "carried bags, worn bags and nested containers must count exact full types without world storage")
 assert(index.types["Base.Backpack"] == 1 and #index.food == 1,
     "bags reached through inventory and worn items must not be counted twice")
+assert(index.locations["Base.Nails"]["Base.Backpack / Base.Pouch"] == 1
+    and index.locations["Base.Apple"]["Base.FannyPack"] == 1,
+    "location counts must follow nested bags without counting worn duplicates")
 local scans = F.scans
 for _ = 1, 200 do assert(Inventory.get(player, 200) == index) end
 assert(F.scans == scans, "loot rows and frames must reuse the carried-type index")

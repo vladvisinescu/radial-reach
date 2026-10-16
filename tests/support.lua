@@ -5,7 +5,7 @@ for _, name in ipairs({ "ISUI/ISInventoryPaneContextMenu", "ISUI/ISInventoryPane
     "ISUI/ISPanelJoypad", "ISUI/ISPanel", "Hotbar/ISHotbar", "ISUI/ISDPadWheels", "ISUI/Gamepad/JoyPadSetup",
     "ISUI/ISUIHandler", "Context/ISContextManager", "ISUI/ISContextMenu",
     "Vehicles/ISUI/ISVehicleMenu", "ISUI/ISWorldObjectContextMenu",
-    "PZAPI/ModOptions" }) do
+    "ISUI/ISToolTipInv", "ISUI/ISDisassembleMenu", "PZAPI/ModOptions" }) do
     package.preload[name] = function() return {} end
 end
 PZAPI = { ModOptions = { Data = {}, Dict = {} } }
@@ -18,11 +18,25 @@ function PZAPI.ModOptions:create(id, name)
         self.dict[optionId] = option
         return option
     end
+    function options:addDescription(text)
+        self.descriptions = self.descriptions or {}
+        self.descriptions[#self.descriptions + 1] = text
+    end
+    function options:addComboBox(optionId, label)
+        local option = self:addTickBox(optionId, label, 1)
+        option.values = {}
+        function option:addItem(name, selected)
+            self.values[#self.values + 1] = name
+            if selected then self.value = #self.values end
+        end
+        return option
+    end
     self.Dict[id] = options
     self.Data[#self.Data + 1] = options
     return options
 end
 instanceof = function(value, class) return value and value.kind == class end
+ISToolTipInv = { render = function() end }
 ISPanel = {}
 function ISPanel:derive()
     local class = {}; class.__index = class
@@ -115,6 +129,8 @@ function F.player(index, items, worn)
     function player:getSecondaryHandItem() return self.secondary end
     function player:isDead() return self.dead end
     function player:getVehicle() return self.vehicle end
+    function player:getUseableVehicle() return self.nearVehicle end
+    function player:isBlockMovement() return self.blockedMovement or false end
     function player:getMoodles()
         return { getMoodleLevel = function() return self.foodEaten or 0 end }
     end
