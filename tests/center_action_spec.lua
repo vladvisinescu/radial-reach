@@ -180,4 +180,55 @@ CenterAction.execute(player, candidate)
 assert(toggles == 1, "the native light action should perform the toggle")
 square.getLightLevel = function() return 0.9 end
 assert(not CenterAction.prepare(player, candidate), "daylight must invalidate the darkness suggestion")
+
+-- Both hints share one native collection per opening, never across openings
+-- or confirmation. Count the expensive providers, not elapsed mock time.
+STA_PryOpen_ISContextMenu = nil
+player.secondary, player.nearVehicle = nil, vehicle
+vehicle.part = {} -- no usable passenger door to override the nearby choices
+local nearbySquare = { getX = function() return 10 end, getY = function() return 20 end,
+    getZ = function() return 0 end }
+player.getCurrentSquare = function() return nearbySquare end
+local light = { getSquare = function() return nearbySquare end,
+    canSwitchLight = function() return true end,
+    isActivated = function(self) return self.active or false end }
+local lightCommand, dismantleCommand = function() end, function() end
+ISWorldObjectContextMenu.onToggleLight = lightCommand
+ISDisassembleMenu = { disassemble = dismantleCommand }
+Perks = { Electricity = 1, Woodwork = 2 }
+ISMoveableDefinitions = { getInstance = function() return {
+    getScrapDefinition = function() return { perk = Perks.Electricity } end } end }
+local scrap = { object = { getSquare = function() return nearbySquare end },
+    moveProps = { material = "Electronics", scrapUseTool = true },
+    resultScrap = { canScrap = true, haveTool = true, haveTool2 = true } }
+contextEntries = {
+    { label = "Light", action = "contextOption", contextDescription = {
+        command = lightCommand, args = { light } } },
+    { label = "Radio", action = "contextOption", contextDescription = {
+        command = dismantleCommand, args = { scrap } } },
+}
+local contextBuilds, vehicleBuilds = 0, 0
+Context.entries = function(_, surrounding)
+    assert(surrounding)
+    contextBuilds = contextBuilds + 1
+    return contextEntries
+end
+Vehicle.entries = function() vehicleBuilds = vehicleBuilds + 1; return {} end
+local y, x = CenterAction.forOpening(player)
+assert(y and y.kind == "toggleLight" and x and x.kind == "dismantle",
+    "sharing collection must retain independent Y and X choices")
+assert(contextBuilds == 1 and vehicleBuilds == 1,
+    "opening must build nearby context and vehicle choices only once for both hints")
+light.active = true
+assert(not CenterAction.prepare(player, y) and contextBuilds == 2 and vehicleBuilds == 2,
+    "confirmation must gather fresh choices and reject a changed toggle")
+contextEntries = {}
+y, x = CenterAction.forOpening(player)
+assert(not y and not x and contextBuilds == 3 and vehicleBuilds == 3,
+    "another opening must refresh, reusing its vehicle capture even without shortcuts")
+player.vehicle = vehicle
+y, x = CenterAction.forOpening(player)
+assert(not y and not x and contextBuilds == 3 and vehicleBuilds == 3,
+    "seated opening must not build native menus for unavailable on-foot suggestions")
+player.vehicle = nil
 print("[RadialReach test] center suggestions and native dispatch passed")

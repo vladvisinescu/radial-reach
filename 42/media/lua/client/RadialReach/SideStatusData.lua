@@ -98,6 +98,8 @@ end
 
 function Data.rows(player, now, enabled)
     local rows = {}
+    local godMode = player.isGodMod and player:isGodMod()
+    local unlimitedEndurance = player.isUnlimitedEndurance and player:isUnlimitedEndurance()
     local weapon = equippedWeapon(player)
     if weapon then
         if weapon.isRanged and weapon:isRanged() and weapon.getMaxAmmo
@@ -105,9 +107,13 @@ function Data.rows(player, now, enabled)
             local loaded = weapon:getCurrentAmmoCount() or 0
             if weapon:haveChamber() and weapon:isRoundChambered() then loaded = loaded + 1 end
             local capacity = weapon:getMaxAmmo() + (weapon:haveChamber() and 1 or 0)
-            add(rows, enabled, "ammo", math.max(0, loaded),
-                loaded <= 0 or loaded / capacity <= 0.15,
-                loaded <= 0 and "critical" or loaded / capacity <= 0.25 and "warning" or "normal")
+            if player.isUnlimitedAmmo and player:isUnlimitedAmmo() then
+                add(rows, enabled, "ammo", "∞")
+            else
+                add(rows, enabled, "ammo", math.max(0, loaded),
+                    loaded <= 0 or loaded / capacity <= 0.15,
+                    loaded <= 0 and "critical" or loaded / capacity <= 0.25 and "warning" or "normal")
+            end
             if weapon.isJammed and weapon:isJammed() then
                 add(rows, enabled, "jam", "JAM", true)
             end
@@ -131,7 +137,7 @@ function Data.rows(player, now, enabled)
     add(rows, enabled, "light", charge, false, charge and charge <= 20 and "warning" or "normal")
 
     local body = player.getBodyDamage and player:getBodyDamage()
-    if body then
+    if body and not godMode then
         if body.getOverallBodyHealth then
             local health = body:getOverallBodyHealth()
             if health and health < 90 then
@@ -154,7 +160,7 @@ function Data.rows(player, now, enabled)
     local stats = player.getStats and player:getStats()
     if stats and CharacterStat then
         local endurance = CharacterStat.ENDURANCE and stats:get(CharacterStat.ENDURANCE)
-        if endurance and endurance < 0.3 then
+        if endurance and endurance < 0.3 and not unlimitedEndurance then
             add(rows, enabled, "endurance", shortPercent(endurance), false, "warning")
         end
         local hunger = CharacterStat.HUNGER and stats:get(CharacterStat.HUNGER)

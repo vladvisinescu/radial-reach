@@ -131,6 +131,7 @@ function F.player(index, items, worn)
     function player:getVehicle() return self.vehicle end
     function player:getUseableVehicle() return self.nearVehicle end
     function player:isBlockMovement() return self.blockedMovement or false end
+    function player:setBlockMovement(value) self.blockedMovement = value end
     function player:getMoodles()
         return { getMoodleLevel = function() return self.foodEaten or 0 end }
     end

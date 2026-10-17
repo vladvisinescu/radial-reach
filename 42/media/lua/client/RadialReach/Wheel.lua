@@ -1,11 +1,13 @@
 require "ISUI/ISPanelJoypad"
 local Session = require "RadialReach/Session"
+local Input = require "RadialReach/Input"
 local Providers = require "RadialReach/Providers"
 local CenterAction = require "RadialReach/CenterAction"
 local Theme = require "RadialReach/Theme"
 local Options = require "RadialReach/Options"
 local Icons = require "RadialReach/Icons"
 local Motion = require "RadialReach/Motion"
+local Infinity = require "RadialReach/Infinity"
 local Wheel = ISPanelJoypad:derive("RadialReachWheel")
 local LEFT_STICK_DISMISS_ZONE = 0.4
 local CENTER_FACETS = 64
@@ -78,22 +80,30 @@ local function drawCenterStatus(wheel, status, center, radius, y, primary)
     wheel:setStencilRect(x, y, width, height)
     wheel:drawText(status.label, x, labelY,
         DETAIL[1], DETAIL[2], DETAIL[3], opacity(wheel, primary and 0.62 or 0.48), UIFont.Small)
-    wheel:drawTextRight(status.value, x + width, y,
-        color[1], color[2], color[3], opacity(wheel, primary and 0.98 or 0.78), font)
+    if status.value == "∞" then
+        Infinity.draw(wheel, x + width - 2, y, -1,
+            opacity(wheel, primary and 0.98 or 0.78), height, color)
+    else
+        wheel:drawTextRight(status.value, x + width, y,
+            color[1], color[2], color[3], opacity(wheel, primary and 0.98 or 0.78), font)
+    end
     wheel:clearStencilRect()
 end
 
-local function equipmentStatus(item)
+local function equipmentStatus(item, player)
     if not item then return nil end
     local status = {}
     if item.isRanged and item:isRanged() then
         local loaded, capacity = item:getCurrentAmmoCount() or 0, item:getMaxAmmo()
         if capacity and capacity > 0 then
             if item:haveChamber() and item:isRoundChambered() then loaded = loaded + 1 end
-            status.first = { label = "Ammo", value = tostring(loaded) .. "/" .. tostring(capacity),
-                color = loaded <= 0 and Theme.red or loaded / capacity <= 0.25 and ORANGE or TEXT }
-            status.critical = loaded <= 0 or (item.isJammed and item:isJammed())
-            status.warning = loaded / capacity <= 0.25
+            local unlimited = player.isUnlimitedAmmo and player:isUnlimitedAmmo()
+            status.first = { label = "Ammo",
+                value = unlimited and "∞" or tostring(loaded) .. "/" .. tostring(capacity),
+                color = unlimited and TEXT or loaded <= 0 and Theme.red
+                    or loaded / capacity <= 0.25 and ORANGE or TEXT }
+            status.critical = (not unlimited and loaded <= 0) or (item.isJammed and item:isJammed())
+            status.warning = not unlimited and loaded / capacity <= 0.25
         end
     end
     if item.IsWeapon and item:IsWeapon() and item.getCondition and item.getConditionMax then
@@ -232,6 +242,7 @@ end
 function Wheel:close()
     if not self.open then return end
     self.open = false
+    Input.close(self)
     self.centerVisible, self.idleOpacity = false, 0
     self:removeFromUIManager()
     -- Release the transient item/world references and native callbacks when
@@ -308,7 +319,7 @@ function Wheel:confirm()
     if Providers.available(self.character, entry, getTimestampMs()) then
         -- Release our input ownership before the native action opens another UI.
         self:close()
-        Providers.execute(self.character, entry, self.inputMode)
+        Input.dispatch(self, Providers.execute, self.character, entry, self.inputMode)
     else
         self.notice = "Unavailable right now"
     end
@@ -328,7 +339,7 @@ function Wheel:confirmSuggestion(dismantle)
             return
         end
         self:close()
-        CenterAction.execute(self.character, action)
+        Input.dispatch(self, CenterAction.execute, self.character, action)
     else
         self.notice = "Unavailable right now"
         if dismantle then self.dismantleAction = nil else self.centerAction = nil end
@@ -447,7 +458,7 @@ function Wheel:prerender()
                 opacity(self, 0.68), UIFont.Small)
         end
         if enabled and entry.action == "equipment" then
-            local status = equipmentStatus(entry.item)
+            local status = equipmentStatus(entry.item, self.character)
             if selected then selectedStatus = status end
             if self.character:getPrimaryHandItem() == entry.item
                 or self.character:getSecondaryHandItem() == entry.item then
@@ -655,8 +666,7 @@ function Wheel:new(player, data)
     object.motion = {}
     object.session = Session.new(Providers.build(player, getTimestampMs()),
         data and getJoypadAimingAxisX(data.id) or 0, data and getJoypadAimingAxisY(data.id) or 0)
-    object.centerAction = CenterAction.pick(player)
-    object.dismantleAction = CenterAction.dismantle and CenterAction.dismantle(player) or nil
+    object.centerAction, object.dismantleAction = CenterAction.forOpening(player)
     object.centerVisible = object.centerAction ~= nil or object.dismantleAction ~= nil
     object.lastActivityMs, object.idleOpacity = getTimestampMs(), 1
     object.lastStickX = data and getJoypadAimingAxisX(data.id) or 0
@@ -669,6 +679,7 @@ function Wheel:new(player, data)
     end
     object.open = true
     object:rebuildGeometry()
+    Input.capture(object)
     return object
 end
 

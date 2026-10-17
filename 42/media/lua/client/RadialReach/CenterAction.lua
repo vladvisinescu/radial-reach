@@ -83,8 +83,8 @@ local function pryChoice(entries, kind)
     end)
 end
 
-function CenterAction.pick(player)
-    if not player or player:isDead() then return nil end
+function CenterAction.pick(player, opening)
+    if not player or player:isDead() or player:getVehicle() then return nil end
     local inVehicle = player:getVehicle() ~= nil
     local enterTarget, enterSeat
     if not inVehicle then enterTarget, enterSeat = Vehicle.entrySeat(player) end
@@ -98,7 +98,7 @@ function CenterAction.pick(player)
             return { kind = "ovenOff", label = "Turn off oven", target = nearbyStove }
         end
 
-        local shortcut = Shortcuts.pick(player)
+        local shortcut = Shortcuts.pick(player, opening and opening.shortcuts)
         if shortcut then return shortcut end
 
         -- The optional mod owns all pry eligibility and execution. Its action
@@ -112,7 +112,7 @@ function CenterAction.pick(player)
         end
     end
 
-    local vehicleEntries = vehicleChoices(player)
+    local vehicleEntries = opening and opening.vehicleEntries or vehicleChoices(player)
     if not inVehicle then
         local detach = choice(vehicleEntries, ISVehicleMenu.onDetachTrailer)
         if detach then
@@ -149,9 +149,19 @@ function CenterAction.pick(player)
     return nil
 end
 
-function CenterAction.dismantle(player)
+function CenterAction.dismantle(player, opening)
     if not player or player:isDead() then return nil end
-    return Shortcuts.pick(player, nil, true)
+    return Shortcuts.pick(player, opening and opening.shortcuts, true)
+end
+
+-- Opening-local only: Y and X classify the same nearby choices once. Native
+-- confirmation still rebuilds and revalidates, and closing keeps no cache.
+function CenterAction.forOpening(player)
+    local opening = {}
+    if player and not player:isDead() then
+        opening.shortcuts = Shortcuts.collect(player, opening)
+    end
+    return CenterAction.pick(player, opening), CenterAction.dismantle(player, opening)
 end
 
 function CenterAction.prepare(player, candidate)

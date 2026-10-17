@@ -26,6 +26,8 @@ getJoypadAimingAxisY = function() return F.axisY end
 getJoypadMovementAxisX = function() return F.moveX end
 getJoypadMovementAxisY = function() return F.moveY end
 isJoypadRTPressed = function() return F.rt end
+isJoypadLTPressed = function() return F.lt end
+JoypadButton = { B = { isDown = function() return F.b end } }
 Keyboard = { KEY_V = 47, KEY_LSHIFT = 42, KEY_RSHIFT = 54, KEY_ESCAPE = 1, KEY_Y = 21, KEY_X = 45 }
 isKeyDown = function(key) return F.keys and F.keys[key] or false end
 GameKeyboard = { eatKeyPress = function(key) F.eatenKey = key end }
@@ -113,6 +115,10 @@ function JoypadControllerData:onPressButton(button)
     if self.joypad.focus then self.joypad.focus:onJoypadDown(button)
     else nativeButtons = nativeButtons + 1 end
 end
+local nativeButtonReleases = 0
+function JoypadControllerData:onReleaseButton(button)
+    nativeButtonReleases = nativeButtonReleases + 1
+end
 ISHotbar = { update = function(self)
     nativeHotbar = nativeHotbar + 1
     self:setVisible(true)
@@ -121,11 +127,15 @@ end }
 local eventNames = { "OnContainerUpdate", "OnClothingUpdated", "OnRefreshInventoryWindowContainers",
     "OnGamepadDisconnect", "OnPlayerDeath", "OnCreatePlayer", "OnGameStart",
     "OnEquipPrimary", "OnEquipSecondary",
-    "OnKeyStartPressed", "OnKeyPressed" }
+    "OnKeyStartPressed", "OnKeyPressed", "OnTick" }
 Events = {}
 for _, name in ipairs(eventNames) do
     Events[name] = { handlers = {}, Add = function(callback)
         table.insert(Events[name].handlers, callback)
+    end, Remove = function(callback)
+        for index, handler in ipairs(Events[name].handlers) do
+            if handler == callback then table.remove(Events[name].handlers, index); break end
+        end
     end }
 end
 local nativeKeyStarts, nativeKeyReleases = 0, 0
@@ -425,7 +435,7 @@ assert(#wheel.session.pages == 1 and wheel.open, "Back must return one submenu l
 Events.OnGamepadDisconnect.handlers[1](2)
 assert(not wheel.open and not F.joypad.focus, "controller disconnection must release the wheel")
 controller:onReleaseLeft()
-player.vehicle = {}
+player.vehicle = { isDriver = function() return false end }
 controller:onPressLeft()
 assert(F.joypad.focus and F.joypad.focus.isRadialReachWheel,
     "D-pad left must open the custom wheel in a vehicle")
@@ -639,7 +649,7 @@ controller:onPressButton(Joypad.AButton)
 assert(contextCalls == 2 and not F.joypad.focus and F.buttonsActive,
     "explicit controller confirmation must dispatch the native context action and restore gameplay")
 
-local vehicle, vehicleCalls, vehicleBuilds = {}, 0, 0
+local vehicle, vehicleCalls, vehicleBuilds = { isDriver = function() return false end }, 0, 0
 local radial = { slices = {}, sounds = {}, shown = false }
 function radial:isReallyVisible() return self.shown end
 function radial:clear() self.slices = {} end
@@ -883,6 +893,52 @@ local function checkCenterResource(item, expectedLabel, expectedValue, expectWar
     F.hotbars[0].attachedItems[2] = nil
     player.inventory.values[#player.inventory.values] = nil
 end
+-- Cheat toggles must refresh the center while the same wheel remains open.
+local cheatGun = F.item("Base.CheatTestGun", "HandWeapon")
+cheatGun.ranged, cheatGun.maxAmmo, cheatGun.chamber, cheatGun.maxCondition = true, 15, true, 10
+function player:isUnlimitedAmmo() return self.unlimitedAmmo or false end
+player.inventory.values[#player.inventory.values + 1] = cheatGun
+F.hotbars[0].attachedItems[2] = cheatGun
+local savedAmmo, savedChambered, savedCondition = cheatGun.ammo, cheatGun.chambered, cheatGun.condition
+cheatGun.ammo, cheatGun.chambered, cheatGun.condition = 0, false, cheatGun.maxCondition
+local ammoPreview = require("RadialReach/Wheel"):new(player)
+local ammoIndex
+for index, entry in ipairs(ammoPreview.session.pages[1].entries) do
+    if entry.item == cheatGun then ammoIndex = index end
+end
+assert(ammoIndex, "test gun must be available in the wheel")
+local ammoPoint = ammoPreview.geometry[ammoIndex]
+ammoPreview:selectMouse(ammoPoint.x, ammoPoint.y)
+for _, unlimited in ipairs({ false, true, false }) do
+    player.unlimitedAmmo = unlimited
+    ammoPreview.textRecords, ammoPreview.drawing = {}, {}
+    ammoPreview:prerender()
+    local sawLabel, sawCount, segments = false, false, 0
+    for _, record in ipairs(ammoPreview.textRecords) do
+        if record.value == "Ammo" then sawLabel = true end
+        if record.value == "0/15" then sawCount = true end
+        assert(record.value ~= "∞", "center infinity must not rely on unavailable font glyphs")
+    end
+    for _, polygon in ipairs(ammoPreview.drawing) do
+        if polygon.alpha == 0.98 and polygon.red == Theme.light1[1]
+            and polygon.green == Theme.light1[2] then segments = segments + 1 end
+    end
+    local warning = 0
+    for _, polygon in ipairs(ammoPreview.drawing) do
+        if polygon.alpha == 0.40 and polygon.red == Theme.red[1]
+            and polygon.green == Theme.red[2] then warning = warning + 1 / 6 end
+    end
+    assert(sawLabel and sawCount == not unlimited and segments == (unlimited and 32 or 0)
+        and math.abs(warning - (unlimited and 0 or 1)) < 0.001,
+        "center infinity and ammo warnings must update live and restore on cheat disable: "
+            .. tostring(unlimited) .. "," .. tostring(sawLabel) .. "," .. tostring(sawCount)
+            .. "," .. tostring(segments) .. "," .. tostring(warning))
+end
+ammoPreview:close()
+F.hotbars[0].attachedItems[2] = nil
+player.inventory.values[#player.inventory.values] = nil
+cheatGun.ammo, cheatGun.chambered, cheatGun.condition = savedAmmo, savedChambered, savedCondition
+
 local flashlight = F.item("Base.Flashlight", "DrainableComboItem", "Tool")
 flashlight.charge = 0.65
 function flashlight:getCurrentUsesFloat() return self.charge end
@@ -1113,5 +1169,27 @@ assert(dots == before, "drag overlays and the player's own inventory must not ga
 loot.throw = true
 assert(not pcall(loot.renderdetails, loot, false) and not loot.radialReachTypes,
     "native render errors must clean up the transient annotation state")
-assert(not Events.OnTick, "this prototype must install no idle tick scanner")
+require("RadialReach/Input").update()
+assert(#Events.OnTick.handlers == 0, "input release polling must stop when no guard remains")
+
+-- Mirror the native release path, which runs gameplay callbacks before focus
+-- dispatch. Wheel-owned releases must never reach it, even after confirmation.
+if F.joypad.focus and F.joypad.focus.isRadialReachWheel then F.joypad.focus:close() end
+local releaseController = setmetatable({ joypad = F.joypad }, { __index = JoypadControllerData })
+F.axisX, F.axisY, F.moveX, F.moveY, F.rt = 0, 0, 0, 0, false
+releaseController:onPressLeft()
+local beforeReleases = nativeButtonReleases
+ISVehicleRegulator = { xPressed = { [2] = true } }
+releaseController:onReleaseButton(Joypad.XButton)
+assert(nativeButtonReleases == beforeReleases and not ISVehicleRegulator.xPressed[2],
+    "X released over the wheel must clear the old cruise-control press without toggling it")
+releaseController:onPressButton(Joypad.BButton)
+assert(not F.joypad.focus, "B must close the wheel normally")
+releaseController:onReleaseButton(Joypad.BButton)
+assert(nativeButtonReleases == beforeReleases,
+    "a wheel-owned B release must not reach native prompts after cancel")
+releaseController:onReleaseButton(101)
+assert(nativeButtonReleases == beforeReleases + 1,
+    "unrelated gameplay releases must retain the original handler")
+releaseController:onReleaseLeft()
 print("[RadialReach test] controller/mouse controls, V, focus, layout and loot dots passed")

@@ -6,6 +6,7 @@ local Inventory = require "RadialReach/Inventory"
 local LootDots = require "RadialReach/LootDots"
 local LootTooltip = require "RadialReach/LootTooltip"
 local Wheel = require "RadialReach/Wheel"
+local Input = require "RadialReach/Input"
 local SideStatus = require "RadialReach/SideStatus"
 local HotbarVisibility = require "RadialReach/HotbarVisibility"
 
@@ -98,9 +99,34 @@ JoypadControllerData.onPressButton = function(self, button)
         self:onPressLeft()
         focus = self.joypad.focus
     end
+    if focus and focus.isRadialReachWheel then
+        self.radialReachButtons = self.radialReachButtons or {}
+        self.radialReachButtons[button] = true
+    end
     if focus and focus.isRadialReachWheel
         and (button == Joypad.Start or button == Joypad.Back) then focus:close() end
     return pressButton(self, button)
+end
+
+-- Vanilla releases notify gameplay prompts, cruise control and stick radials
+-- even when a custom UI owns focus. Consume our presses through their release,
+-- including when confirmation has already closed the wheel.
+local releaseButton = JoypadControllerData.onReleaseButton
+JoypadControllerData.onReleaseButton = function(self, button)
+    local focus = self.joypad and self.joypad.focus
+    local captured = self.radialReachButtons and self.radialReachButtons[button]
+    if captured then self.radialReachButtons[button] = nil end
+    if captured or (focus and focus.isRadialReachWheel) then
+        if button == Joypad.XButton and self.joypad and ISVehicleRegulator
+            and ISVehicleRegulator.xPressed then
+            ISVehicleRegulator.xPressed[self.joypad.id] = false
+        end
+        if focus and focus.isRadialReachWheel then
+            focus:onJoypadButtonReleased(button, self.joypad)
+        end
+        return
+    end
+    return releaseButton(self, button)
 end
 
 LootDots.install()
@@ -114,6 +140,7 @@ Events.OnGamepadDisconnect.Add(function(id)
     for _, wheel in pairs(RadialReach.wheels) do
         if wheel.controllerId == id then wheel:close() end
     end
+    Input.disconnect(id)
 end)
 Events.OnPlayerDeath.Add(function(player)
     local wheel = RadialReach.wheels[player:getPlayerNum()]

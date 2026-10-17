@@ -2,6 +2,7 @@ require "ISUI/ISPanel"
 local Options = require "RadialReach/Options"
 local Data = require "RadialReach/SideStatusData"
 local Theme = require "RadialReach/Theme"
+local Infinity = require "RadialReach/Infinity"
 
 local SideStatus = ISPanel:derive("RadialReachSideStatus")
 SideStatus.panels = {}
@@ -128,7 +129,23 @@ local function drawValue(panel, value, x, y, side, opacity, font, color)
     end
 end
 
+-- UIElement treats a nil Lua mouse-handler result as consumed, even with
+-- consumeMouseEvents disabled. This overlay must explicitly pass input through.
+function SideStatus:onMouseDown() return false end
+function SideStatus:onMouseDownOutside() return false end
+function SideStatus:onMouseUp() return false end
+function SideStatus:onMouseUpOutside() return false end
+function SideStatus:onMouseDoubleClick() return false end
+function SideStatus:onRightMouseDown() return false end
+function SideStatus:onRightMouseDownOutside() return false end
+function SideStatus:onRightMouseUp() return false end
+function SideStatus:onRightMouseUpOutside() return false end
+function SideStatus:onMouseMove() return false end
+function SideStatus:onMouseMoveOutside() return false end
+
 function SideStatus:update()
+    if self.aimOnly then return end
+    if self.aimPanel then self.aimPanel.rows = {} end
     local player = getSpecificPlayer(self.playerNum)
     local wheel = RadialReach and RadialReach.wheels and RadialReach.wheels[self.playerNum]
     if not Options.enabled("sideStatus") or not player or player:isDead()
@@ -143,6 +160,7 @@ function SideStatus:update()
     local now = getTimestampMs()
     self.rows = Data.rows(player, now, Options.enabled)
     local aiming = player:isAiming()
+    self.aiming = aiming
     if aiming or player:isPlayerMoving() then
         self.idleSinceMs = nil
         self.idleOpacity = 1
@@ -155,23 +173,23 @@ function SideStatus:update()
             self.rows = Data.stationaryRows(self.rows)
         end
     end
+    local useAimCursor = aiming and canUseAimCursor(self.playerNum)
+    if useAimCursor then
+        if not self.aimPanel then self.aimPanel = SideStatus:new(self.playerNum, true) end
+        local sideRows, aimRows = {}, {}
+        for _, row in ipairs(self.rows) do
+            local destination = (row.kind == "ammo" or row.kind == "radar") and aimRows or sideRows
+            destination[#destination + 1] = row
+        end
+        self.rows = sideRows
+        self.aimPanel.rows = aimRows
+        self.aimPanel.aiming = aiming
+        self.aimPanel.idleOpacity = self.idleOpacity
+        self.aimPanel:setHeight(contentHeight(self.aimPanel))
+    end
     if #self.rows == 0 then
         self.fade = nil
-        self.cursorMode = false
         return
-    end
-
-    self.cursorMode = aiming and canUseAimCursor(self.playerNum)
-    if self.cursorMode then
-        self.font = UIFont.Small
-        self.fontHeight = self.aimFontHeight
-        self.rowHeight = self.aimRowHeight
-        self.textInset = AIM_TEXT_INSET
-    else
-        self.font = UIFont.Dialogue
-        self.fontHeight = self.normalFontHeight
-        self.rowHeight = self.normalRowHeight
-        self.textInset = TEXT_INSET
     end
 
     local zoom = math.max(0.5, getCore():getZoom(self.playerNum))
@@ -180,12 +198,6 @@ function SideStatus:update()
     local left, top = getPlayerScreenLeft(self.playerNum), getPlayerScreenTop(self.playerNum)
     local right = left + getPlayerScreenWidth(self.playerNum)
     local bottom = top + getPlayerScreenHeight(self.playerNum)
-    if self.cursorMode then
-        self.fade = nil
-        self.opacity = 1
-        return
-    end
-
     local px, py, pz = player:getX(), player:getY(), player:getZ()
     local screenX = isoToScreenX(self.playerNum, px, py, pz)
     local screenY = isoToScreenY(self.playerNum, px, py, pz)
@@ -229,7 +241,8 @@ function SideStatus:prerender()
     for _, row in ipairs(self.rows) do
         local opacity = self.opacity * (row.critical and 1 or self.idleOpacity)
         local visual = Options.visual()
-        local textOpacity = visual.sideText * opacity
+        local textOpacity = (self.aiming and math.max(0.90, visual.sideText)
+            or visual.sideText) * opacity
         local ammoAim = self.cursorMode and row.kind == "ammo"
         local font = ammoAim and UIFont.Large or self.font
         local fontHeight = ammoAim and self.aimAmmoFontHeight or self.fontHeight
@@ -248,13 +261,17 @@ function SideStatus:prerender()
         if opacity > 0 then
             drawIcon(self, row.kind, iconX + 1, iconY + 1, SHADOW, opacity)
             drawIcon(self, row.kind, iconX, iconY, color, opacity * visual.sideIcon)
-            drawValue(self, row.value, valueX, textY, side, textOpacity, font, color)
+            if row.kind == "ammo" and row.value == "∞" then
+                Infinity.draw(self, valueX, textY, side, textOpacity, fontHeight, color)
+            else
+                drawValue(self, row.value, valueX, textY, side, textOpacity, font, color)
+            end
         end
         y = y + height
     end
 end
 
-function SideStatus:new(playerNum)
+function SideStatus:new(playerNum, aimOnly)
     local fontHeight = getTextManager():getFontHeight(UIFont.Dialogue)
     local aimFontHeight = getTextManager():getFontHeight(UIFont.Small)
     local aimAmmoFontHeight = getTextManager():getFontHeight(UIFont.Large)
@@ -262,6 +279,7 @@ function SideStatus:new(playerNum)
     local panel = ISPanel.new(self, 0, 0, WIDTH, rowHeight + 4)
     panel.playerNum, panel.side, panel.rows = playerNum, 1, {}
     panel.idleOpacity = 1
+    panel.aimOnly, panel.cursorMode = aimOnly or false, aimOnly or false
     panel.font, panel.fontHeight, panel.rowHeight = UIFont.Dialogue, fontHeight, rowHeight
     panel.normalFontHeight, panel.normalRowHeight = fontHeight, rowHeight
     panel.aimFontHeight = aimFontHeight
@@ -270,6 +288,10 @@ function SideStatus:new(playerNum)
     -- Native fonts leave space below their visible glyphs; keep the rows close.
     panel.aimAmmoRowHeight = math.max(panel.aimRowHeight, aimAmmoFontHeight - 5)
     panel.textInset = TEXT_INSET
+    if aimOnly then
+        panel.font, panel.fontHeight = UIFont.Small, aimFontHeight
+        panel.rowHeight, panel.textInset = panel.aimRowHeight, AIM_TEXT_INSET
+    end
     panel.background = false
     panel:initialise()
     panel:instantiate()

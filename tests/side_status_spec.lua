@@ -46,6 +46,43 @@ local rows = Data.rows(player, F.now)
 assert(#rows == 1 and rows[1].kind == "ammo" and rows[1].value == "8"
     and rows[1].severity == "normal",
     "equipped ranged ammo must be a short loaded count including the chamber")
+function player:isUnlimitedAmmo() return self.unlimitedAmmo or false end
+player.unlimitedAmmo = true
+rifle.ammo, rifle.chambered = 0, false
+rows = Data.rows(player, F.now)
+assert(rows[1].value == "∞" and rows[1].severity == "normal" and not rows[1].critical,
+    "unlimited ammo must replace even empty-ammo warnings with neutral infinity")
+assert(#Data.stationaryRows(rows) == 0,
+    "unlimited ammo must follow the normal idle fade")
+local normalInfinityWidth
+for _, layout in ipairs({ {false, -1}, {false, 1}, {true, 1} }) do
+    local infinityPanel = SideStatus:new(0, layout[1])
+    infinityPanel.rows, infinityPanel.side, infinityPanel.opacity = rows, layout[2], 1
+    local segments = 0
+    local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
+    function infinityPanel:drawPolygon(_, x1, y1, x2, y2, x3, y3, x4, y4)
+        segments = segments + 1
+        for _, coordinate in ipairs({x1, y1, x2, y2, x3, y3, x4, y4}) do
+            assert(coordinate == coordinate, "infinity geometry must stay finite")
+        end
+        minX, maxX = math.min(minX, x1, x2, x3, x4), math.max(maxX, x1, x2, x3, x4)
+        minY, maxY = math.min(minY, y1, y2, y3, y4), math.max(maxY, y1, y2, y3, y4)
+    end
+    infinityPanel:prerender()
+    assert(segments == 64 and not infinityPanel.texts,
+        "infinity must render both loops and shadow without a missing font glyph in each layout")
+    local width, height = maxX - minX, maxY - minY
+    assert(width < 17 and height < 11 and width / height < 1.8,
+        "infinity must stay compact with rounded rather than stretched loops")
+    normalInfinityWidth = normalInfinityWidth or width
+    assert(math.abs(width - normalInfinityWidth) < 0.001,
+        "the large aiming font must not enlarge infinity")
+end
+player.unlimitedAmmo = false
+rows = Data.rows(player, F.now)
+assert(rows[1].value == "0" and rows[1].critical,
+    "disabling unlimited ammo must immediately restore real ammo warnings")
+rifle.ammo, rifle.chambered = 7, true
 rifle.condition, rifle.maxCondition = 21, 100
 assert(#Data.rows(player, F.now) == 1,
     "condition above 20 percent must remain hidden")
@@ -80,6 +117,16 @@ ZomBoyUI = nil
 assert(#Data.rows(player, F.now) == 2, "Zom-Boy must remain optional")
 
 local panel = SideStatus:new(0)
+for _, overlay in ipairs({panel, SideStatus:new(0, true)}) do
+    for _, handler in ipairs({ "onMouseDown", "onMouseDownOutside", "onMouseUp",
+        "onMouseUpOutside", "onMouseDoubleClick", "onRightMouseDown",
+        "onRightMouseDownOutside", "onRightMouseUp", "onRightMouseUpOutside",
+        "onMouseMove", "onMouseMoveOutside" }) do
+        -- Native UIElement consumes both nil and true; only false passes through.
+        assert(overlay[handler](overlay, 5, 5) == false,
+            "both render-only panels must explicitly pass through " .. handler)
+    end
+end
 assert(panel.javaObject.consume == false and panel.managed,
     "the side readout must never consume gameplay mouse input")
 panel:update()
@@ -161,39 +208,49 @@ panel:update()
 assert(panel.side == 1 and panel.opacity == 1,
     "reversing direction during a fade should recover without a side jump")
 F.aiming = true
+ZomBoyUI = { modules = { RADAR = true }, moduleTiers = { RADAR = 2 },
+    nearbyZombieCount = 4, lastNearbyZombieScanMs = F.now }
 F.mouseX, F.mouseY = 400, 300
 panel.texts = nil
 panel:update()
+local aimPanel = panel.aimPanel
 panel:prerender()
-assert(panel.cursorMode and panel.x == 480 and panel.y == 300 - panel.height / 2
-    and panel.texts[2].side == "left" and panel.opacity == 1,
-    "desktop mouse aiming must put the full readout to the cursor's right")
-assert(panel.texts[2].font == "Large" and panel.texts[4].font == "Small"
-    and panel.rowHeight == 15 and panel.texts[4].y - panel.texts[2].y == 23
-    and panel.texts[2].x == 25 and panel.height == 42
-    and panel.texts[2].alpha == 0.6 and panel.texts[4].alpha == 0.6,
-    "aiming must enlarge only ammo and make room for it above the compact rows")
-local cursorTextX = panel.texts[2].x
+aimPanel:prerender()
+assert(not panel.cursorMode and #panel.rows == 1 and panel.rows[1].kind == "condition"
+    and panel.font == UIFont.Dialogue and panel.rowHeight == 23 and panel.x > 640,
+    "ordinary indicators must retain normal character-relative placement and sizing while aiming")
+assert(aimPanel.cursorMode and aimPanel.x == 480 and aimPanel.y == 300 - aimPanel.height / 2
+    and #aimPanel.rows == 2 and aimPanel.rows[1].kind == "ammo"
+    and aimPanel.rows[2].kind == "radar" and aimPanel.texts[2].side == "left",
+    "only ammo and the zombie count must move to the cursor's right")
+assert(aimPanel.texts[2].font == "Large" and aimPanel.texts[4].font == "Small"
+    and aimPanel.rowHeight == 15 and aimPanel.texts[4].y - aimPanel.texts[2].y == 23
+    and aimPanel.texts[2].x == 25 and aimPanel.height == 42
+    and aimPanel.texts[2].alpha == 0.9 and aimPanel.texts[4].alpha == 0.9,
+    "aiming must enlarge ammo above the compact zombie count")
+local cursorTextX = aimPanel.texts[2].x
 F.mouseX = 500
 F.forwardX, F.forwardY = 1, 0
-panel.texts = nil
+aimPanel.texts = nil
 panel:update()
 F.mouseX = 520
-panel:prerender()
-assert(panel.cursorMode and panel.x == 600 and panel.side == 1
-    and panel.texts[2].x == cursorTextX and panel.texts[2].side == "left",
-    "drawing must use the latest cursor position without changing text alignment")
+aimPanel:prerender()
+assert(aimPanel.x == 600 and aimPanel.side == 1
+    and aimPanel.texts[2].x == cursorTextX and aimPanel.texts[2].side == "left"
+    and panel.x < 640 and panel.opacity == 1,
+    "cursor counts must follow the latest mouse position while other rows follow the character")
 F.mouseX = 1180
-panel:prerender()
-assert(panel.cursorMode and panel.opacity == 0,
-    "cursor readout should hide when it cannot fit to the cursor's right")
+aimPanel:prerender()
+assert(aimPanel.opacity == 0 and panel.opacity == 1 and #panel.rows == 1,
+    "hiding counts at the right edge must leave character-side indicators visible")
 F.mouseX = 400
-panel:prerender()
-assert(panel.cursorMode and panel.opacity == 1 and panel.x == 480,
-    "cursor readout should reappear as soon as it fits on a rendered frame")
+aimPanel:prerender()
+assert(aimPanel.opacity == 1 and aimPanel.x == 480,
+    "cursor counts should reappear as soon as they fit on a rendered frame")
+ZomBoyUI = nil
 F.steamDeck = true
 panel:update()
-assert(not panel.cursorMode and panel.x < 640 and panel.opacity == 1
+assert(not panel.cursorMode and #aimPanel.rows == 0 and panel.x < 640 and panel.opacity == 1
     and panel.font == UIFont.Dialogue and panel.rowHeight == 23,
     "Steam Deck must retain player-relative placement while aiming")
 F.forwardX, F.forwardY = 0, 1
@@ -225,7 +282,8 @@ assert(not panel.cursorMode and panel.font == UIFont.Dialogue
     "leaving aim mode must restore the original font and spacing")
 RadialReach.wheels[0] = { open = true }
 panel:update()
-assert(#panel.rows == 0, "the side readout must disappear while the radial is open")
+assert(#panel.rows == 0 and #aimPanel.rows == 0,
+    "both readouts must disappear while the radial is open")
 RadialReach.wheels[0] = nil
 local options = PZAPI.ModOptions.Dict.RadialReach.dict
 options.SideStatus:setValue(false)
@@ -286,6 +344,19 @@ rows = Data.rows(player, F.now)
 assert(valueFor(rows, "health") == "64" and valueFor(rows, "bleeding") == "2"
     and valueFor(rows, "endurance") == "22" and valueFor(rows, "hunger") == "61"
     and valueFor(rows, "thirst") == "73", "conditional character needs must be short native readings")
+function player:isGodMod() return self.godMode or false end
+function player:isUnlimitedEndurance() return self.unlimitedEndurance or false end
+player.godMode, player.unlimitedEndurance = true, true
+rows = Data.rows(player, F.now)
+assert(not valueFor(rows, "health") and not valueFor(rows, "bleeding")
+    and not valueFor(rows, "endurance") and valueFor(rows, "hunger") == "61"
+    and valueFor(rows, "thirst") == "73" and valueFor(rows, "light") == "42",
+    "native cheats must suppress only their corresponding warnings")
+player.godMode, player.unlimitedEndurance = false, false
+rows = Data.rows(player, F.now)
+assert(valueFor(rows, "health") == "64" and valueFor(rows, "bleeding") == "2"
+    and valueFor(rows, "endurance") == "22",
+    "disabling cheats must immediately restore actual warnings")
 player.bodyHealth, player.bleeding = 100, 0
 player.stats = { ENDURANCE = 1, HUNGER = 0, THIRST = 0 }
 assert(#Data.rows(player, F.now) == 1,
@@ -349,9 +420,10 @@ player.primary = rifle
 rifle.ammo, rifle.chambered = 7, true
 rifle.condition = 1
 panel:update()
-assert(valueFor(panel.rows, "condition") == "10" and panel.cursorMode
+assert(valueFor(panel.rows, "condition") == "10" and not panel.cursorMode
+    and #panel.aimPanel.rows == 1 and panel.aimPanel.rows[1].kind == "ammo"
     and panel.idleOpacity == 1,
-    "aiming must keep ordinary status visible at the cursor")
+    "aiming must keep ordinary status visible beside the character")
 F.now = F.now + 23000
 panel.texts = nil
 panel:update()
@@ -364,8 +436,8 @@ for _, drawn in ipairs(panel.texts) do
 end
 assert(panel.idleOpacity == 1 and valueFor(panel.rows, "condition") == "10",
     "ordinary rows must never enter the stationary fade while aiming")
-assert(math.abs(aimingConditionAlpha - 0.6) < 0.001,
-    "aiming text must keep its usual 60% opacity after prolonged stillness")
+assert(math.abs(aimingConditionAlpha - 0.9) < 0.001,
+    "aiming text must retain 90% opacity after prolonged stillness")
 
 -- Stationary timed actions and resting still use the normal delay outside aim.
 F.aiming = false
@@ -457,6 +529,12 @@ for injury, expected in pairs({ bite = "BITE", bullet = "BULLET",
     assert(valueFor(panel.rows, "wound") == expected,
         "serious native body-part injuries must remain visible while stationary")
 end
+player.godMode = true
+panel:update()
+assert(not valueFor(panel.rows, "wound"), "God Mode must suppress serious wound warnings")
+player.godMode = false
+panel:update()
+assert(valueFor(panel.rows, "wound"), "leaving God Mode must restore existing wound warnings")
 options.SideWound:setValue(false)
 panel:update()
 assert(#panel.rows == 0, "the serious wound row must honor its live Mod Option")

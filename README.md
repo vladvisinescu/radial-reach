@@ -90,6 +90,13 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   before dispatch. Disabled options remain disabled; targets and options are
   rechecked on confirm. While seated, Vehicle remains available and the on-foot
   shortcuts are dimmed.
+  While the wheel is open in a vehicle, new driving inputs are blocked. Build 42
+  does not expose CarController to Lua, so previously sampled throttle or steering
+  cannot be explicitly cleared; opening while already driving still needs in-game
+  verification. Held R2, L2 or B stays captured after closing until
+  release; R2 confirmation on foot also waits for release before restoring gameplay
+  input. Wheel-owned button releases cannot reach cruise control, gameplay prompts
+  or native stick menus. Native vehicle actions retain their normal dispatch.
 - The game's **Options → Mods → Radial Reach** page has separate switches for
   the Food, Nearby actions and Vehicle sectors. All three are on by default.
   Turning one off removes its sector, so the remaining sectors expand evenly
@@ -110,13 +117,16 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   highlights persist until the pointer moves; clicks select at the click position.
   Navigation memory clears when the wheel closes. Nearby and vehicle choices are
   gathered once per opening and still revalidated before dispatch.
+  Y and X share their nearby-choice collection during opening, including the
+  captured vehicle choices; seated opening skips unavailable on-foot suggestions.
 - A compact side readout follows the character. Facing screen-right puts it on
   the left with right-aligned values; facing screen-left moves it right and
   left-aligns the values. It fades out and back in over about 90 ms when it
   changes sides. Text and icons keep their size and spacing;
   rows stay vertically aligned instead of tracing the character's outline.
-  During mouse aiming on desktop, the whole readout instead sits to the right
-  of the aiming cursor, normally 80 pixels away, with left-aligned values. It
+  During mouse aiming on desktop, only ammo and the zombie count sit to the right
+  of the aiming cursor, normally 80 pixels away, with left-aligned values. Other
+  indicators keep their normal size and position beside the character. The cursor readout
   uses a smaller native font with compact vertical spacing, except for a larger
   ammo count, and follows the cursor without changing sides. Near the right
   screen edge it moves closer to the cursor, then hides if it cannot fit on
@@ -128,12 +138,19 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   aligned to the visible glyphs. Normal player-relative rows keep a five-pixel
   icon-to-value gap; mouse-aim rows keep their existing spacing. A small dark
   shadow aids readability; there is no panel fill or accent edge behind them.
+  Both readout panels explicitly pass mouse clicks and movement through to gameplay,
+  including over their invisible bounds while hidden or changing aim modes.
   Status text uses 60% opacity in the Balanced preset beside the player and
   while mouse aiming. Ordinary ammo, fire mode, charged lights and radar counts
   use ivory; low resources use amber; empty guns, jams, bleeding, serious wounds
   and targeting warnings use soft red. Icons and values use the same severity
   color on either side of the player. Color does not change which rows persist
   after the idle fade.
+  Native Unlimited Ammo replaces the loaded count with ∞ beside the player
+  and in the wheel center. Unlimited Endurance
+  hides low-endurance warnings; God Mode hides health, bleeding and wound warnings.
+  These checks update live when cheats are toggled. Other indicators retain their
+  actual readings.
   It shows only applicable values: equipped weapon ammo (including a chambered
   round), a jam, select-fire mode, weapon condition below 20%, charge on an
   active hand-held light, player health below 90, bleeding count, endurance
@@ -335,7 +352,8 @@ confusing local development files with the downloaded release.
   movement within a side. Check that it does not cover the character,
   and remains readable at 1280×800. Empty or inapplicable rows should vanish.
   While aiming with the mouse, move the cursor around and turn the character:
-  the entire readout should stay to the cursor's right with stable alignment.
+  only ammo and the zombie count should stay to the cursor's right with stable
+  alignment; all other indicators should remain beside the character.
   Hold aim while standing still beyond the selected idle delay and check that
   ordinary rows remain visible. On Deck or controller, turn while aiming and
   check that the side change does not fade the text.

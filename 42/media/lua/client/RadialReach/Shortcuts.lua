@@ -116,7 +116,7 @@ local function flatten(entries, visit)
     end
 end
 
-function Shortcuts.collect(player)
+function Shortcuts.collect(player, opening)
     if player:getVehicle() or (player.isBlockMovement and player:isBlockMovement()) then return {} end
     local found = {}
     local function add(entry, description, vehicle)
@@ -148,7 +148,9 @@ function Shortcuts.collect(player)
         if entry.action == "contextOption" then add(entry, entry.contextDescription, false) end
     end)
     if ISVehicleMenu.showRadialMenu and Vehicle.available(player) then
-        flatten(Vehicle.entries(player), function(entry)
+        local entries = Vehicle.entries(player)
+        if opening then opening.vehicleEntries = entries end
+        flatten(entries, function(entry)
             local command = entry.vehicleArguments
             if command then
                 add(entry, { command = command[1], receiver = command[2],
