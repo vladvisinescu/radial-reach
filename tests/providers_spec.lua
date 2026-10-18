@@ -8,6 +8,7 @@ local hammer = F.item("Base.Hammer", "HandWeapon", "ToolWeapon")
 local extra = F.item("Base.ExtraWeapon", "HandWeapon")
 local apple = F.item("Base.Apple", "Food")
 local player = F.player(0, { rifle, pistol, hammer, extra, apple })
+player.nearVehicle = {}
 local hotbar = F.hotbars[0]
 hotbar.attachedItems = { [1] = rifle, [3] = pistol, [2] = hammer }
 F.prompts[0].available = true
@@ -211,6 +212,7 @@ local looseTool = F.item("Base.LooseTool", "InventoryItem", "Tool")
 local looseWeapon = F.item("Base.LooseWeapon", "HandWeapon", "ToolWeapon")
 local mixedPlayer = F.player(1,
     { firstGun, secondGun, hammer, screwdriver, looseTool, looseWeapon })
+mixedPlayer.nearVehicle = {}
 local mixedHotbar = F.hotbars[1]
 mixedHotbar.attachedItems = { [2] = hammer, [3] = screwdriver }
 for weaponCount = 0, 2 do
@@ -251,4 +253,34 @@ mixedHotbar.attachedItems[5] = looseTool
 local attached = Providers.build(mixedPlayer, 303)
 assert(#attached == 12 and bySlot(attached, 5).item == looseTool,
     "attaching a loose tool must populate its saved slot without adding a sector")
+mixedPlayer.nearVehicle = nil
+local onFoot = Providers.build(mixedPlayer, 304)
+assert(#onFoot == 11 and not byAction(onFoot, "vehicle"),
+    "without a nearby vehicle its sector must be distributed among the remaining entries")
+local _, contextIndex = byAction(onFoot, "context")
+local onFootSession = Session.new(onFoot, 0, 0)
+assert(math.abs(onFootSession.pages[1].angles[contextIndex].center - math.pi / 2) < 0.0001,
+    "nearby actions must stay bottom-center when the vehicle sector disappears")
+for position, entry in ipairs(onFoot) do
+    local angle = onFootSession.pages[1].angles[position]
+    assert(entry.placeholder ~= "Vehicle" and math.abs(angle.span - math.pi * 2 / 11) < 0.0001,
+        "no vehicle placeholder or unused wedge may remain")
+    if entry.action == "equipment" then
+        assert(mixedHotbar.attachedItems[entry.slot] == entry.item,
+            "removing Vehicle must preserve saved equipment shortcuts")
+    end
+end
+mixedPlayer.vehicle = {}
+local seated = Providers.build(mixedPlayer, 305)
+assert(#seated == 12 and byAction(seated, "vehicle").enabled,
+    "being seated must retain Vehicle even without an outside target")
+mixedPlayer.vehicle = nil
+mixedPlayer.nearVehicle = {}
+local nearby = Providers.build(mixedPlayer, 306)
+local vehicleEntry = byAction(nearby, "vehicle")
+assert(#nearby == 12 and vehicleEntry.enabled,
+    "Vehicle must return on the next build when a native nearby target exists")
+mixedPlayer.nearVehicle = nil
+assert(not Providers.available(mixedPlayer, vehicleEntry, 307),
+    "a stale vehicle sector must still recheck its target before confirmation")
 print("[RadialReach test] curated shortcuts, stable sectors and native action dispatch passed")

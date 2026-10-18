@@ -1,7 +1,9 @@
-# Radial Reach
+# Knox Deck
 
 Separate Lua-only Project Zomboid Build 42 QoL prototype for COD-24. Preserve mod
 ID `RadialReach`, saved vanilla hotbar assignments and native timed actions.
+Knox Deck is the player-facing name; keep the RadialReach repository and internal
+namespace unchanged.
 This is the renamed successor to DeckHotbarTouch; leave that repository and its
 payload unchanged, and never enable both mod IDs in the same preview.
 Do not couple this mod to Zom-Boy internals or add Java/framework dependencies.
@@ -23,7 +25,9 @@ APIs. Automated checks run on the Mac with `/opt/homebrew/bin/lua` and
 `/opt/homebrew/bin/luac`, or with `LUA_BIN`/`LUAC_BIN` in CI. Run
 `./scripts/validate.sh` before payload synchronization.
 Sync `42/` to both the Mac local mod and the known Steam Deck Proton destination
-using `./scripts/sync-previews.sh`, then confirm checksum parity. The separate
+using `./scripts/sync-previews.sh`, then confirm checksum parity. The user has
+explicitly approved automatic Deck sync for future changes, including removing
+stale files within this mod’s deployed `42/` folder; do not ask again. The separate
 `./scripts/activate-previews.sh` swaps preview enablement from the old mod ID
 to `RadialReach` after a backup. `./scripts/migrate-save-mods.sh` updates
 save-specific mod lists with backups. Use both only with the game stopped. Never copy

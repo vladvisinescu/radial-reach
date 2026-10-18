@@ -1,0 +1,146 @@
+require "ISUI/ISPanel"
+local Options = require "RadialReach/Options"
+local Data = require "RadialReach/WeaponHUDData"
+local Theme = require "RadialReach/Theme"
+local Infinity = require "RadialReach/Infinity"
+local HUD = ISPanel:derive("RadialReachWeaponHUD")
+HUD.panels = {}
+local WIDTH, INSET, ICON = 244, 12, 48
+local CONTROLLER_BOTTOM_INSET = 128
+-- Softer warm gray than the shared ivory palette, scoped to this floating HUD.
+local TEXT_COLOR = { 189 / 255, 184 / 255, 173 / 255 }
+
+local function bottomEdge(playerNum)
+    local bottom = getPlayerScreenTop(playerNum) + getPlayerScreenHeight(playerNum)
+    local controller = JoypadState and JoypadState.players and JoypadState.players[playerNum + 1]
+    if not controller then return bottom - 22 end
+    -- Match vanilla's minimap placement above ISButtonPrompt's three rows.
+    -- Keep the space reserved even when an individual prompt disappears.
+    local prompts = getButtonPrompts(playerNum)
+    local top = prompts and prompts.getTopOf and prompts:getTopOf()
+    return math.min(bottom - CONTROLLER_BOTTOM_INSET, top and top - 12 or bottom)
+end
+
+local function text(panel, value, x, y, color, alpha, font)
+    -- A compact two-pass shadow keeps floating text readable over bright terrain.
+    panel:drawText(value, x + 2, y + 2, 0, 0, 0, alpha * 0.45, font)
+    panel:drawText(value, x + 1, y + 1, 0, 0, 0, alpha * 0.95, font)
+    panel:drawText(value, x, y, color[1], color[2], color[3], alpha, font)
+end
+
+local function fit(value, width)
+    local manager = getTextManager()
+    if manager:MeasureStringX(UIFont.Small, value) <= width then return value end
+    -- Work at UTF-8 character boundaries so translated item names remain valid.
+    while #value > 0 do
+        local shortened = value:gsub("[%z\1-\127\194-\244][\128-\191]*$", "")
+        -- Kahlua can expose native Unicode characters rather than UTF-8 bytes.
+        value = shortened ~= value and shortened or value:sub(1, -2)
+        if manager:MeasureStringX(UIFont.Small, value .. "...") <= width then return value .. "..." end
+    end
+    return "..."
+end
+
+function HUD:update()
+    local player = getSpecificPlayer(self.playerNum)
+    self.state = nil
+    if not Options.enabled("weaponHUD") or not player or player:isDead() or isGamePaused() then return end
+    self.state = Data.snapshot(player)
+    local wheel = RadialReach and RadialReach.wheels and RadialReach.wheels[self.playerNum]
+    self.opacity = wheel and wheel.open and 0.3 or 0.90
+    local height = self.mainHeight + (self.state.offhand and self.smallHeight + 12 or 0)
+    self:setHeight(height)
+    self:setX(getPlayerScreenLeft(self.playerNum) + 22)
+    self:setY(bottomEdge(self.playerNum) - height)
+end
+
+function HUD:prerender()
+    local state = self.state
+    if not state then return end
+    local alpha, x = self.opacity, INSET + ICON + 12
+    local ammoY = 10 + self.smallHeight
+    if state.texture then
+        self:drawTextureScaledAspect(state.texture, INSET, 12, ICON, ICON,
+            alpha * 0.88, Theme.light1[1], Theme.light1[2], Theme.light1[3])
+    end
+    local modeWidth = state.mode and getTextManager():MeasureStringX(UIFont.Small, state.mode) + 8 or 0
+    local name = fit(state.name, WIDTH - x - INSET - modeWidth)
+    text(self, name, x, 9, TEXT_COLOR, alpha, UIFont.Small)
+    if state.mode then
+        local nameWidth = getTextManager():MeasureStringX(UIFont.Small, name)
+        text(self, state.mode, x + nameWidth + 8, 9, Theme.light3, alpha * 0.45, UIFont.Small)
+    end
+    if state.loaded ~= nil then
+        local color = (state.jammed or (state.loaded == 0 and not state.unlimited)) and Theme.red
+            or state.loaded / state.capacity <= 0.25 and not state.unlimited and Theme.orange or TEXT_COLOR
+        -- Keep JAM and low-ammo treatment readable without a flashing warning.
+        local y = ammoY
+        local capacityY = y + self.ammoHeight - self.smallHeight
+        if state.unlimited then
+            -- Infinity replaces a number but is a compact drawn symbol. Center
+            -- it on the adjacent capacity digits, rather than the large font box.
+            Infinity.draw(self, x, capacityY, 1, alpha, self.smallHeight, color)
+        else
+            text(self, string.format("%02d", state.loaded), x, y, color, alpha, UIFont.Large)
+        end
+        local countWidth = state.unlimited and 20
+            or getTextManager():MeasureStringX(UIFont.Large, string.format("%02d", state.loaded)) + 8
+        text(self, "/ " .. tostring(state.capacity), x + countWidth, capacityY,
+            Theme.light3, alpha * 0.9, UIFont.Small)
+        if state.jammed then
+            text(self, "JAMMED", x, y + self.ammoHeight + 1, Theme.red, alpha * 0.85, UIFont.Small)
+        end
+    else
+        text(self, state.item and "IN HAND" or "", x, 15 + self.smallHeight,
+            Theme.light3, alpha * 0.85, UIFont.Small)
+    end
+    if state.offhand then
+        local y, texture = self.mainHeight + 3, state.offhand:getTex()
+        if texture then
+            self:drawTextureScaledAspect(texture, INSET, y, 18, 18,
+                alpha * 0.65, Theme.light3[1], Theme.light3[2], Theme.light3[3])
+        end
+        text(self, fit(state.offhand:getDisplayName(), WIDTH - 48), 40, y,
+            Theme.light3, alpha * 0.9, UIFont.Small)
+    end
+end
+
+-- A HUD readout must never consume clicks, drags or gameplay mouse movement.
+for _, name in ipairs({ "onMouseDown", "onMouseDownOutside", "onMouseUp", "onMouseUpOutside",
+    "onMouseDoubleClick", "onRightMouseDown", "onRightMouseDownOutside", "onRightMouseUp",
+    "onRightMouseUpOutside", "onMouseMove", "onMouseMoveOutside" }) do
+    HUD[name] = function() return false end
+end
+
+function HUD:new(playerNum)
+    local small = getTextManager():getFontHeight(UIFont.Small)
+    local large = getTextManager():getFontHeight(UIFont.Large)
+    local panel = ISPanel.new(self, 0, 0, WIDTH, small * 2 + large + 26)
+    panel.playerNum, panel.smallHeight, panel.ammoHeight = playerNum, small, large
+    panel.mainHeight, panel.background = small * 2 + large + 26, false
+    panel:initialise()
+    panel:instantiate()
+    panel.javaObject:setConsumeMouseEvents(false)
+    panel:backMost()
+    panel:addToUIManager()
+    return panel
+end
+
+function HUD.active(playerNum)
+    return Options.enabled("weaponHUD") and HUD.panels[playerNum] ~= nil
+end
+
+function HUD.ensure(playerNum)
+    if not HUD.panels[playerNum] and getSpecificPlayer(playerNum) then
+        HUD.panels[playerNum] = HUD:new(playerNum)
+    end
+end
+
+function HUD.install()
+    Events.OnCreatePlayer.Add(HUD.ensure)
+    Events.OnGameStart.Add(function()
+        for playerNum = 0, getNumActivePlayers() - 1 do HUD.ensure(playerNum) end
+    end)
+end
+
+return HUD

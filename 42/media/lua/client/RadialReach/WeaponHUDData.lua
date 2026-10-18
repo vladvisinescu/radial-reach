@@ -1,0 +1,37 @@
+local Data = {}
+local MODES = { single = "Single", semiauto = "Single", auto = "Auto", fullauto = "Auto",
+    burst = "Burst", safe = "Safe" }
+
+local function fireMode(item)
+    local mode = item.getFireMode and item:getFireMode()
+    if type(mode) ~= "string" then return nil end
+    -- Some weapon mods expose internal names such as RealSingle.
+    return MODES[mode:lower():gsub("^real", "")]
+end
+
+function Data.snapshot(player)
+    local primary, secondary = player:getPrimaryHandItem(), player:getSecondaryHandItem()
+    local item = primary or secondary
+    local state = { item = item, offhand = primary and secondary ~= primary and secondary or nil,
+        name = item and item:getDisplayName() or "Unarmed" }
+    if not item then return state end
+    state.texture = item:getTex()
+    if item.getCondition and item.getConditionMax then
+        local maximum = item:getConditionMax()
+        if maximum and maximum > 0 then
+            state.condition = math.max(0, math.min(1, item:getCondition() / maximum))
+        end
+    end
+    if item.isRanged and item:isRanged() and item.getMaxAmmo and item:getMaxAmmo() > 0 then
+        local chamber = item:haveChamber()
+        state.loaded = math.max(0, item:getCurrentAmmoCount())
+            + (chamber and item:isRoundChambered() and 1 or 0)
+        state.capacity = item:getMaxAmmo() + (chamber and 1 or 0)
+        state.unlimited = player.isUnlimitedAmmo and player:isUnlimitedAmmo() or false
+        state.jammed = item.isJammed and item:isJammed() or false
+        state.mode = fireMode(item)
+    end
+    return state
+end
+
+return Data

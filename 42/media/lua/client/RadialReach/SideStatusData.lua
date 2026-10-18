@@ -22,7 +22,7 @@ end
 
 local function radarCount(now)
     -- Zom-Boy is optional. Read its latest published count only; never invoke
-    -- its scanner or require its files from Radial Reach.
+    -- its scanner or require its files from Knox Deck.
     local ui = ZomBoyUI
     if not ui or not ui.modules or ui.modules.RADAR ~= true then return nil end
     local tier = ui.moduleTiers and tonumber(ui.moduleTiers.RADAR) or 0

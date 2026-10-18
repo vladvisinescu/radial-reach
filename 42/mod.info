@@ -1,5 +1,5 @@
-name=Radial Reach
+name=Knox Deck
 id=RadialReach
-description=Carried-item loot dots and a custom radial using saved hotbar slots. Hotbar items equip/put away directly; Context and Vehicle display native actions inside the wheel. Mac: V opens, click to use/open, right-click back. Controller: D-pad left opens; right stick latches; R1/A uses; R2 opens; B backs; X cancels.
+description=A Steam Deck-friendly interface for Project Zomboid Build 42: equipment and sidebar wheels, a discreet weapon HUD, carried-item loot indicators and optional status readouts. Supports controllers and mouse. Preserves saved hotbar assignments and native timed actions.
 modversion=0.2.0
 versionMin=42.0

@@ -8,6 +8,8 @@ local Options = require "RadialReach/Options"
 local Icons = require "RadialReach/Icons"
 local Motion = require "RadialReach/Motion"
 local Infinity = require "RadialReach/Infinity"
+local Sidebar = require "RadialReach/Sidebar"
+local SidebarVisibility = require "RadialReach/SidebarVisibility"
 local Wheel = ISPanelJoypad:derive("RadialReachWheel")
 local LEFT_STICK_DISMISS_ZONE = 0.4
 local CENTER_FACETS = 64
@@ -249,7 +251,9 @@ function Wheel:close()
     -- the wheel closes. confirm() retains only its selected entry for dispatch.
     self.session.pages = { { title = "QUICK ACCESS", entries = {} } }
     self.session.selected = nil
+    self.equipmentSession, self.sidebarSession = nil, nil
     self.centerAction, self.dismantleAction = nil, nil
+    self.suggestionsPending, self.firstFrameDrawn = false, false
     self.geometry = {}
     self.centerFaces = {}
     if getJoypadFocus(self.playerNum) == self then
@@ -296,15 +300,37 @@ function Wheel:enter()
     end
 end
 
+function Wheel:switchWheel()
+    if self.inputMode ~= "controller" or not SidebarVisibility.active(self.playerNum) then return end
+    self:noteActivity()
+    if self.sidebarMode then
+        self.sidebarSession = self.session
+        self.session = self.equipmentSession
+        self.sidebarMode = false
+    else
+        self.equipmentSession = self.session
+        self.sidebarSession = Session.new(Sidebar.entries(self.character), 0, 0)
+        self.session = self.sidebarSession
+        self.sidebarMode = true
+    end
+    self.session.selected, self.session.restored = nil, nil
+    self.session.needsCenter, self.session.latched = true, true
+    self.centerVisible, self.notice = false, nil
+    self:rebuildGeometry()
+    Motion.page(self.motion, getTimestampMs())
+end
+
 function Wheel:back()
     self:noteActivity()
     if Session.back(self.session) then
         self.centerVisible = self.session.selected ~= nil
-            or (#self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
+            or (not self.sidebarMode and #self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
         if self.inputMode == "mouse" then self.session.needsCenter = false end
         self.notice = nil
         self:rebuildGeometry()
         Motion.page(self.motion, getTimestampMs())
+    elseif self.sidebarMode then
+        self:switchWheel()
     else
         self:close()
     end
@@ -316,17 +342,30 @@ function Wheel:confirm()
     if not entry or entry.enabled == false or self.session.needsCenter then return end
     if entry.action == "context" or entry.action == "vehicle"
         or (entry.children and not entry.action) then self:enter(); return end
-    if Providers.available(self.character, entry, getTimestampMs()) then
+    local sidebar = entry.action == "sidebar"
+    if (sidebar and Sidebar.available(self.character, entry))
+        or (not sidebar and Providers.available(self.character, entry, getTimestampMs())) then
         -- Release our input ownership before the native action opens another UI.
         self:close()
-        Input.dispatch(self, Providers.execute, self.character, entry, self.inputMode)
+        Input.dispatch(self, sidebar and Sidebar.execute or Providers.execute, self.character, entry, self.inputMode)
     else
         self.notice = "Unavailable right now"
     end
 end
 
+function Wheel:gatherSuggestions()
+    if not self.open or self.sidebarMode or not self.suggestionsPending or #self.session.pages ~= 1 then return end
+    self.suggestionsPending = false
+    self.centerAction, self.dismantleAction = CenterAction.forOpening(self.character)
+    self.centerVisible = self.session.selected ~= nil
+        or self.centerAction ~= nil or self.dismantleAction ~= nil
+end
+
 function Wheel:confirmSuggestion(dismantle)
+    if self.sidebarMode then return end
     self:noteActivity()
+    -- A quick Y/X press must resolve now, even before the first frame.
+    self:gatherSuggestions()
     local action = dismantle and self.dismantleAction or (not dismantle and self.centerAction)
     if #self.session.pages ~= 1 or not action then return end
     if CenterAction.prepare(self.character, action) then
@@ -360,7 +399,7 @@ function Wheel:sampleStick()
     local entry = Session.highlighted(self.session)
     if entry and entry.enabled == false then self.session.selected = nil end
     self.centerVisible = self.session.selected ~= nil
-        or (#self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
+        or (not self.sidebarMode and #self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
     if self.session.selected ~= previous then
         self.notice = nil
         self:noteActivity()
@@ -377,6 +416,7 @@ function Wheel:update()
     if self.inputMode == "mouse" then
         self:selectMouse(self:getMouseX(), self:getMouseY())
         self:updateIdleFade()
+        if self.firstFrameDrawn then self:gatherSuggestions() end
         return
     end
     local data = getJoypadData(self.playerNum)
@@ -392,6 +432,7 @@ function Wheel:update()
     if pressed and not self.rtPressed then self:confirm() end
     self.rtPressed = pressed
     self:updateIdleFade()
+    if self.firstFrameDrawn then self:gatherSuggestions() end
 end
 
 -- Small category marks sit entirely inside the center's upper edge.
@@ -436,8 +477,12 @@ function Wheel:prerender()
                 Theme.gray[1], Theme.gray[2], Theme.gray[3],
                 opacity(self, 0.20), UIFont.Small)
         elseif Icons.kind(entry) then
-            Icons.draw(self, Icons.kind(entry), point.x, point.y, SECTOR_ICON_SIZE,
-                enabled and TEXT or Theme.gray, opacity(self, enabled and (entry.category == "vehicle" and 0.85 or 0.65) or 0.11))
+            local kind = Icons.kind(entry)
+            local size = kind == "context" and 30 or SECTOR_ICON_SIZE
+            local tint = enabled and kind ~= "context" and TEXT or Theme.gray
+            local alpha = kind == "vehicle" and 0.85 or kind == "context" and 0.55 or 0.65
+            Icons.draw(self, kind, point.x, point.y, size,
+                tint, opacity(self, enabled and alpha or 0.11))
             if entry.navigation == "more" then
                 self:drawTextCentre(entry.label, point.x, point.y + 12,
                     DETAIL[1], DETAIL[2], DETAIL[3], opacity(self, enabled and 0.68 or 0.20), UIFont.Small)
@@ -478,11 +523,14 @@ function Wheel:prerender()
         end
     end
     local current = Session.page(self.session)
+    -- Only mark readiness here; native menu collection belongs in a later
+    -- update, after the root sectors have had a chance to reach the screen.
+    self.firstFrameDrawn = true
     if not self.centerVisible then return end
     local center = layout.center
     local highlighted = Session.highlighted(self.session)
     local radius = layout.inner - CENTER_RADIUS_INSET
-    local centerReady = #self.session.pages == 1 and not highlighted
+    local centerReady = not self.sidebarMode and #self.session.pages == 1 and not highlighted
     local primary = centerReady and (self.centerAction or self.dismantleAction)
     local dismantleHint = centerReady and self.centerAction and self.dismantleAction and self.dismantleAction.hint
     local accent = self.notice and ORANGE or GREEN
@@ -556,7 +604,7 @@ function Wheel:selectMouse(x, y)
         if entry and entry.enabled == false then self.session.selected = nil end
     end
     self.centerVisible = self.session.selected ~= nil
-        or (#self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
+        or (not self.sidebarMode and #self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
     if self.session.selected ~= previous then
         self.notice = nil
         self:noteActivity()
@@ -615,8 +663,8 @@ function Wheel:onJoypadDown(button)
     if button == Joypad.YButton then
         self:confirmSuggestion()
     elseif button == Joypad.RBumper then
-        self:sampleStick()
-        self:confirm()
+        if SidebarVisibility.active(self.playerNum) then self:switchWheel()
+        else self:sampleStick(); self:confirm() end
     elseif button == Joypad.AButton then
         self:sampleStick()
         if self.session.selected then self:confirm() end
@@ -627,7 +675,7 @@ end
 
 function Wheel:onJoypadButtonReleased(button)
     if button ~= Joypad.DPadLeft or not self.open then return end
-    if #self.session.pages == 1 and getJoypadFocus(self.playerNum) == self then
+    if not self.sidebarMode and #self.session.pages == 1 and getJoypadFocus(self.playerNum) == self then
         local x = self:sampleStick()
         local entry = Session.highlighted(self.session)
         if x ~= nil and entry and entry.enabled ~= false and entry.action
@@ -666,8 +714,7 @@ function Wheel:new(player, data)
     object.motion = {}
     object.session = Session.new(Providers.build(player, getTimestampMs()),
         data and getJoypadAimingAxisX(data.id) or 0, data and getJoypadAimingAxisY(data.id) or 0)
-    object.centerAction, object.dismantleAction = CenterAction.forOpening(player)
-    object.centerVisible = object.centerAction ~= nil or object.dismantleAction ~= nil
+    object.suggestionsPending, object.centerVisible = true, false
     object.lastActivityMs, object.idleOpacity = getTimestampMs(), 1
     object.lastStickX = data and getJoypadAimingAxisX(data.id) or 0
     object.lastStickY = data and getJoypadAimingAxisY(data.id) or 0

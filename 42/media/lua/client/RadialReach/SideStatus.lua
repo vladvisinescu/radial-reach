@@ -296,6 +296,9 @@ function SideStatus:new(playerNum, aimOnly)
     panel:initialise()
     panel:instantiate()
     panel.javaObject:setConsumeMouseEvents(false)
+    -- Like vanilla's fishing readout, keep world HUD text behind UI windows.
+    -- This also applies to the separately created mouse-aim readout.
+    panel:backMost()
     panel:addToUIManager()
     return panel
 end

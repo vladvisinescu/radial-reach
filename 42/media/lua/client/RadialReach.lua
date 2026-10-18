@@ -8,7 +8,9 @@ local LootTooltip = require "RadialReach/LootTooltip"
 local Wheel = require "RadialReach/Wheel"
 local Input = require "RadialReach/Input"
 local SideStatus = require "RadialReach/SideStatus"
+local WeaponHUD = require "RadialReach/WeaponHUD"
 local HotbarVisibility = require "RadialReach/HotbarVisibility"
+local SidebarVisibility = require "RadialReach/SidebarVisibility"
 
 RadialReach = RadialReach or { wheels = {} }
 if RadialReach.installed then return end
@@ -132,7 +134,9 @@ end
 LootDots.install()
 LootTooltip.install()
 SideStatus.install()
+WeaponHUD.install()
 HotbarVisibility.install()
+SidebarVisibility.install()
 Events.OnContainerUpdate.Add(Inventory.invalidate)
 Events.OnClothingUpdated.Add(Inventory.invalidate)
 Events.OnRefreshInventoryWindowContainers.Add(Inventory.invalidate)

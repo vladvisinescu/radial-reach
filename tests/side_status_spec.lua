@@ -118,6 +118,7 @@ assert(#Data.rows(player, F.now) == 2, "Zom-Boy must remain optional")
 
 local panel = SideStatus:new(0)
 for _, overlay in ipairs({panel, SideStatus:new(0, true)}) do
+    assert(overlay.backmost, "both readouts must sit behind vanilla UI windows")
     for _, handler in ipairs({ "onMouseDown", "onMouseDownOutside", "onMouseUp",
         "onMouseUpOutside", "onMouseDoubleClick", "onRightMouseDown",
         "onRightMouseDownOutside", "onRightMouseUp", "onRightMouseUpOutside",

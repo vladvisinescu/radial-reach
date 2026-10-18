@@ -8,6 +8,7 @@ rifle.condition, rifle.maxCondition = 4, 10
 local nails = F.item("Base.Nails")
 local apple = F.item("Base.Apple", "Food")
 local player = F.player(0, { rifle, nails, apple })
+player.nearVehicle = {} -- Keep all category anchors present for input/layout checks.
 F.hotbars[0].attachedItems[1] = rifle
 F.prompts[0].available = true
 F.axisX, F.axisY, F.rt = 0, 0, false
@@ -182,9 +183,11 @@ local contextIcon
 for _, draw in ipairs(wheel.textureDraws or {}) do
     if draw.texture == "media/ui/craftingMenus/Icon_List.png" then contextIcon = draw end
 end
-assert(contextIcon and contextIcon.alpha == 0.65
-    and contextIcon.width == 42 and contextIcon.height == 42,
-    "the Context list icon must use the larger sector size while keeping its muted opacity")
+assert(contextIcon and contextIcon.alpha == 0.55
+    and contextIcon.width == 30 and contextIcon.height == 30
+    and contextIcon.red == Theme.gray[1] and contextIcon.green == Theme.gray[2]
+    and contextIcon.blue == Theme.gray[3],
+    "the Context list icon must be smaller and use a low-contrast warm gray")
 assert(wheel.centerFaces[1].outline[3] - wheel.centerFaces[1].outline[1] == 2
     and wheel.centerFaces[1].outline[3] == wheel.layoutData.center + wheel.layoutData.inner - 2,
     "the green center border must stay thin at two pixels wide")
@@ -719,8 +722,33 @@ centerProvider.pick = function() return { kind = "test", label = "Suggested acti
     hint = "Y: Driver seat", target = player } end
 centerProvider.prepare = function() return true end
 centerProvider.execute = function() centerCalls = centerCalls + 1 end
+local originalForOpening, suggestionBuilds = centerProvider.forOpening, 0
+centerProvider.forOpening = function(current)
+    suggestionBuilds = suggestionBuilds + 1
+    return originalForOpening(current)
+end
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+local cancelledPreview = RadialReach.wheels[0]
+cancelledPreview:close()
+cancelledPreview:prerender()
+cancelledPreview:update()
+assert(suggestionBuilds == 0, "closing before the first frame must discard pending collection")
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
+assert(suggestionBuilds == 0 and not wheel.centerVisible,
+    "opening must not build nearby suggestions")
+F.mouseX, F.mouseY = wheel.layoutData.center, wheel.layoutData.center
+wheel:update()
+assert(suggestionBuilds == 0, "updates before the first render must leave collection deferred")
+wheel:prerender()
+assert(suggestionBuilds == 0 and not wheel.centerVisible and #wheel.drawing > 0,
+    "the first frame must draw root sectors without collecting suggestions")
+wheel.drawing = {}
+wheel:update()
+assert(suggestionBuilds == 1 and wheel.centerVisible,
+    "the update after the first frame must collect suggestions")
+wheel:update()
+assert(suggestionBuilds == 1, "idle updates must not repeat suggestion collection")
 wheel:prerender()
 assert(#wheel.drawing <= 200 and wheel.centerVisible
     and table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
@@ -773,6 +801,8 @@ centerProvider.prepare = function() return true end
 F.axisX, F.axisY = 0, 0
 controller:onPressLeft()
 wheel = F.joypad.focus
+wheel:prerender()
+wheel:update()
 assert(wheel.centerVisible, "an available suggestion must show at controller neutral")
 controller:onPressButton(Joypad.RBumper)
 assert(wheel.open and centerCalls == 1, "R1 with no sector selected must leave the center action alone")
@@ -808,8 +838,19 @@ local originalDismantle = centerProvider.dismantle
 centerProvider.dismantle = function() return { kind = "shortcutChoices", label = "Dismantle nearby item",
     hint = "X: Choose item", children = { { label = "Radio", action = "contextOption" },
         { label = "Chair", action = "contextOption" } } } end
+local beforeFastX = suggestionBuilds
 controller:onPressLeft()
 wheel = F.joypad.focus
+controller:onPressButton(Joypad.XButton)
+assert(suggestionBuilds == beforeFastX + 1 and #wheel.session.pages == 2,
+    "X before the first render must resolve its own chooser immediately")
+wheel:close()
+controller:onReleaseLeft()
+controller:onPressLeft()
+wheel = F.joypad.focus
+wheel:prerender()
+wheel:update()
+wheel.drawing, wheel.textRecords, wheel.textureDraws = {}, {}, {}
 wheel.drawnTexts = {}
 wheel:prerender()
 assert(table.concat(wheel.drawnTexts, "|"):find("Choose item", 1, true)
@@ -866,6 +907,7 @@ F.joypad.isDoingNavigation = false
 controller.left = false
 centerProvider.pick, centerProvider.prepare, centerProvider.execute =
     originalPick, originalPrepare, originalExecute
+centerProvider.forOpening = originalForOpening
 
 local function checkCenterResource(item, expectedLabel, expectedValue, expectWarning)
     player.inventory.values[#player.inventory.values + 1] = item
@@ -984,6 +1026,18 @@ modOptions.HideHotbar:setValue(false)
 ISHotbar.update(hotbar)
 assert(hotbar.visible and nativeHotbar == 4,
     "turning the option off must restore native visibility during play")
+player.nearVehicle = nil
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+assert(#wheel.session.pages[1].entries == 11 and #wheel.geometry == 11,
+    "opening away from vehicles must give their slice to the remaining sectors")
+for _, entry in ipairs(wheel.session.pages[1].entries) do
+    assert(entry.action ~= "vehicle" and entry.placeholder ~= "Vehicle")
+end
+player.nearVehicle = {}
+assert(#wheel.geometry == 11,
+    "a newly nearby vehicle must not move sectors during an active selection")
+wheel:close()
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
 local originalSectorX = wheel.geometry[2].x
@@ -1193,3 +1247,57 @@ assert(nativeButtonReleases == beforeReleases + 1,
     "unrelated gameplay releases must retain the original handler")
 releaseController:onReleaseLeft()
 print("[RadialReach test] controller/mouse controls, V, focus, layout and loot dots passed")
+
+-- R1 replaces confirmation only in the optional compact controller mode.
+getText = function(key) return key end
+local sidebarOptions = PZAPI.ModOptions.Dict.RadialReach.dict
+sidebarOptions.SidebarWheel:setValue(true)
+JoypadState.players[1] = F.joypad
+local sidebarButton = { enable = true, image = { path = "native-sidebar" },
+    getIsVisible = function() return true end }
+local sidebarCalls, nativeWindow = 0, {}
+sidebarButton.onclick = function()
+    sidebarCalls = sidebarCalls + 1
+    setJoypadFocus(0, nativeWindow)
+end
+F.data[0].equipped = { invBtn = sidebarButton }
+F.axisX, F.axisY, F.rt, F.moveX, F.moveY = 0, 0, false, 0, 0
+releaseController:onPressLeft()
+wheel = F.joypad.focus
+local equipmentSession = wheel.session
+releaseController:onPressButton(Joypad.RBumper)
+assert(wheel.open and wheel.sidebarMode and #wheel.session.pages[1].entries == 1
+    and wheel.session.needsCenter and wheel.session.latched,
+    "R1 must switch to a latched sidebar wheel and require recentering")
+releaseController:onReleaseLeft()
+assert(wheel.open and sidebarCalls == 0, "D-pad release must never dispatch sidebar actions")
+local callsBefore = centerCalls
+releaseController:onPressButton(Joypad.YButton)
+releaseController:onPressButton(Joypad.XButton)
+assert(wheel.sidebarMode and sidebarCalls == 0 and centerCalls == callsBefore,
+    "sidebar mode must suppress equipment suggestions")
+releaseController:onPressButton(Joypad.BButton)
+assert(wheel.session == equipmentSession and not wheel.sidebarMode and wheel.open,
+    "B from sidebar root must return to equipment")
+releaseController:onPressButton(Joypad.RBumper)
+F.axisX, F.axisY = 0, -1
+releaseController:onPressButton(Joypad.AButton)
+assert(sidebarCalls == 0 and wheel.open, "held stick must not confirm across a wheel switch")
+F.axisX, F.axisY = 0, 0
+wheel:sampleStick()
+F.axisX, F.axisY = 0, -1
+releaseController:onPressButton(Joypad.AButton)
+assert(sidebarCalls == 1 and not wheel.open and F.joypad.focus == nativeWindow
+    and F.buttonsActive, "sidebar confirmation must close first and preserve native window focus")
+releaseController:onReleaseButton(Joypad.AButton)
+F.joypad.focus = nil
+F.axisX, F.axisY = 0, 0
+releaseController:onReleaseLeft()
+RadialReach.toggleMousePreview()
+wheel = RadialReach.wheels[0]
+assert(wheel.inputMode == "mouse" and not wheel.sidebarMode)
+wheel:switchWheel()
+assert(not wheel.sidebarMode and wheel.open, "mouse wheel must never switch to the sidebar")
+wheel:close()
+sidebarOptions.SidebarWheel:setValue(false)
+print("[RadialReach test] R1 wheel switching, sidebar latching, recentering and native UI focus passed")

@@ -3,6 +3,7 @@ local Inventory = require "RadialReach/Inventory"
 local Options = require "RadialReach/Options"
 local Context = require "RadialReach/Context"
 local Vehicle = require "RadialReach/Vehicle"
+local ZomBoy = require "RadialReach/ZomBoy"
 local Providers = {}
 
 local function equipped(player, item)
@@ -115,7 +116,7 @@ function Providers.build(player, now)
     local entries = {}
     local showFood = Options.enabled("food")
     local showContext = Options.enabled("context")
-    local showVehicle = Options.enabled("vehicle")
+    local showVehicle = Options.enabled("vehicle") and Vehicle.available(player)
     local inVehicle = player:getVehicle() ~= nil
     local hotbar = getPlayerHotbar(player:getPlayerNum())
     local slots, maxSector = {}, 12
@@ -172,7 +173,7 @@ function Providers.build(player, now)
     end
     if showVehicle then
         entries[8] = { label = "Vehicle", category = "vehicle", placeholder = "Vehicle",
-            action = "vehicle", enabled = Vehicle.available(player) }
+            action = "vehicle", enabled = true }
     end
     -- The native Weapon display category excludes tool weapons such as
     -- hammers and screwdrivers, which belong in the clockwise area.
@@ -195,6 +196,7 @@ function Providers.build(player, now)
     if #weapons > 0 then visible[#visible + 1] = weapons[1] end
     for _, entry in ipairs(others) do visible[#visible + 1] = entry end
     for index = #weapons, 2, -1 do visible[#visible + 1] = weapons[index] end
+    ZomBoy.reserve(visible, player)
     centerContext(visible)
     return visible
 end
@@ -205,6 +207,7 @@ function Providers.available(player, entry, now)
     end
     if entry.action == "vehicle" then return Vehicle.available(player) end
     if entry.action == "vehicleOption" then return Vehicle.prepare(player, entry) end
+    if entry.action == "zomboy" then return ZomBoy.available(player) end
     if player:getVehicle() then return false end
     if entry.action == "context" then
         local prompts = getButtonPrompts(player:getPlayerNum())
@@ -228,7 +231,9 @@ function Providers.vehicleEntries(player) return Vehicle.entries(player) end
 
 function Providers.execute(player, entry, inputMode)
     local playerNum = player:getPlayerNum()
-    if entry.action == "equipment" then
+    if entry.action == "zomboy" then
+        ZomBoy.execute(player)
+    elseif entry.action == "equipment" then
         local hotbar = getPlayerHotbar(playerNum)
         if hotbar and hotbar:isAllowedToActivateSlot()
             and hotbar.attachedItems[entry.slot] == entry.item then

@@ -1,9 +1,11 @@
-# Radial Reach — COD-24 prototype
+# Knox Deck — COD-24 prototype
 
-A separate Project Zomboid Build 42 mod. This is the renamed successor to
-DeckHotbarTouch, with the new mod ID `RadialReach`. Saved vanilla hotbar slot
-assignments remain the source of equipment shortcuts. Zom-Boy is not required
-or modified. Install and enable only one of these two mod IDs at a time.
+A Steam Deck-friendly interface mod for Project Zomboid Build 42, previously
+named Radial Reach and the successor to DeckHotbarTouch. The repository, install
+folder and internal mod ID remain `RadialReach` for save and settings compatibility.
+Saved vanilla hotbar slot assignments remain the source of equipment shortcuts.
+Zom-Boy is not required or modified. Enable only one of `RadialReach` and
+`DeckHotbarTouch` at a time.
 
 Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24) (prototype milestone)
 and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current repository scope and release validation).
@@ -23,7 +25,7 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   exact full types and the same on-demand cache as the dots. Up to four
   locations are named, with remaining counts combined as Other.
 - The vanilla hotbar follows the game's normal visibility rules by default.
-  **Options → Mods → Radial Reach → Hide vanilla hotbar** hides its panel during
+  **Options → Mods → Knox Deck → Hide vanilla hotbar** hides its panel during
   play when enabled; turning it off restores normal visibility. Saved slot
   assignments and number-key shortcuts still use
   the native slot action. Selecting a radial hotbar item directly performs the
@@ -39,13 +41,21 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   attached items, empty slots, Food, Nearby actions and Vehicle keep their
   relative clockwise order.
   Further mod-added slots also get direct sectors.
+  When Zom-Boy is enabled, a **Zom-Boy** shortcut borrows an unassigned sector,
+  preferring slot 9 beside Food. If every hotbar slot is assigned, it adds one
+  sector so equipment stays accessible. Disabling Zom-Boy restores the original
+  wheel. Confirming opens its terminal through Zom-Boy's existing open command,
+  retaining its worn-device requirement and controller focus behavior. This
+  optional shortcut supports the primary local player, as Zom-Boy does, and is
+  also available while seated. Zom-Boy remains optional; no UI modules are imported.
   A second weapon from Plysken Attachments Reborn therefore appears directly,
   without a More weapons menu. Removing an item leaves its empty slot visible
   in the nonweapon area. Empty sectors show faint slot names; unavailable Food,
-  Actions and Vehicle sectors show faint purpose
+  Actions sectors show faint purpose
   labels. These sectors remain very dim and cannot be highlighted. Sector fills,
   icons and labels use muted colors. Item and action icons use a centered
   42-pixel box at every menu depth, preserving each texture's aspect ratio.
+  Nearby actions uses a smaller 30-pixel list icon in low-contrast warm gray.
   Category/navigation entries use a shared monochrome set for Food and Nearby
   actions; Vehicle uses a detailed painted car key with native inventory-item colors. More pages use an ellipsis with a visible label. Native
   submenu categories retain their own icons or identifying text instead of all
@@ -79,7 +89,9 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   disappears.
 
 - When enabled, Nearby actions reserves the sector centered at the bottom of
-  the wheel. Food and Vehicle sit beside it when enabled. Empty hotbar sectors
+  the wheel. Food and Vehicle sit beside it when enabled. Vehicle appears only
+  while seated or when vanilla finds a nearby vehicle; otherwise its sector is
+  distributed among the remaining entries on the next wheel opening. Empty hotbar sectors
   move around those anchors as attached items change. Choose a food
   item to eat one full portion immediately through the native timed action,
   including opening recipes, masks and normal restrictions. A muted list icon
@@ -97,14 +109,14 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   release; R2 confirmation on foot also waits for release before restoring gameplay
   input. Wheel-owned button releases cannot reach cruise control, gameplay prompts
   or native stick menus. Native vehicle actions retain their normal dispatch.
-- The game's **Options → Mods → Radial Reach** page has separate switches for
+- The game's **Options → Mods → Knox Deck** page has separate switches for
   the Food, Nearby actions and Vehicle sectors. All three are on by default.
   Turning one off removes its sector, so the remaining sectors expand evenly
   around the ring. Changes take effect when the wheel is next opened, without
   restarting the game. These client Mod Options are separate from sandbox
   settings and are saved independently on the Mac and Deck. The hotbar switch
   is off by default and takes effect during play.
-- **Options → Mods → Radial Reach → Visual preset** offers Quiet, Balanced
+- **Options → Mods → Knox Deck → Visual preset** offers Quiet, Balanced
   (default) and High visibility. Presets change wheel contrast, warning prominence
   and side-status opacity live, while all individual indicator switches remain
   independent. Balanced uses the standard palette and contrast.
@@ -119,6 +131,9 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   gathered once per opening and still revalidated before dispatch.
   Y and X share their nearby-choice collection during opening, including the
   captured vehicle choices; seated opening skips unavailable on-foot suggestions.
+  The root wheel draws before Y/X suggestions are collected on a subsequent
+  update. A quick Y/X press resolves its suggestion immediately and retains
+  native revalidation. Closing before collection cancels the pending work.
 - A compact side readout follows the character. Facing screen-right puts it on
   the left with right-aligned values; facing screen-left moves it right and
   left-aligns the values. It fades out and back in over about 90 ms when it
@@ -140,6 +155,7 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   shadow aids readability; there is no panel fill or accent edge behind them.
   Both readout panels explicitly pass mouse clicks and movement through to gameplay,
   including over their invisible bounds while hidden or changing aim modes.
+  Both readouts sit behind vanilla UI windows, including the character info panel.
   Status text uses 60% opacity in the Balanced preset beside the player and
   while mouse aiming. Ordinary ammo, fire mode, charged lights and radar counts
   use ivory; low resources use amber; empty guns, jams, bleeding, serious wounds
@@ -210,6 +226,47 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   its own category, crowbar, strength, lock and barricade checks. No idle world
   scanner is installed. Moving away or losing eligibility cancels dispatch.
 
+- **Sidebar wheel for small-screen controllers** defaults on for Steam Deck and
+  off elsewhere. Enable it for other controller setups in **Options → Mods →
+  Knox Deck**. While a controller is assigned, the native sidebar buttons
+  move into a second wheel. Mouse play retains those sidebar buttons.
+  Unknown mod widgets remain visible.
+  R1 switches between the equipment and sidebar wheels. Sidebar entries reuse
+  native button callbacks and icons: Inventory, Health, Crafting, Building,
+  Move Furniture, Search, Animal Zones and Map, plus available debug and
+  multiplayer controls. Move Furniture has Pickup, Place, Rotate, Disassemble
+  and Repair choices; Map includes the permitted Map/Minimap choices. Extra
+  controls use More pages. Native visibility and disabled states determine the
+  choices, and actions are rechecked on confirmation. Opening a native window
+  closes the wheel first and preserves the window's controller focus.
+  The sidebar wheel latches open on D-pad release and uses explicit A/R2
+  confirmation. B backs out of submenus, then returns from the sidebar root to
+  equipment; another B closes the equipment root. Each wheel switch requires
+  the right stick to recenter. Y/X suggestions belong to the equipment wheel.
+  Turning this option off restores the native sidebar during play.
+
+- **Bottom-left weapon display** is enabled by default as a first HUD prototype.
+  It replaces the two native held-item widgets on desktop and Deck with a quiet
+  244-pixel card, inset 22 pixels from the viewport's left edge. Mouse play keeps
+  a 22-pixel bottom inset; controller play reserves at least 128 pixels below
+  the card and follows vanilla's button-prompt boundary with a 12-pixel gap.
+  Icons and text float directly over the world with no panel background or
+  condition bar. The main labels and ammo use a darker warm gray; a compact
+  two-pass black text shadow keeps them
+  readable over bright terrain. Infinity aligns with its adjacent capacity number.
+  A faded fire-mode label such as
+  Single sits beside the weapon name; internal names such as RealSingle are
+  normalized for display. The
+  card shows the held item's native icon and name, a larger loaded-round count
+  beside its capacity (both include the chamber), and a smaller off-hand row.
+  Two-handed items appear once; melee weapons and held
+  tools keep their icon/name without a fabricated ammo count. Empty ammo and
+  jams use muted red; low ammo uses amber. Unlimited ammo uses
+  infinity. The card dims while a wheel is open and hides during pause or death.
+  It passes all mouse input through and reads held items directly without any
+  inventory scan. Turning this option off restores the native hand widgets
+  during play. This readout shows loaded rounds and capacity, not reserve ammo.
+
 Controller input:
 
 1. Hold D-pad left to open. Release without moving the right stick to dismiss.
@@ -217,8 +274,8 @@ Controller input:
    left to use it immediately. A stick already held when the wheel opens must
    return to center before it can select anything.
 3. Selecting a menu sector keeps the wheel open on D-pad release. Press R2 to
-   enter the menu or confirm a highlighted item inside it. A and R1 also
-   confirm highlighted sectors. Y (or the console's equivalent face button)
+   enter the menu or confirm a highlighted item inside it. A also confirms.
+   With the sidebar wheel enabled, R1 switches wheels; otherwise R1 confirms. Y (or the console's equivalent face button)
    uses an available suggested action, including with the stick at neutral.
 4. B returns one level, or closes at the root. X at the root dismantles an
    eligible electrical/carpentry object, or opens a filtered chooser when several qualify.
@@ -241,7 +298,12 @@ Mac keyboard/mouse input:
 4. A click outside the ring closes the wheel at any depth. **Escape** also
    closes it at any depth.
 
-R1/R2 bindings remain prototype controls for Deck testing.
+R1/R2 bindings remain prototype controls for Deck testing. Check sidebar wheel
+switching, stick recentering, D-pad release without activation, A/R2 confirmation,
+B navigation, native window focus, furniture modes, Map/Minimap, and restoring
+the sidebar when the option is disabled. At 1280×800, check the bottom-left
+weapon card, ammo changes while firing/reloading, two-handed and off-hand items,
+and restoration of both hand widgets when Bottom-left weapon display is off.
 The left stick never selects radial entries. Keyboard/mouse inventory, hotbar
 keys and native menus keep their normal behavior outside this wheel.
 
@@ -338,7 +400,7 @@ confusing local development files with the downloaded release.
   right-click, clicking outside the ring, Escape, and Shift+V pass-through near a vehicle or animal. Check
   that the wheel has no title, hints or buttons around the ring. The center
   should stay hidden at neutral unless a suggested action is available.
-- Turn each Radial Reach Mod Option off while in game, reopen the wheel and
+- Turn each Knox Deck Mod Option off while in game, reopen the wheel and
   check that its sector is gone and the others fill the ring. Turn all three
   off to check the equipment-only wheel, then restore the desired settings.
 - With Nearby actions enabled, check its list icon stays centered at the

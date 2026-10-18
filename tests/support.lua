@@ -1,9 +1,11 @@
 local root = (... and ... ~= "") and ... or "."
 package.path = root .. "/42/media/lua/client/?.lua;" .. package.path
+isSteamRunningOnSteamDeck = function() return false end
+ISEquippedItem = { prerender = function() end }
 local F = { now = 100, scans = 0, players = {}, data = {}, hotbars = {}, prompts = {} }
 for _, name in ipairs({ "ISUI/ISInventoryPaneContextMenu", "ISUI/ISInventoryPane",
     "ISUI/ISPanelJoypad", "ISUI/ISPanel", "Hotbar/ISHotbar", "ISUI/ISDPadWheels", "ISUI/Gamepad/JoyPadSetup",
-    "ISUI/ISUIHandler", "Context/ISContextManager", "ISUI/ISContextMenu",
+    "ISUI/ISUIHandler", "ISUI/ISEquippedItem", "Context/ISContextManager", "ISUI/ISContextMenu",
     "Vehicles/ISUI/ISVehicleMenu", "ISUI/ISWorldObjectContextMenu",
     "ISUI/ISToolTipInv", "ISUI/ISDisassembleMenu", "PZAPI/ModOptions" }) do
     package.preload[name] = function() return {} end
@@ -48,6 +50,7 @@ function ISPanel.new(class, x, y, width, height)
 end
 function ISPanel:initialise() end
 function ISPanel:instantiate() end
+function ISPanel:backMost() self.backmost = true end
 function ISPanel:addToUIManager() self.managed = true end
 function ISPanel:setX(x) self.x = x end
 function ISPanel:setY(y) self.y = y end

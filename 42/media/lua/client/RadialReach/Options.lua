@@ -1,6 +1,6 @@
 require "PZAPI/ModOptions"
 
-local modOptions = PZAPI.ModOptions:create("RadialReach", "Radial Reach")
+local modOptions = PZAPI.ModOptions:create("RadialReach", "Knox Deck")
 local appearance = modOptions:addComboBox("Appearance", "Visual preset",
     "Changes wheel contrast, warning prominence and side-status opacity; indicator switches stay independent")
 appearance:addItem("Quiet")
@@ -16,6 +16,11 @@ local profiles = {
     { contrast = 1.28, warning = 2, sideText = 0.95, sideIcon = 1 },
 }
 local sectors = {
+    weaponHUD = modOptions:addTickBox("WeaponHUD", "Bottom-left weapon display", true,
+        "Replace native held-item widgets with a quiet weapon, loaded/capacity and off-hand display"),
+    sidebarWheel = modOptions:addTickBox("SidebarWheel", "Sidebar wheel for small-screen controllers",
+        isSteamRunningOnSteamDeck(),
+        "R1 switches wheels and hides sidebar buttons during controller play. Default on for Steam Deck."),
     hideHotbar = modOptions:addTickBox("HideHotbar", "Hide vanilla hotbar", false,
         "Keep saved hotbar slots and number-key shortcuts active"),
     food = modOptions:addTickBox("FoodSector", "Show Food sector", true),
