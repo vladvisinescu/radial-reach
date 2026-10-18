@@ -5,7 +5,8 @@ local Theme = require "RadialReach/Theme"
 local Infinity = require "RadialReach/Infinity"
 local HUD = ISPanel:derive("RadialReachWeaponHUD")
 HUD.panels = {}
-local WIDTH, INSET, ICON = 244, 12, 48
+local WIDTH, INSET, ICON, SECONDARY_ICON = 244, 8, 48, 32
+local ROW_GAP = 2
 local CONTROLLER_BOTTOM_INSET = 128
 -- Softer warm gray than the shared ivory palette, scoped to this floating HUD.
 local TEXT_COLOR = { 189 / 255, 184 / 255, 173 / 255 }
@@ -48,7 +49,11 @@ function HUD:update()
     self.state = Data.snapshot(player)
     local wheel = RadialReach and RadialReach.wheels and RadialReach.wheels[self.playerNum]
     self.opacity = wheel and wheel.open and 0.3 or 0.90
-    local height = self.mainHeight + (self.state.offhand and self.smallHeight + 12 or 0)
+    local textBottom = self.state.loaded ~= nil and 6 + self.smallHeight + self.ammoHeight or 0
+    if self.state.jammed then textBottom = textBottom + self.smallHeight + 1 end
+    self.mainHeight = math.max(ICON + 8, textBottom + 4)
+    local height = self.mainHeight
+        + (self.state.offhand and ROW_GAP + math.max(SECONDARY_ICON, self.smallHeight) + 4 or 0)
     self:setHeight(height)
     self:setX(getPlayerScreenLeft(self.playerNum) + 22)
     self:setY(bottomEdge(self.playerNum) - height)
@@ -57,18 +62,19 @@ end
 function HUD:prerender()
     local state = self.state
     if not state then return end
-    local alpha, x = self.opacity, INSET + ICON + 12
-    local ammoY = 10 + self.smallHeight
+    local alpha, x = self.opacity, INSET + ICON + 8
+    local ammoY = 6 + self.smallHeight
     if state.texture then
-        self:drawTextureScaledAspect(state.texture, INSET, 12, ICON, ICON,
+        self:drawTextureScaledAspect(state.texture, INSET, 4, ICON, ICON,
             alpha * 0.88, Theme.light1[1], Theme.light1[2], Theme.light1[3])
     end
-    local modeWidth = state.mode and getTextManager():MeasureStringX(UIFont.Small, state.mode) + 8 or 0
+    local modeWidth = state.mode and getTextManager():MeasureStringX(UIFont.Small, state.mode) + 6 or 0
     local name = fit(state.name, WIDTH - x - INSET - modeWidth)
-    text(self, name, x, 9, TEXT_COLOR, alpha, UIFont.Small)
+    local nameY = state.loaded ~= nil and 4 or 4 + math.floor((ICON - self.smallHeight) / 2)
+    text(self, name, x, nameY, TEXT_COLOR, alpha, UIFont.Small)
     if state.mode then
         local nameWidth = getTextManager():MeasureStringX(UIFont.Small, name)
-        text(self, state.mode, x + nameWidth + 8, 9, Theme.light3, alpha * 0.45, UIFont.Small)
+        text(self, state.mode, x + nameWidth + 6, nameY, Theme.light3, alpha * 0.45, UIFont.Small)
     end
     if state.loaded ~= nil then
         local color = (state.jammed or (state.loaded == 0 and not state.unlimited)) and Theme.red
@@ -84,23 +90,22 @@ function HUD:prerender()
             text(self, string.format("%02d", state.loaded), x, y, color, alpha, UIFont.Large)
         end
         local countWidth = state.unlimited and 20
-            or getTextManager():MeasureStringX(UIFont.Large, string.format("%02d", state.loaded)) + 8
+            or getTextManager():MeasureStringX(UIFont.Large, string.format("%02d", state.loaded)) + 6
         text(self, "/ " .. tostring(state.capacity), x + countWidth, capacityY,
             Theme.light3, alpha * 0.9, UIFont.Small)
         if state.jammed then
             text(self, "JAMMED", x, y + self.ammoHeight + 1, Theme.red, alpha * 0.85, UIFont.Small)
         end
-    else
-        text(self, state.item and "IN HAND" or "", x, 15 + self.smallHeight,
-            Theme.light3, alpha * 0.85, UIFont.Small)
     end
     if state.offhand then
-        local y, texture = self.mainHeight + 3, state.offhand:getTex()
+        local y, texture = self.mainHeight + ROW_GAP, state.offhand:getTex()
         if texture then
-            self:drawTextureScaledAspect(texture, INSET, y, 18, 18,
+            self:drawTextureScaledAspect(texture, INSET + (ICON - SECONDARY_ICON) / 2, y,
+                SECONDARY_ICON, SECONDARY_ICON,
                 alpha * 0.65, Theme.light3[1], Theme.light3[2], Theme.light3[3])
         end
-        text(self, fit(state.offhand:getDisplayName(), WIDTH - 48), 40, y,
+        local textY = y + math.max(0, math.floor((SECONDARY_ICON - self.smallHeight) / 2))
+        text(self, fit(state.offhand:getDisplayName(), WIDTH - x - INSET), x, textY,
             Theme.light3, alpha * 0.9, UIFont.Small)
     end
 end
@@ -115,9 +120,10 @@ end
 function HUD:new(playerNum)
     local small = getTextManager():getFontHeight(UIFont.Small)
     local large = getTextManager():getFontHeight(UIFont.Large)
-    local panel = ISPanel.new(self, 0, 0, WIDTH, small * 2 + large + 26)
+    local height = math.max(ICON + 8, small + large + 10)
+    local panel = ISPanel.new(self, 0, 0, WIDTH, height)
     panel.playerNum, panel.smallHeight, panel.ammoHeight = playerNum, small, large
-    panel.mainHeight, panel.background = small * 2 + large + 26, false
+    panel.mainHeight, panel.background = height, false
     panel:initialise()
     panel:instantiate()
     panel.javaObject:setConsumeMouseEvents(false)

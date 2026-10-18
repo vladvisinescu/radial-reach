@@ -24,6 +24,8 @@ Inspect installed Build 42 Lua or primary API documentation before using engine
 APIs. Automated checks run on the Mac with `/opt/homebrew/bin/lua` and
 `/opt/homebrew/bin/luac`, or with `LUA_BIN`/`LUAC_BIN` in CI. Run
 `./scripts/validate.sh` before payload synchronization.
+Always commit and push working code after validation. The user has explicitly
+approved this for future changes; do not wait for a separate commit/push request.
 Sync `42/` to both the Mac local mod and the known Steam Deck Proton destination
 using `./scripts/sync-previews.sh`, then confirm checksum parity. The user has
 explicitly approved automatic Deck sync for future changes, including removing

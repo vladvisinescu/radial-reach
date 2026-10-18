@@ -68,7 +68,13 @@ panel:update()
 panel:prerender()
 assert(panel.x == 22 and panel.y + panel.height == 778 and #draws == 2,
     "the card must sit discreetly inside the bottom-left of a 1280x800 viewport")
-assert(draws[1].y == 12, "the weapon icon must retain its original position outside the text backing")
+assert(draws[1].height == 48 and draws[2].height == 32,
+    "the secondary icon must be larger than the old 18px glyph while remaining smaller than the primary")
+assert(draws[2].y - (draws[1].y + draws[1].height) <= 6 and panel.height == 94,
+    "the normal weapon rows must form a compact stack without the old empty status-row gap")
+assert(textDraws[light.name].x == textDraws[gun.name].x
+    and textDraws[light.name].y + panel.smallHeight / 2 == draws[2].y + draws[2].height / 2,
+    "both labels must share a text column and the secondary label must center on its larger icon")
 assert(textDraws.Single.y == textDraws[gun.name].y
     and textDraws.Single.x > textDraws[gun.name].x and textDraws.Single.alpha < textDraws[gun.name].alpha
     and not textDraws.REALSINGLE and not textDraws["LOADED / CAPACITY"],
@@ -116,6 +122,9 @@ player.unlimited = nil
 player.primary, player.secondary = nil, light
 assert(Data.snapshot(player).item == light and not Data.snapshot(player).offhand,
     "an item held only in the secondary hand must still appear")
+panel:update(); panel:prerender()
+assert(panel.height == 56 and textDraws[light.name].y + panel.smallHeight / 2 == 28,
+    "a non-firearm must use a compact single row with its name centered on the primary icon")
 player.primary, player.secondary = nil, nil
 panel:update(); panel:prerender()
 assert(panel.state.name == "Unarmed" and not panel.state.loaded)

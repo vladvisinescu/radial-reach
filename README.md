@@ -259,6 +259,9 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   normalized for display. The
   card shows the held item's native icon and name, a larger loaded-round count
   beside its capacity (both include the chamber), and a smaller off-hand row.
+  Primary icons are 48 pixels and secondary icons are 32 pixels, with aligned
+  text columns and a compact row gap. Non-firearms center their name beside
+  the primary icon without reserving an empty ammo/status row.
   Two-handed items appear once; melee weapons and held
   tools keep their icon/name without a fabricated ammo count. Empty ammo and
   jams use muted red; low ammo uses amber. Unlimited ammo uses
