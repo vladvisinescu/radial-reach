@@ -1,18 +1,26 @@
 local ZomBoy = {}
 
+local function supports(capability, method)
+    local api = ZomBoyAPI
+    return type(api) == "table" and type(api.hasCapability) == "function"
+        and api.hasCapability(capability) and type(api[method]) == "function"
+end
+
 function ZomBoy.enabled()
-    local mods = getActivatedMods and getActivatedMods()
-    if not mods then return false end
-    for index = 0, mods:size() - 1 do
-        if mods:get(index) == "ZomBoy" then return true end
-    end
-    return false
+    return supports("terminal.open", "canOpenTerminal") and supports("terminal.open", "openTerminal")
 end
 
 function ZomBoy.available(player)
-    -- Zom-Boy's existing open command targets the primary local player.
-    return player:getPlayerNum() == 0 and not player:isDead() and ZomBoy.enabled()
-        and type(ZomBoyUI) == "table" and type(ZomBoyUI.open) == "function"
+    return player and player:getPlayerNum() == 0 and not player:isDead() and ZomBoy.enabled()
+        and ZomBoyAPI.canOpenTerminal(player:getPlayerNum()) == true or false
+end
+
+function ZomBoy.radarCount(player)
+    if not player or not supports("radar.read", "getRadarSummary") then return nil end
+    local summary = ZomBoyAPI.getRadarSummary(player:getPlayerNum())
+    local count = type(summary) == "table" and tonumber(summary.count) or nil
+    if count and count == count and count > 0 and count < math.huge then return math.floor(count) end
+    return nil
 end
 
 function ZomBoy.reserve(entries, player)
@@ -33,9 +41,7 @@ end
 
 function ZomBoy.execute(player)
     if not ZomBoy.available(player) then return end
-    -- Delegate only the existing open command. Zom-Boy owns device checks,
-    -- window lifecycle and controller focus; do not import its UI modules.
-    ZomBoyUI.open()
+    return ZomBoyAPI.openTerminal(player:getPlayerNum())
 end
 
 return ZomBoy

@@ -100,21 +100,28 @@ assert(#rows == 2 and rows[2].kind == "condition" and rows[2].value == "0",
     "broken equipped weapons must retain their condition warning")
 rifle.condition, rifle.maxCondition = 1, 10
 
-ZomBoyUI = { modules = { RADAR = true }, moduleTiers = { RADAR = 2 },
-    nearbyZombieCount = 4, lastNearbyZombieScanMs = 9000 }
+local radarSummary={count=4}
+local function publishRadar()
+    ZomBoyAPI={hasCapability=function(cap) return cap=="radar.read" end,
+        getRadarSummary=function(playerNum) return playerNum==0 and radarSummary or nil end}
+end
+publishRadar()
 rows = Data.rows(player, F.now)
 assert(#rows == 3 and rows[3].kind == "radar" and rows[3].value == "4",
-    "an active recent Zom-Boy radar count must be displayed without rescanning")
-ZomBoyUI.lastNearbyZombieScanMs = 6000
-assert(#Data.rows(player, F.now) == 2, "stale radar data must be omitted")
-ZomBoyUI.lastNearbyZombieScanMs = 9000
-ZomBoyUI.nearbyZombieCount = 0
-assert(#Data.rows(player, F.now) == 2, "zero contacts must leave no empty radar row")
-ZomBoyUI.nearbyZombieCount = 4
-ZomBoyUI.modules.RADAR = false
-assert(#Data.rows(player, F.now) == 2, "a disabled Zom-Boy radar must be ignored")
-ZomBoyUI = nil
-assert(#Data.rows(player, F.now) == 2, "Zom-Boy must remain optional")
+    "the public radar summary must be displayed without reading Zom-Boy internals")
+radarSummary=nil
+assert(#Data.rows(player, F.now)==2,"An unavailable/stale API summary must be omitted")
+radarSummary={count=0}
+assert(#Data.rows(player, F.now)==2,"Zero contacts must leave no empty radar row")
+radarSummary={count=4}
+ZomBoyAPI.hasCapability=function() return false end
+assert(#Data.rows(player, F.now)==2,"Older APIs must omit the unsupported radar capability")
+publishRadar()
+for _,row in ipairs(Data.rows(F.player(1,{}),F.now)) do
+    assert(row.kind~="radar","A secondary player must not inherit the primary player's radar")
+end
+ZomBoyAPI=nil
+assert(#Data.rows(player, F.now)==2,"Zom-Boy must remain optional")
 
 local panel = SideStatus:new(0)
 for _, overlay in ipairs({panel, SideStatus:new(0, true)}) do
@@ -209,8 +216,7 @@ panel:update()
 assert(panel.side == 1 and panel.opacity == 1,
     "reversing direction during a fade should recover without a side jump")
 F.aiming = true
-ZomBoyUI = { modules = { RADAR = true }, moduleTiers = { RADAR = 2 },
-    nearbyZombieCount = 4, lastNearbyZombieScanMs = F.now }
+radarSummary={count=4};publishRadar()
 F.mouseX, F.mouseY = 400, 300
 panel.texts = nil
 panel:update()
@@ -248,7 +254,7 @@ F.mouseX = 400
 aimPanel:prerender()
 assert(aimPanel.opacity == 1 and aimPanel.x == 480,
     "cursor counts should reappear as soon as they fit on a rendered frame")
-ZomBoyUI = nil
+ZomBoyAPI = nil
 F.steamDeck = true
 panel:update()
 assert(not panel.cursorMode and #aimPanel.rows == 0 and panel.x < 640 and panel.opacity == 1

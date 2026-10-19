@@ -1,3 +1,4 @@
+local ZomBoy = require "RadialReach/ZomBoy"
 local Data = {}
 
 local function add(rows, enabled, kind, value, critical, severity)
@@ -18,21 +19,6 @@ local function equippedWeapon(player)
     local secondary = player:getSecondaryHandItem()
     if secondary and secondary.IsWeapon and secondary:IsWeapon() then return secondary end
     return nil
-end
-
-local function radarCount(now)
-    -- Zom-Boy is optional. Read its latest published count only; never invoke
-    -- its scanner or require its files from Knox Deck.
-    local ui = ZomBoyUI
-    if not ui or not ui.modules or ui.modules.RADAR ~= true then return nil end
-    local tier = ui.moduleTiers and tonumber(ui.moduleTiers.RADAR) or 0
-    if tier < 1 then return nil end
-    local count = tonumber(ui.nearbyZombieCount)
-    if not count or count <= 0 then return nil end
-    local last = tier >= 2 and ui.lastNearbyZombieScanMs or ui.lastBasicRadarScanMs
-    local maxAge = tier >= 2 and 3000 or 7000
-    if not last or last <= 0 or now - last < 0 or now - last > maxAge then return nil end
-    return math.floor(count)
 end
 
 local function equippedLight(player)
@@ -177,8 +163,9 @@ function Data.rows(player, now, enabled)
             add(rows, enabled, "sleep", "SLEEP", false, "warning")
         end
     end
-    local count = radarCount(now)
-    add(rows, enabled, "radar", count)
+    if not enabled or enabled("radar") then
+        add(rows, enabled, "radar", ZomBoy.radarCount(player))
+    end
     if (not enabled or enabled("threat")) and isTargeted(player) then
         add(rows, enabled, "threat", "TARGET", true)
     end
