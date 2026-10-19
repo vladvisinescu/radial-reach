@@ -1002,7 +1002,7 @@ checkCenterResource(radio, "BATTERY", "50%")
 radio.charge = 0.10
 checkCenterResource(radio, "BATTERY", "10%", true)
 
-local hotbar = { playerNum = 0, setVisible = function(self, value) self.visible = value end,
+local hotbar = { playerNum = 0, isVisible = function(self) return self.visible end, setVisible = function(self, value) self.visible = value end,
     toolRender = { setVisible = function(self, value) self.visible = value end } }
 assert(ISHotbar.update(hotbar) == "NATIVE_HOTBAR" and hotbar.visible
     and JoypadState.players[1] == F.joypad,
