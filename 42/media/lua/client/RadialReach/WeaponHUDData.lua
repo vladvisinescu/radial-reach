@@ -9,11 +9,14 @@ local function fireMode(item)
     return MODES[mode:lower():gsub("^real", "")]
 end
 
-function Data.snapshot(player)
+function Data.snapshot(player, reuse)
     local primary, secondary = player:getPrimaryHandItem(), player:getSecondaryHandItem()
     local item = primary or secondary
-    local state = { item = item, offhand = primary and secondary ~= primary and secondary or nil,
-        name = item and item:getDisplayName() or "Unarmed" }
+    local state = reuse or {}
+    for key in pairs(state) do state[key] = nil end
+    state.item = item
+    state.offhand = primary and secondary ~= primary and secondary or nil
+    state.name = item and item:getDisplayName() or "Unarmed"
     if not item then return state end
     state.texture = item:getTex()
     if item.getCondition and item.getConditionMax then

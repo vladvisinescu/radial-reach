@@ -158,4 +158,26 @@ HUD.panels[1]:update()
 assert(HUD.panels[1].x == 1302 and HUD.panels[1].playerNum == 1
     and HUD.panels[1].y + HUD.panels[1].height == 1072,
     "each split-screen player must receive their own viewport-relative readout")
+player.primary=gun;player.secondary=light
+panel:update()
+local reused=panel.state
+local beforeManager=getTextManager
+local measurements=0
+getTextManager=function()
+    local manager=beforeManager()
+    local native=manager.MeasureStringX
+    manager.MeasureStringX=function(self,font,value) measurements=measurements+1;return native(self,font,value) end
+    return manager
+end
+panel:fitLabel("test","A long translated weapon name",60)
+local measured=measurements
+for n=1,300 do
+    panel:fitLabel("test","A long translated weapon name",60)
+    panel:update();assert(panel.state==reused)
+end
+assert(measurements==measured,"Unchanged fitted labels must not be remeasured")
+panel:fitLabel("test","Different weapon",60);assert(measurements>measured)
+gun.ammo=2;panel:update();assert(panel.state.loaded==2)
+player.primary=nil;player.secondary=nil;panel:update()
+assert(panel.state==reused and not panel.state.loaded and not panel.state.mode,"Reusing snapshots must clear old weapon fields")
 print("[RadialReach test] weapon HUD ammo, hand changes, viewport, text bounds and input pass-through passed")

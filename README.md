@@ -1,5 +1,7 @@
 # Knox Deck — COD-24 prototype
 
+Requires Project Zomboid **Build 42.21 or later**, the tested compatibility baseline.
+
 A Steam Deck-friendly interface mod for Project Zomboid Build 42, previously
 named Radial Reach and the successor to DeckHotbarTouch. The repository, install
 folder and internal mod ID remain `RadialReach` for save and settings compatibility.

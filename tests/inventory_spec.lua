@@ -38,4 +38,12 @@ assert(Inventory.get(player, 1400, true).types["Base.Nails"] == 1)
 local replacement = F.player(0, {})
 assert(not Inventory.get(replacement, 1400).types["Base.Nails"])
 assert(world.values[1] == worldNails, "indexing must never change storage contents")
+local burstPlayer=F.player(0,{nails})
+Inventory.get(burstPlayer,2000,true)
+local before=F.scans
+for t=2001,2099 do Inventory.invalidate();Inventory.get(burstPlayer,t) end
+assert(F.scans==before,"Transfer events must coalesce presentation rebuilds within 100ms")
+Inventory.get(burstPlayer,2100);assert(F.scans>before)
+before=F.scans;Inventory.invalidate();Inventory.get(burstPlayer,2101,true)
+assert(F.scans>before,"Confirming an action must bypass the presentation throttle")
 print("[RadialReach test] carried inventory cache passed")

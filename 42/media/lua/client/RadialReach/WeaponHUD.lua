@@ -42,11 +42,27 @@ local function fit(value, width)
     return "..."
 end
 
+-- Only three labels are retained per panel; changing names, mode, available
+-- width or font metrics invalidates the relevant fitted label.
+function HUD:fitLabel(slot, value, width)
+    self.fittedLabels = self.fittedLabels or {}
+    local height = getTextManager():getFontHeight(UIFont.Small)
+    local cached = self.fittedLabels[slot]
+    if not cached or cached.value ~= value or cached.width ~= width or cached.height ~= height then
+        local fitted = fit(value, width)
+        cached = { value = value, width = width, height = height, text = fitted,
+            measured = getTextManager():MeasureStringX(UIFont.Small, fitted) }
+        self.fittedLabels[slot] = cached
+    end
+    return cached.text, cached.measured
+end
+
 function HUD:update()
     local player = getSpecificPlayer(self.playerNum)
+    local previous = self.state
     self.state = nil
     if not Options.enabled("weaponHUD") or not player or player:isDead() or isGamePaused() then return end
-    self.state = Data.snapshot(player)
+    self.state = Data.snapshot(player, previous)
     local wheel = RadialReach and RadialReach.wheels and RadialReach.wheels[self.playerNum]
     self.opacity = wheel and wheel.open and 0.3 or 0.90
     local textBottom = self.state.loaded ~= nil and 6 + self.smallHeight + self.ammoHeight or 0
@@ -68,12 +84,12 @@ function HUD:prerender()
         self:drawTextureScaledAspect(state.texture, INSET, 4, ICON, ICON,
             alpha * 0.88, Theme.light1[1], Theme.light1[2], Theme.light1[3])
     end
-    local modeWidth = state.mode and getTextManager():MeasureStringX(UIFont.Small, state.mode) + 6 or 0
-    local name = fit(state.name, WIDTH - x - INSET - modeWidth)
+    local modeWidth = 0
+    if state.mode then local _, measured = self:fitLabel("mode", state.mode, WIDTH); modeWidth = measured + 6 end
+    local name, nameWidth = self:fitLabel("main", state.name, WIDTH - x - INSET - modeWidth)
     local nameY = state.loaded ~= nil and 4 or 4 + math.floor((ICON - self.smallHeight) / 2)
     text(self, name, x, nameY, TEXT_COLOR, alpha, UIFont.Small)
     if state.mode then
-        local nameWidth = getTextManager():MeasureStringX(UIFont.Small, name)
         text(self, state.mode, x + nameWidth + 6, nameY, Theme.light3, alpha * 0.45, UIFont.Small)
     end
     if state.loaded ~= nil then
@@ -105,7 +121,7 @@ function HUD:prerender()
                 alpha * 0.65, Theme.light3[1], Theme.light3[2], Theme.light3[3])
         end
         local textY = y + math.max(0, math.floor((SECONDARY_ICON - self.smallHeight) / 2))
-        text(self, fit(state.offhand:getDisplayName(), WIDTH - x - INSET), x, textY,
+        text(self, (self:fitLabel("offhand", state.offhand:getDisplayName(), WIDTH - x - INSET)), x, textY,
             Theme.light3, alpha * 0.9, UIFont.Small)
     end
 end

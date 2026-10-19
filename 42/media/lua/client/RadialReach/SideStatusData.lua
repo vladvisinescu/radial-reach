@@ -67,15 +67,24 @@ local function zombieTargetsPlayer(zombie, player)
     return zombie and zombie.getTarget and zombie:getTarget() == player
 end
 
-local function isTargeted(player)
+local threatCache = {}
+local function isTargeted(player, now)
     if player.getLastTargettedBy
         and zombieTargetsPlayer(player:getLastTargettedBy(), player) then return true end
     if not player.getSpottedList then return false end
+    local key = player:getPlayerNum()
+    local cached = threatCache[key]
+    if cached and cached.player == player and now >= cached.at and now - cached.at < 100 then
+        return zombieTargetsPlayer(cached.target, player)
+    end
+    local state = { player = player, at = now }
+    threatCache[key] = state
     local spotted = player:getSpottedList()
     if not spotted then return false end
     for i = 0, spotted:size() - 1 do
         local object = spotted:get(i)
         if instanceof(object, "IsoZombie") and zombieTargetsPlayer(object, player) then
+            state.target = object
             return true
         end
     end
@@ -166,7 +175,7 @@ function Data.rows(player, now, enabled)
     if not enabled or enabled("radar") then
         add(rows, enabled, "radar", ZomBoy.radarCount(player))
     end
-    if (not enabled or enabled("threat")) and isTargeted(player) then
+    if (not enabled or enabled("threat")) and isTargeted(player, now) then
         add(rows, enabled, "threat", "TARGET", true)
     end
     return rows

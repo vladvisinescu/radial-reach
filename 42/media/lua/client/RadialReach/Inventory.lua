@@ -1,4 +1,4 @@
-local Inventory = { states = {}, MAX_AGE_MS = 1000 }
+local Inventory = { states = {}, MAX_AGE_MS = 1000, MIN_REFRESH_MS = 100 }
 
 local function each(list, visit)
     if not list then return end
@@ -18,8 +18,9 @@ function Inventory.get(player, now, force)
     local playerNum = player:getPlayerNum()
     now = tonumber(now) or 0
     local state = Inventory.states[playerNum]
-    if state and state.player == player and not force and not state.dirty
-        and now >= state.updatedMs and now - state.updatedMs < Inventory.MAX_AGE_MS then
+    if state and state.player == player and not force
+        and now >= state.updatedMs and now - state.updatedMs < Inventory.MAX_AGE_MS
+        and (not state.dirty or now - state.updatedMs < Inventory.MIN_REFRESH_MS) then
         return state
     end
 

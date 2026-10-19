@@ -551,7 +551,8 @@ part.injury = nil
 local zombie = { kind = "IsoZombie", target = player }
 function zombie:getTarget() return self.target end
 function player:getLastTargettedBy() return self.lastTargetedBy end
-function player:getSpottedList() return F.list(self.spotted or {}) end
+local spottedReads=0
+function player:getSpottedList() spottedReads=spottedReads+1;return F.list(self.spotted or {}) end
 player.lastTargetedBy = zombie
 panel:update()
 assert(valueFor(panel.rows, "threat") == "TARGET",
@@ -562,14 +563,19 @@ assert(#panel.rows == 0, "a stale last-targeted reference must not show a warnin
 zombie.target = player
 player.lastTargetedBy = nil
 player.spotted = { zombie }
+F.now=F.now+100
 panel:update()
 assert(valueFor(panel.rows, "threat") == "TARGET",
     "a targeting zombie in the native spotted list must show a warning")
+local beforeSpotted=spottedReads
+for n=1,60 do panel:update() end
+assert(spottedReads==beforeSpotted,"Unchanged frames must reuse the bounded threat check")
 options.SideThreat:setValue(false)
 panel:update()
 assert(#panel.rows == 0, "the targeting warning must honor its live Mod Option")
 options.SideThreat:setValue(true)
 player.spotted = {}
+F.now=F.now+100
 F.moving = true
 panel:update()
 assert(valueFor(panel.rows, "condition") == "10"
