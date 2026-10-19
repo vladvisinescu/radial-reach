@@ -255,10 +255,12 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   244-pixel card, inset 22 pixels from the viewport's left edge. Mouse play keeps
   a 22-pixel bottom inset; controller play reserves at least 128 pixels below
   the card and follows vanilla's button-prompt boundary with a 12-pixel gap.
-  Icons and text float directly over the world with no panel background or
-  condition bar. The main labels and ammo use a darker warm gray; a compact
+  Text floats directly over the world, while each held-item icon has a dark
+  circular backing at roughly half opacity with a darker rim. There is no
+  panel background or condition bar. The main labels and ammo use a darker warm gray; a compact
   two-pass black text shadow keeps them
-  readable over bright terrain. Infinity aligns with its adjacent capacity number.
+  readable over bright terrain. Ammo sits close beneath the name; infinity
+  aligns with its adjacent capacity number without reserving an empty large-number row.
   A faded fire-mode label such as
   Single sits beside the weapon name; internal names such as RealSingle are
   normalized for display. A muted condition percentage follows the name and

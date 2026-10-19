@@ -10,6 +10,14 @@ local ROW_GAP = 2
 local CONTROLLER_BOTTOM_INSET = 128
 -- Softer warm gray than the shared ivory palette, scoped to this floating HUD.
 local TEXT_COLOR = { 189 / 255, 184 / 255, 173 / 255 }
+-- One small antialiased texture keeps the always-visible circles to one draw
+-- each. Its baked alpha gives a half-opacity fill and a darker two-pixel rim.
+local iconBackground
+
+local function iconCircle(panel, x, y, size, alpha)
+    iconBackground = iconBackground or getTexture("media/textures/RadialReach/HeldItemCircle.png")
+    panel:drawTextureScaledAspect(iconBackground, x, y, size, size, alpha, 1, 1, 1)
+end
 
 local function bottomEdge(playerNum)
     local bottom = getPlayerScreenTop(playerNum) + getPlayerScreenHeight(playerNum)
@@ -65,7 +73,8 @@ function HUD:update()
     self.state = Data.snapshot(player, previous)
     local wheel = RadialReach and RadialReach.wheels and RadialReach.wheels[self.playerNum]
     self.opacity = wheel and wheel.open and 0.3 or 0.90
-    local textBottom = self.state.loaded ~= nil and 6 + self.smallHeight + self.ammoHeight or 0
+    local textBottom = self.state.loaded ~= nil and 2 + self.smallHeight
+        + (self.state.unlimited and self.smallHeight or self.ammoHeight) or 0
     if self.state.jammed then textBottom = textBottom + self.smallHeight + 1 end
     self.mainHeight = math.max(ICON + 8, textBottom + 4)
     local height = self.mainHeight
@@ -79,8 +88,9 @@ function HUD:prerender()
     local state = self.state
     if not state then return end
     local alpha, x = self.opacity, INSET + ICON + 8
-    local ammoY = 6 + self.smallHeight
+    local ammoY = 2 + self.smallHeight
     if state.texture then
+        iconCircle(self, INSET - 4, 0, ICON + 8, alpha)
         self:drawTextureScaledAspect(state.texture, INSET, 4, ICON, ICON,
             alpha * 0.88, Theme.light1[1], Theme.light1[2], Theme.light1[3])
     end
@@ -106,7 +116,9 @@ function HUD:prerender()
             or state.loaded / state.capacity <= 0.25 and not state.unlimited and Theme.orange or TEXT_COLOR
         -- Keep JAM and low-ammo treatment readable without a flashing warning.
         local y = ammoY
-        local capacityY = y + self.ammoHeight - self.smallHeight
+        -- Infinity uses the small line itself; it must not reserve the absent
+        -- large digits' height and leave a hollow gap under the weapon name.
+        local capacityY = state.unlimited and y or y + self.ammoHeight - self.smallHeight
         if state.unlimited then
             -- Infinity replaces a number but is a compact drawn symbol. Center
             -- it on the adjacent capacity digits, rather than the large font box.
@@ -119,12 +131,15 @@ function HUD:prerender()
         text(self, "/ " .. tostring(state.capacity), x + countWidth, capacityY,
             Theme.light3, alpha * 0.9, UIFont.Small)
         if state.jammed then
-            text(self, "JAMMED", x, y + self.ammoHeight + 1, Theme.red, alpha * 0.85, UIFont.Small)
+            local lineHeight = state.unlimited and self.smallHeight or self.ammoHeight
+            text(self, "JAMMED", x, y + lineHeight + 1, Theme.red, alpha * 0.85, UIFont.Small)
         end
     end
     if state.offhand then
         local y, texture = self.mainHeight + ROW_GAP, state.offhand:getTex()
         if texture then
+            iconCircle(self, INSET + (ICON - SECONDARY_ICON) / 2 - 2,
+                y - 2, SECONDARY_ICON + 4, alpha * 0.8)
             self:drawTextureScaledAspect(texture, INSET + (ICON - SECONDARY_ICON) / 2, y,
                 SECONDARY_ICON, SECONDARY_ICON,
                 alpha * 0.65, Theme.light3[1], Theme.light3[2], Theme.light3[3])

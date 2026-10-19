@@ -42,6 +42,7 @@ getTextManager = function() return { getFontHeight = function(_, font)
 end, MeasureStringX = function(_, font, text) return #text * (font == UIFont.Medium and 8 or 6) end } end
 getTexture = function(path)
     assert(path == "media/ui/craftingMenus/Icon_List.png"
+        or path == "media/textures/RadialReach/HeldItemCircle.png"
         or path == "media/textures/RadialReach/VehicleKey.png")
     return { path = path }
 end

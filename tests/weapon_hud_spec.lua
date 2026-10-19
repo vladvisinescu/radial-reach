@@ -1,6 +1,7 @@
 local root = (... and ... ~= "") and ... or "."
 local F = assert(loadfile(root .. "/tests/support.lua"))(root)
 UIFont = { Small = "Small", Large = "Large" }
+getTexture = function(path) return { path = path } end
 getTextManager = function() return {
     getFontHeight = function(_, font) return font == "Large" and 28 or 14 end,
     MeasureStringX = function(_, font, value) return #value * (font == "Large" and 14 or 7) end,
@@ -45,9 +46,11 @@ HUD.ensure(0)
 local panel = HUD.panels[0]
 assert(panel and panel.backmost and panel.javaObject.consume == false)
 local draws = {}
-function panel:drawTextureScaledAspect(_, x, y, w, h)
+function panel:drawTextureScaledAspect(texture, x, y, w, h)
     assert(x >= 0 and y >= 0 and x + w <= self.width and y + h <= self.height)
-    draws[#draws + 1] = {y = y, height = h}
+    if texture.path ~= "media/textures/RadialReach/HeldItemCircle.png" then
+        draws[#draws + 1] = {y = y, height = h}
+    end
 end
 function panel:drawRect(x, y, w, h)
     assert(x >= 0 and y >= 0 and x + w <= self.width and y + h <= self.height)
