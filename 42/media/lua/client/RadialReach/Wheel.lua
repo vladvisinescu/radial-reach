@@ -293,7 +293,7 @@ function Wheel:enter()
     end
     if Session.enter(self.session) then
         self.centerVisible = self.session.selected ~= nil
-        if self.inputMode == "mouse" then self.session.needsCenter = false end
+        if self.inputMode == "controller" then self:sampleStick() end
         self.notice = nil
         self:rebuildGeometry()
         Motion.page(self.motion, getTimestampMs())

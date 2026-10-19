@@ -402,14 +402,50 @@ controller:onReleaseLeft()
 assert(wheel.open and #wheel.session.pages == 1 and not F.eatCalls,
     "releasing on a root menu sector must keep it open without consuming food")
 controller:onPressButton(Joypad.RBumper)
-assert(#wheel.session.pages == 2, "R1 must still open an actual menu entry")
-controller:onPressButton(Joypad.AButton)
-assert(#wheel.session.pages == 2, "inherited stick selection must not confirm immediately inside a submenu")
-F.axisX, F.axisY = 0, 0; wheel:update()
-F.axisY = -1; wheel:update()
+assert(#wheel.session.pages == 2 and wheel.session.selected == 1 and wheel.centerVisible
+    and not F.eatCalls, "entering must select in the held direction without dispatching the child")
 controller:onPressButton(Joypad.AButton)
 assert(not wheel.open and F.eatCalls == 1 and F.buttonsActive,
-    "recentered selection must eat one full portion and close without another menu")
+    "a fresh A press with the stick still held must eat one full portion and close")
+
+-- Keep holding right through pages with different sector counts. Each new
+-- confirmation enters one level, while a held trigger and D-pad release do not.
+F.axisX, F.axisY, F.rt = 0, 0, false
+controller:onPressLeft()
+wheel = F.joypad.focus
+local heldSession = require "RadialReach/Session"
+local function heldEntries(count)
+    local result = {}
+    for index = 1, count do result[index] = { label = tostring(index) } end
+    return result
+end
+local heldRoot, heldChild, heldGrandchild = heldEntries(4), heldEntries(8), heldEntries(4)
+heldRoot[2].children, heldChild[3].children = heldChild, heldGrandchild
+wheel.session = heldSession.new(heldRoot, 0, 0)
+wheel:rebuildGeometry()
+F.axisX = 1
+wheel:update()
+assert(wheel.session.selected == 2)
+F.rt = true; wheel:update()
+assert(#wheel.session.pages == 2 and wheel.session.selected == 3 and wheel.centerVisible,
+    "held right must immediately select the right-hand sector in the new page geometry")
+wheel:update()
+assert(#wheel.session.pages == 2 and wheel.open,
+    "holding R2 must not enter the selected nested menu again")
+controller:onReleaseLeft()
+assert(#wheel.session.pages == 2 and wheel.open,
+    "D-pad release must not confirm a carried submenu selection")
+controller:onPressButton(Joypad.AButton)
+assert(#wheel.session.pages == 3 and wheel.session.selected == 2,
+    "another deliberate confirmation must keep right selected at the next depth")
+F.axisX = 0; wheel:update()
+assert(not wheel.session.selected and not wheel.centerVisible,
+    "letting go of the stick must clear the carried submenu highlight")
+controller:onPressButton(Joypad.AButton)
+assert(wheel.open and #wheel.session.pages == 3,
+    "A at neutral must not confirm the previously carried selection")
+wheel:close()
+F.rt = false
 
 F.axisY = 0
 controller:onPressLeft()

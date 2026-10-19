@@ -15,8 +15,10 @@ assert(session.latched and session.selected == 4 and not Session.dismissOnReleas
     "right-stick selection must latch and keep the wheel after D-pad release")
 assert(Session.enter(session) and #session.pages == 2 and not Session.highlighted(session))
 Session.sample(session, 1, 0)
-assert(not Session.highlighted(session), "entering while holding the stick must await centering")
+assert(Session.highlighted(session).action == "equipment" and not session.needsCenter,
+    "entering must let a held direction select on the child page without recentering")
 Session.sample(session, 0, 0)
+assert(not Session.highlighted(session), "releasing the stick must clear the carried selection")
 Session.sample(session, 0, -1)
 assert(Session.highlighted(session).action == "equipment")
 local childPage = Session.page(session)
@@ -32,6 +34,9 @@ assert(session.selected == 4 and not session.needsCenter,
     "neutral must keep a restored highlight without selecting another sector")
 assert(Session.enter(session) and Session.page(session) == childPage and session.selected == 1,
     "reentering must reuse the page and its last highlight during this opening")
+Session.sample(session, 1, 0)
+assert(session.selected == 1 and not session.needsCenter,
+    "a held direction must remain usable when reentering a remembered submenu")
 assert(Session.back(session))
 assert(not Session.enter(session), "restored menus cannot reopen before stick recentering")
 Session.sample(session, 0, 0)

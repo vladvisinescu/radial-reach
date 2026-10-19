@@ -73,7 +73,9 @@ function Session.enter(session)
         current.children[entry] = child
     end
     session.pages[#session.pages + 1] = child
-    session.selected, session.needsCenter = child.selected, true
+    -- Entering is already explicit confirmation. Keep the current direction
+    -- available to select on the child page without a neutral-stick detour.
+    session.selected, session.needsCenter = child.selected, false
     session.restored = session.selected ~= nil
     return true
 end

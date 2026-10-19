@@ -127,7 +127,9 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   inherit their category. The mark hides with the center at neutral, follows the
   wheel's idle fade and disappears when the wheel closes. Returning restores the previous page and highlight;
   reopening a visited menu restores its last highlight during that wheel opening.
-  Controller confirmation waits for stick recentering after navigation. Mouse
+  A held right-stick direction selects immediately when entering a submenu;
+  each level still needs a fresh confirmation. Returning to a parent waits for
+  stick recentering before confirmation. Mouse
   highlights persist until the pointer moves; clicks select at the click position.
   Navigation memory clears when the wheel closes. Nearby and vehicle choices are
   gathered once per opening and still revalidated before dispatch.
@@ -298,8 +300,10 @@ Controller input:
    uses an available suggested action, including with the stick at neutral.
 4. B returns one level, or closes at the root. X at the root dismantles an
    eligible electrical/carpentry object, or opens a filtered chooser when several qualify.
-5. Recenter the right stick after entering or leaving a submenu before selecting
-   again. Moving the left stick closes the wheel and restores movement. Start
+5. Keep the right stick held to select in the same direction through submenus;
+   press A/R2 again to enter or confirm each choice. Letting go clears that
+   selection. Recenter after returning to a parent menu. Moving the left stick
+   closes the wheel and restores movement. Start
    and Back continue to their normal game behavior.
 
 Mac keyboard/mouse input:
@@ -520,6 +524,9 @@ confusing local development files with the downloaded release.
   bright and dark scenery; confirm individual indicator switches stay unchanged.
 - Enter Food, Nearby actions and Vehicle, including a nested or More actions
   page. Check the small category icon stays inside the center, clear of labels.
+  Hold the right stick through entry into multiple submenu levels: the same
+  direction should select immediately, each level should need a fresh A/R2
+  press, and letting go should clear the highlight.
   Return and reenter: the page and last highlight should return. With a controller,
   keep the stick held during back, try confirming, then recenter and confirm;
   a held stick must not dispatch. Close and reopen to clear navigation memory.
