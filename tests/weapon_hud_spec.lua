@@ -79,6 +79,22 @@ assert(textDraws.Single.y == textDraws[gun.name].y
     and textDraws.Single.x > textDraws[gun.name].x and textDraws.Single.alpha < textDraws[gun.name].alpha
     and not textDraws.REALSINGLE and not textDraws["LOADED / CAPACITY"],
     "Single must appear as faded text beside the weapon name without an extra mode row")
+assert(textDraws["100%"].y == textDraws[gun.name].y
+    and textDraws["100%"].x > textDraws.Single.x
+    and textDraws["100%"].alpha < textDraws[gun.name].alpha,
+    "condition must be a muted number beside the name and fire mode")
+gun.condition = 3
+panel:update(); panel:prerender()
+assert(panel.state.condition == 0.3 and textDraws["30%"], "held-item wear must update immediately")
+gun.condition = 0
+panel:update(); panel:prerender()
+assert(textDraws["0%"], "broken items must show zero condition")
+gun.maxCondition = 0
+textDraws = {}
+panel:update(); panel:prerender()
+assert(panel.state.condition == nil and not textDraws["0%"],
+    "items with no meaningful condition maximum must omit the percentage")
+gun.condition, gun.maxCondition = 10, 10
 JoypadState = {players = {[1] = {id = 2}}}
 F.prompts[0].getTopOf = function() return 688 end
 panel:update()
@@ -98,6 +114,8 @@ assert(panel.y + panel.height == 778,
     "returning to mouse play must restore the lower desktop placement")
 gun.name = "Équipement très long — Arme modifiée pour les survivants"
 panel:update(); panel:prerender()
+assert(textDraws["100%"].x > textDraws.Single.x + getTextManager():MeasureStringX(UIFont.Small, "Single"),
+    "long translated names must leave room for condition and fire mode")
 gun.jammed = true
 panel:update(); panel:prerender()
 local jamVisible = false
@@ -125,9 +143,12 @@ assert(Data.snapshot(player).item == light and not Data.snapshot(player).offhand
 panel:update(); panel:prerender()
 assert(panel.height == 56 and textDraws[light.name].y + panel.smallHeight / 2 == 28,
     "a non-firearm must use a compact single row with its name centered on the primary icon")
+assert(textDraws["100%"].y == textDraws[light.name].y,
+    "melee weapons and other held items must keep condition on the compact name row")
 player.primary, player.secondary = nil, nil
+textDraws = {}
 panel:update(); panel:prerender()
-assert(panel.state.name == "Unarmed" and not panel.state.loaded)
+assert(panel.state.name == "Unarmed" and not panel.state.loaded and not textDraws["100%"])
 for _, method in ipairs({ "onMouseDown", "onMouseUp", "onMouseDownOutside", "onMouseMove",
     "onMouseMoveOutside", "onRightMouseUp", "onMouseDoubleClick" }) do
     assert(panel[method](panel) == false, "the passive HUD must pass gameplay input through")

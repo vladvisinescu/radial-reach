@@ -42,7 +42,7 @@ local function fit(value, width)
     return "..."
 end
 
--- Only three labels are retained per panel; changing names, mode, available
+-- Only four labels are retained per panel; changing names, mode, condition, available
 -- width or font metrics invalidates the relevant fitted label.
 function HUD:fitLabel(slot, value, width)
     self.fittedLabels = self.fittedLabels or {}
@@ -86,11 +86,20 @@ function HUD:prerender()
     end
     local modeWidth = 0
     if state.mode then local _, measured = self:fitLabel("mode", state.mode, WIDTH); modeWidth = measured + 6 end
-    local name, nameWidth = self:fitLabel("main", state.name, WIDTH - x - INSET - modeWidth)
+    local condition, conditionWidth = nil, 0
+    if state.condition ~= nil then
+        local measured
+        condition, measured = self:fitLabel("condition", tostring(math.floor(state.condition * 100 + 0.5)) .. "%", WIDTH)
+        conditionWidth = measured + 8
+    end
+    local name, nameWidth = self:fitLabel("main", state.name, WIDTH - x - INSET - modeWidth - conditionWidth)
     local nameY = state.loaded ~= nil and 4 or 4 + math.floor((ICON - self.smallHeight) / 2)
     text(self, name, x, nameY, TEXT_COLOR, alpha, UIFont.Small)
     if state.mode then
         text(self, state.mode, x + nameWidth + 6, nameY, Theme.light3, alpha * 0.45, UIFont.Small)
+    end
+    if condition then
+        text(self, condition, x + nameWidth + modeWidth + 8, nameY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
     end
     if state.loaded ~= nil then
         local color = (state.jammed or (state.loaded == 0 and not state.unlimited)) and Theme.red

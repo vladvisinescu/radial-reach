@@ -261,7 +261,8 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   readable over bright terrain. Infinity aligns with its adjacent capacity number.
   A faded fire-mode label such as
   Single sits beside the weapon name; internal names such as RealSingle are
-  normalized for display. The
+  normalized for display. A muted condition percentage follows the name and
+  fire mode, with space reserved so long names cannot overlap it. The
   card shows the held item's native icon and name, a larger loaded-round count
   beside its capacity (both include the chamber), and a smaller off-hand row.
   Primary icons are 48 pixels and secondary icons are 32 pixels, with aligned
