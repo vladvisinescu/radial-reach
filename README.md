@@ -130,7 +130,10 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   Navigation memory clears when the wheel closes. Nearby and vehicle choices are
   gathered once per opening and still revalidated before dispatch.
   Y and X share their nearby-choice collection during opening, including the
-  captured vehicle choices; seated opening skips unavailable on-foot suggestions.
+  captured vehicle choices and the optional pry fallback; seated opening skips
+  unavailable on-foot suggestions. Confirming a single suggestion rebuilds only
+  its chosen native menu once. Direct car-entry, oven and held-light suggestions
+  recheck their own state without rebuilding menus; choice lists refresh on entry.
   The root wheel draws before Y/X suggestions are collected on a subsequent
   update. A quick Y/X press resolves its suggestion immediately and retains
   native revalidation. Closing before collection cancels the pending work.

@@ -1,8 +1,8 @@
 require "ISUI/ISWorldObjectContextMenu"
-local Context = require "RadialReach/Context"
 local Vehicle = require "RadialReach/Vehicle"
 local Providers = require "RadialReach/Providers"
 local Shortcuts = require "RadialReach/Shortcuts"
+local Inventory = require "RadialReach/Inventory"
 local CenterAction = {}
 
 local function visit(entries, callback)
@@ -85,6 +85,7 @@ end
 
 function CenterAction.pick(player, opening)
     if not player or player:isDead() or player:getVehicle() then return nil end
+    opening = opening or {}
     local inVehicle = player:getVehicle() ~= nil
     local enterTarget, enterSeat
     if not inVehicle then enterTarget, enterSeat = Vehicle.entrySeat(player) end
@@ -98,14 +99,21 @@ function CenterAction.pick(player, opening)
             return { kind = "ovenOff", label = "Turn off oven", target = nearbyStove }
         end
 
-        local shortcut = Shortcuts.pick(player, opening and opening.shortcuts)
+        if not opening.shortcuts then opening.shortcuts = Shortcuts.collect(player, opening) end
+        local shortcut = Shortcuts.pick(player, opening.shortcuts)
         if shortcut then return shortcut end
 
         -- The optional mod owns all pry eligibility and execution. Its action
         -- must already be offered and enabled by the native context menu.
         if STA_PryOpen_ISContextMenu then
-            local pry = pryChoice(Context.entries(player), "World")
+            local pry = pryChoice(opening.contextEntries or {}, "World")
             if pry then
+                local command, target = pry.contextCommand, pry.contextTarget
+                local category, kind = pry.contextCategory, pry.contextKind
+                pry.contextValidate = function(fresh)
+                    return fresh.command == command and fresh.args[1] == target
+                        and fresh.args[2] == category and fresh.args[3] == kind
+                end
                 return { kind = "pryDoor", label = "Pry open door",
                     target = pry.contextTarget, entry = pry }
             end
@@ -165,18 +173,37 @@ function CenterAction.forOpening(player)
 end
 
 function CenterAction.prepare(player, candidate)
-    if not candidate then return false end
+    if not candidate or not player or player:isDead() or player:getVehicle()
+        or (player.isBlockMovement and player:isBlockMovement()) then return false end
     if candidate.shortcut then
-        if not Shortcuts.refresh(player, candidate) then return false end
-        return candidate.children ~= nil or Providers.available(player, candidate.entry, getTimestampMs())
-    end
-    local fresh = CenterAction.pick(player)
-    if not fresh or fresh.kind ~= candidate.kind or fresh.target ~= candidate.target
-        or fresh.seat ~= candidate.seat then return false end
-    if candidate.entry then
+        -- Lists need fresh membership. A single option already carries its
+        -- target/intent validator; prepare its native menu once at dispatch.
+        if candidate.children then return Shortcuts.refresh(player, candidate) end
+        Inventory.get(player, getTimestampMs(), true)
         return Providers.available(player, candidate.entry, getTimestampMs())
     end
-    return true
+    if candidate.entry then
+        if candidate.entry.enabled == false then return false end
+        if candidate.kind == "pryDoor" then
+            local mod = STA_PryOpen_ISContextMenu
+            if not mod or candidate.entry.contextCommand ~= mod.onPrySelect then return false end
+        end
+        return Providers.available(player, candidate.entry, getTimestampMs())
+    end
+    -- Confirm the chosen action rather than ranking every nearby alternative.
+    if candidate.kind == "enterVehicle" then
+        local target, seat = Vehicle.entrySeat(player)
+        return target == candidate.target and seat == candidate.seat
+    elseif candidate.kind == "ovenOn" or candidate.kind == "ovenOff" then
+        local target = stove(player)
+        return target ~= nil and target == candidate.target
+            and target:Activated() == (candidate.kind == "ovenOff")
+    elseif candidate.kind == "lightOn" then
+        return darkOutside(player) and inactiveLight(candidate.target)
+            and (player:getPrimaryHandItem() == candidate.target
+                or player:getSecondaryHandItem() == candidate.target)
+    end
+    return false
 end
 
 function CenterAction.execute(player, candidate)

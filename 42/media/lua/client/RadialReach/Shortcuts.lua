@@ -144,7 +144,9 @@ function Shortcuts.collect(player, opening)
         end
         found[#found + 1] = candidate
     end
-    flatten(Context.entries(player, true), function(entry)
+    local contextEntries = Context.entries(player, true)
+    if opening then opening.contextEntries = contextEntries end
+    flatten(contextEntries, function(entry)
         if entry.action == "contextOption" then add(entry, entry.contextDescription, false) end
     end)
     if ISVehicleMenu.showRadialMenu and Vehicle.available(player) then

@@ -181,8 +181,8 @@ assert(toggles == 1, "the native light action should perform the toggle")
 square.getLightLevel = function() return 0.9 end
 assert(not CenterAction.prepare(player, candidate), "daylight must invalidate the darkness suggestion")
 
--- Both hints share one native collection per opening, never across openings
--- or confirmation. Count the expensive providers, not elapsed mock time.
+-- Both hints share one native collection per opening. Confirmation validates
+-- only the chosen entry. Count providers rather than elapsed mock time.
 STA_PryOpen_ISContextMenu = nil
 player.secondary, player.nearVehicle = nil, vehicle
 vehicle.part = {} -- no usable passenger door to override the nearby choices
@@ -219,16 +219,22 @@ assert(y and y.kind == "toggleLight" and x and x.kind == "dismantle",
     "sharing collection must retain independent Y and X choices")
 assert(contextBuilds == 1 and vehicleBuilds == 1,
     "opening must build nearby context and vehicle choices only once for both hints")
+local validations = 0
+Providers.available = function(_, entry)
+    validations = validations + 1
+    return entry.contextValidate(entry.contextDescription)
+end
 light.active = true
-assert(not CenterAction.prepare(player, y) and contextBuilds == 2 and vehicleBuilds == 2,
-    "confirmation must gather fresh choices and reject a changed toggle")
+assert(not CenterAction.prepare(player, y) and contextBuilds == 1 and vehicleBuilds == 1
+    and validations == 1,
+    "confirmation must validate the chosen toggle without recollecting other choices")
 contextEntries = {}
 y, x = CenterAction.forOpening(player)
-assert(not y and not x and contextBuilds == 3 and vehicleBuilds == 3,
+assert(not y and not x and contextBuilds == 2 and vehicleBuilds == 2,
     "another opening must refresh, reusing its vehicle capture even without shortcuts")
 player.vehicle = vehicle
 y, x = CenterAction.forOpening(player)
-assert(not y and not x and contextBuilds == 3 and vehicleBuilds == 3,
+assert(not y and not x and contextBuilds == 2 and vehicleBuilds == 2,
     "seated opening must not build native menus for unavailable on-foot suggestions")
 player.vehicle = nil
 print("[RadialReach test] center suggestions and native dispatch passed")
