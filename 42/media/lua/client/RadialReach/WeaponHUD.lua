@@ -3,20 +3,36 @@ local Options = require "RadialReach/Options"
 local Data = require "RadialReach/WeaponHUDData"
 local Theme = require "RadialReach/Theme"
 local Infinity = require "RadialReach/Infinity"
+local Light = require "RadialReach/HeldLight"
 local HUD = ISPanel:derive("RadialReachWeaponHUD")
 HUD.panels = {}
 local WIDTH, INSET, ICON, SECONDARY_ICON = 244, 8, 48, 32
-local ROW_GAP = 2
+local INNER_ICON_RATIO = 0.88 / math.sqrt(2)
+local ROW_GAP = 6
 local CONTROLLER_BOTTOM_INSET = 128
 -- Softer warm gray than the shared ivory palette, scoped to this floating HUD.
 local TEXT_COLOR = { 189 / 255, 184 / 255, 173 / 255 }
 -- One small antialiased texture keeps the always-visible circles to one draw
 -- each. Its baked alpha gives a half-opacity fill and a darker two-pixel rim.
-local iconBackground
+local iconBackground, litBackground
 
-local function iconCircle(panel, x, y, size, alpha)
+local function iconCircle(panel, x, y, size, alpha, item)
     iconBackground = iconBackground or getTexture("media/textures/RadialReach/HeldItemCircle.png")
-    panel:drawTextureScaledAspect(iconBackground, x, y, size, size, alpha, 1, 1, 1)
+    local background = iconBackground
+    if Light.isFlashlight(item) and item:isActivated() then
+        litBackground = litBackground or getTexture("media/textures/RadialReach/HeldLightCircle.png")
+        background = litBackground
+    end
+    panel:drawTextureScaledAspect(background, x, y, size, size, alpha, 1, 1, 1)
+end
+
+local function itemIcon(panel, texture, x, y, circleSize, alpha, color)
+    -- Inscribe the same safe square in every circle, leaving 12% radial
+    -- clearance. Even a texture reaching all four corners stays inside the rim.
+    local size = math.floor(circleSize * INNER_ICON_RATIO)
+    local inset = (circleSize - size) / 2
+    panel:drawTextureScaledAspect(texture, x + inset, y + inset, size, size,
+        alpha, color[1], color[2], color[3])
 end
 
 local function bottomEdge(playerNum)
@@ -50,7 +66,7 @@ local function fit(value, width)
     return "..."
 end
 
--- Only four labels are retained per panel; changing names, mode, condition, available
+-- Only five labels are retained per panel; changing names, mode, condition, available
 -- width or font metrics invalidates the relevant fitted label.
 function HUD:fitLabel(slot, value, width)
     self.fittedLabels = self.fittedLabels or {}
@@ -90,16 +106,16 @@ function HUD:prerender()
     local alpha, x = self.opacity, INSET + ICON + 8
     local ammoY = 2 + self.smallHeight
     if state.texture then
-        iconCircle(self, INSET - 4, 0, ICON + 8, alpha)
-        self:drawTextureScaledAspect(state.texture, INSET, 4, ICON, ICON,
-            alpha * 0.88, Theme.light1[1], Theme.light1[2], Theme.light1[3])
+        iconCircle(self, INSET - 4, 0, ICON + 8, alpha, state.item)
+        itemIcon(self, state.texture, INSET - 4, 0, ICON + 8, alpha * 0.88, Theme.light1)
     end
     local modeWidth = 0
     if state.mode then local _, measured = self:fitLabel("mode", state.mode, WIDTH); modeWidth = measured + 6 end
     local condition, conditionWidth = nil, 0
-    if state.condition ~= nil then
+    local value = state.battery ~= nil and state.battery or state.condition
+    if value ~= nil then
         local measured
-        condition, measured = self:fitLabel("condition", tostring(math.floor(state.condition * 100 + 0.5)) .. "%", WIDTH)
+        condition, measured = self:fitLabel("condition", tostring(math.floor(value * 100 + 0.5)) .. "%", WIDTH)
         conditionWidth = measured + 8
     end
     local name, nameWidth = self:fitLabel("main", state.name, WIDTH - x - INSET - modeWidth - conditionWidth)
@@ -118,7 +134,10 @@ function HUD:prerender()
         local y = ammoY
         -- Infinity uses the small line itself; it must not reserve the absent
         -- large digits' height and leave a hollow gap under the weapon name.
-        local capacityY = state.unlimited and y or y + self.ammoHeight - self.smallHeight
+        -- Numeric counts share one font and origin: no mixed-size baselines.
+        -- Infinity retains the compact small-font row beside its drawn symbol.
+        local capacityY = y
+        local capacityFont = state.unlimited and UIFont.Small or UIFont.Large
         if state.unlimited then
             -- Infinity replaces a number but is a compact drawn symbol. Center
             -- it on the adjacent capacity digits, rather than the large font box.
@@ -129,7 +148,7 @@ function HUD:prerender()
         local countWidth = state.unlimited and 20
             or getTextManager():MeasureStringX(UIFont.Large, string.format("%02d", state.loaded)) + 6
         text(self, "/ " .. tostring(state.capacity), x + countWidth, capacityY,
-            Theme.light3, alpha * 0.9, UIFont.Small)
+            Theme.light3, alpha * 0.9, capacityFont)
         if state.jammed then
             local lineHeight = state.unlimited and self.smallHeight or self.ammoHeight
             text(self, "JAMMED", x, y + lineHeight + 1, Theme.red, alpha * 0.85, UIFont.Small)
@@ -139,20 +158,71 @@ function HUD:prerender()
         local y, texture = self.mainHeight + ROW_GAP, state.offhand:getTex()
         if texture then
             iconCircle(self, INSET + (ICON - SECONDARY_ICON) / 2 - 2,
-                y - 2, SECONDARY_ICON + 4, alpha * 0.8)
-            self:drawTextureScaledAspect(texture, INSET + (ICON - SECONDARY_ICON) / 2, y,
-                SECONDARY_ICON, SECONDARY_ICON,
-                alpha * 0.65, Theme.light3[1], Theme.light3[2], Theme.light3[3])
+                y - 2, SECONDARY_ICON + 4, alpha * 0.8, state.offhand)
+            itemIcon(self, texture, INSET + (ICON - SECONDARY_ICON) / 2 - 2,
+                y - 2, SECONDARY_ICON + 4, alpha * 0.88, Theme.light1)
         end
         local textY = y + math.max(0, math.floor((SECONDARY_ICON - self.smallHeight) / 2))
-        text(self, (self:fitLabel("offhand", state.offhand:getDisplayName(), WIDTH - x - INSET)), x, textY,
+        local battery, batteryWidth = nil, 0
+        if state.offhandBattery ~= nil then
+            battery, batteryWidth = self:fitLabel("offhandBattery",
+                tostring(math.floor(state.offhandBattery * 100 + 0.5)) .. "%", WIDTH)
+            batteryWidth = batteryWidth + 8
+        end
+        local label, labelWidth = self:fitLabel("offhand", state.offhand:getDisplayName(), WIDTH - x - INSET - batteryWidth)
+        text(self, label, x, textY,
             Theme.light3, alpha * 0.9, UIFont.Small)
+        if battery then
+            text(self, battery, x + labelWidth + 8, textY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
+        end
     end
 end
 
--- A HUD readout must never consume clicks, drags or gameplay mouse movement.
-for _, name in ipairs({ "onMouseDown", "onMouseDownOutside", "onMouseUp", "onMouseUpOutside",
-    "onMouseDoubleClick", "onRightMouseDown", "onRightMouseDownOutside", "onRightMouseUp",
+local function inCircle(x, y, left, top, diameter)
+    if not x or not y then return false end
+    local radius = diameter / 2
+    return (x - left - radius)^2 + (y - top - radius)^2 <= radius^2
+end
+
+function HUD:lightAt(x, y)
+    local player = getSpecificPlayer(self.playerNum)
+    local wheel = RadialReach and RadialReach.wheels and RadialReach.wheels[self.playerNum]
+    if not self.state or not Options.enabled("weaponHUD") or not player
+        or player:isDead() or isGamePaused() or (wheel and wheel.open) then return nil end
+    local primary, secondary = player:getPrimaryHandItem(), player:getSecondaryHandItem()
+    local item, offhand = primary or secondary, primary and secondary ~= primary and secondary or nil
+    -- Reject a stale rendered item if the hands changed between frames.
+    if item == self.state.item and self.state.texture and Light.canToggle(item)
+        and inCircle(x, y, INSET - 4, 0, ICON + 8) then return item end
+    if offhand and offhand == self.state.offhand and offhand:getTex() and Light.canToggle(offhand)
+        and inCircle(x, y, INSET + (ICON - SECONDARY_ICON) / 2 - 2,
+            self.mainHeight + ROW_GAP - 2, SECONDARY_ICON + 4) then return offhand end
+end
+
+function HUD:onMouseDown(x, y)
+    self.pressedLight = self:lightAt(x, y)
+    return self.pressedLight ~= nil
+end
+
+function HUD:onMouseUp(x, y)
+    local item = self.pressedLight
+    self.pressedLight = nil
+    if not item then return false end
+    if self:lightAt(x, y) == item then Light.toggle(getSpecificPlayer(self.playerNum), item) end
+    return true
+end
+
+function HUD:onMouseUpOutside()
+    local pressed = self.pressedLight ~= nil
+    self.pressedLight = nil
+    return pressed
+end
+
+HUD.onMouseDoubleClick = HUD.onMouseDown
+
+-- Everything except a deliberate flashlight-circle tap remains click-through.
+for _, name in ipairs({ "onMouseDownOutside",
+    "onRightMouseDown", "onRightMouseDownOutside", "onRightMouseUp",
     "onRightMouseUpOutside", "onMouseMove", "onMouseMoveOutside" }) do
     HUD[name] = function() return false end
 end

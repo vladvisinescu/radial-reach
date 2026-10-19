@@ -267,14 +267,22 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   fire mode, with space reserved so long names cannot overlap it. The
   card shows the held item's native icon and name, a larger loaded-round count
   beside its capacity (both include the chamber), and a smaller off-hand row.
-  Primary icons are 48 pixels and secondary icons are 32 pixels, with aligned
-  text columns and a compact row gap. Non-firearms center their name beside
+  Primary circles are 56 pixels and secondary circles are 36 pixels. Icons
+  share an inset square sized to stay inside the circle even at diagonal corners,
+  preserving aspect ratio. Tapping either flashlight's icon or circular backing
+  toggles it using vanilla activation, sound and multiplayer sync; dragging away
+  cancels. Flashlights show battery percentage instead of condition, including
+  offhand lights. Other text and icons pass mouse input through.
+  Active flashlights use a pale sage fill at the same opacity and retain the dark rim.
+  Loaded ammo and capacity share one font size and
+  baseline, with the capacity slightly dimmer.
+  Text columns align with a compact row gap. Non-firearms center their name beside
   the primary icon without reserving an empty ammo/status row.
   Two-handed items appear once; melee weapons and held
   tools keep their icon/name without a fabricated ammo count. Empty ammo and
   jams use muted red; low ammo uses amber. Unlimited ammo uses
   infinity. The card dims while a wheel is open and hides during pause or death.
-  It passes all mouse input through and reads held items directly without any
+  Apart from flashlight-circle taps, it passes mouse input through and reads held items directly without any
   inventory scan. Turning this option off restores the native hand widgets
   during play. This readout shows loaded rounds and capacity, not reserve ammo.
 

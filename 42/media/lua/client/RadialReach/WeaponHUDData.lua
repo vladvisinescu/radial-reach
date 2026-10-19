@@ -1,3 +1,4 @@
+local Light = require "RadialReach/HeldLight"
 local Data = {}
 local MODES = { single = "Single", semiauto = "Single", auto = "Auto", fullauto = "Auto",
     burst = "Burst", safe = "Safe" }
@@ -16,10 +17,12 @@ function Data.snapshot(player, reuse)
     for key in pairs(state) do state[key] = nil end
     state.item = item
     state.offhand = primary and secondary ~= primary and secondary or nil
+    state.offhandBattery = Light.battery(state.offhand)
     state.name = item and item:getDisplayName() or "Unarmed"
     if not item then return state end
     state.texture = item:getTex()
-    if item.getCondition and item.getConditionMax then
+    state.battery = Light.battery(item)
+    if not Light.isFlashlight(item) and item.getCondition and item.getConditionMax then
         local maximum = item:getConditionMax()
         if maximum and maximum > 0 then
             state.condition = math.max(0, math.min(1, item:getCondition() / maximum))

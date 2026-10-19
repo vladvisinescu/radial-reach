@@ -14,8 +14,21 @@ gun.ranged, gun.ammo, gun.maxAmmo, gun.chamber, gun.chambered = true, 7, 15, tru
 function gun:isJammed() return self.jammed end
 function gun:getFireMode() return self.mode or "Single" end
 function gun:getTex() return { path = "pistol" } end
-local light = F.item("Base.Torch", "InventoryItem", "Light")
+local light = F.item("Base.Torch", "DrainableComboItem", "Light")
 function light:getTex() return { path = "torch" } end
+function light:canBeActivated() return true end
+function light:getLightStrength() return 2 end
+function light:canEmitLight() return true end
+function light:getCurrentUsesFloat() return self.charge end
+function light:isActivated() return self.activated or false end
+function light:setActivated(value) self.activated = value end
+function light:playActivateDeactivateSound() self.sounds = (self.sounds or 0) + 1 end
+light.charge = 0.63
+local synced = 0
+syncItemActivated = function(who, item)
+    assert(who == getSpecificPlayer(0) and item == light)
+    synced = synced + 1
+end
 local player = F.player(0, {gun, light})
 function player:isUnlimitedAmmo() return self.unlimited end
 player.primary, player.secondary = gun, gun
@@ -45,10 +58,12 @@ assert(Data.snapshot(player).offhand == light)
 HUD.ensure(0)
 local panel = HUD.panels[0]
 assert(panel and panel.backmost and panel.javaObject.consume == false)
-local draws = {}
-function panel:drawTextureScaledAspect(texture, x, y, w, h)
+local draws, backgrounds = {}, {}
+function panel:drawTextureScaledAspect(texture, x, y, w, h, alpha)
     assert(x >= 0 and y >= 0 and x + w <= self.width and y + h <= self.height)
-    if texture.path ~= "media/textures/RadialReach/HeldItemCircle.png" then
+    if texture.path:find("Circle.png", 1, true) then
+        backgrounds[#backgrounds + 1] = {path = texture.path, alpha = alpha}
+    else
         draws[#draws + 1] = {y = y, height = h}
     end
 end
@@ -71,10 +86,13 @@ panel:update()
 panel:prerender()
 assert(panel.x == 22 and panel.y + panel.height == 778 and #draws == 2,
     "the card must sit discreetly inside the bottom-left of a 1280x800 viewport")
-assert(draws[1].height == 48 and draws[2].height == 32,
-    "the secondary icon must be larger than the old 18px glyph while remaining smaller than the primary")
-assert(draws[2].y - (draws[1].y + draws[1].height) <= 6 and panel.height == 94,
-    "the normal weapon rows must form a compact stack without the old empty status-row gap")
+assert(draws[1].height == 34 and draws[2].height == 22,
+    "both icons must fit the same circle-relative safe square, with a smaller offhand icon")
+assert(panel.height == 98,
+    "the safe icon inset must preserve the compact row layout")
+assert(textDraws["00"].y == textDraws["/ 16"].y
+    and textDraws["00"].font == textDraws["/ 16"].font,
+    "loaded ammo and capacity must use the same font size and baseline")
 assert(textDraws[light.name].x == textDraws[gun.name].x
     and textDraws[light.name].y + panel.smallHeight / 2 == draws[2].y + draws[2].height / 2,
     "both labels must share a text column and the secondary label must center on its larger icon")
@@ -146,8 +164,48 @@ assert(Data.snapshot(player).item == light and not Data.snapshot(player).offhand
 panel:update(); panel:prerender()
 assert(panel.height == 56 and textDraws[light.name].y + panel.smallHeight / 2 == 28,
     "a non-firearm must use a compact single row with its name centered on the primary icon")
-assert(textDraws["100%"].y == textDraws[light.name].y,
-    "melee weapons and other held items must keep condition on the compact name row")
+assert(panel.state.battery == 0.63 and panel.state.condition == nil
+    and textDraws["63%"].y == textDraws[light.name].y,
+    "flashlights must show live battery charge in place of condition")
+assert(panel:onMouseDown(32, 28) and panel:onMouseUp(32, 28))
+assert(light.activated and synced == 1 and light.sounds == 1,
+    "tapping a secondary-only flashlight must activate and sync it once")
+panel:prerender()
+assert(backgrounds[#backgrounds].path == "media/textures/RadialReach/HeldLightCircle.png"
+    and backgrounds[#backgrounds].alpha == panel.opacity,
+    "active lights must use the sage circle at the same opacity")
+assert(panel:onMouseDown(57, 28) and panel:onMouseUp(57, 28))
+assert(not light.activated and synced == 2, "the backing circle outside the icon must also toggle")
+panel:prerender()
+assert(backgrounds[#backgrounds].path == "media/textures/RadialReach/HeldItemCircle.png",
+    "turning a light off must restore its dark circle")
+assert(not panel:onMouseDown(4, 0) and not panel:onMouseUp(4, 0)
+    and not panel:onMouseDown(80, 28), "corners and labels must pass clicks through")
+panel:onMouseDown(32, 28); panel:onMouseUpOutside()
+assert(not panel:onMouseUp(32, 28) and synced == 2, "dragging away must cancel the tap")
+panel:onMouseDown(32, 28); player.secondary = nil
+assert(panel:onMouseUp(32, 28) and synced == 2, "a removed light must never be activated")
+player.primary, player.secondary = gun, light
+panel:update(); panel:prerender()
+assert(panel.state.offhandBattery == 0.63 and textDraws["63%"], "offhand lights must also show battery")
+assert(panel:onMouseDoubleClick(32, panel.mainHeight + 22)
+    and panel:onMouseUp(32, panel.mainHeight + 22) and light.activated and synced == 3,
+    "the smaller offhand circle and double-click path must each honor one toggle per release")
+light.activated, light.charge = false, 0
+panel:update()
+assert(panel.state.offhandBattery == 0 and not panel:onMouseDown(32, panel.mainHeight + 22),
+    "empty lights must show zero battery and cannot switch on")
+light.charge = 0.4
+panel:update()
+assert(panel.state.offhandBattery == 0.4, "battery replacement must update without an inventory scan")
+for _, guard in ipairs({"pause", "dead", "wheel", "disabled"}) do
+    F.paused, player.dead = guard == "pause", guard == "dead"
+    RadialReach = { wheels = {[0] = {open = guard == "wheel"}} }
+    PZAPI.ModOptions.Dict.RadialReach.dict.WeaponHUD:setValue(guard ~= "disabled")
+    assert(not panel:onMouseDown(32, panel.mainHeight + 22), "blocked gameplay must not toggle lights")
+end
+F.paused, player.dead, RadialReach = nil, false, nil
+PZAPI.ModOptions.Dict.RadialReach.dict.WeaponHUD:setValue(true)
 player.primary, player.secondary = nil, nil
 textDraws = {}
 panel:update(); panel:prerender()
