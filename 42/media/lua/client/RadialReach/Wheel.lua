@@ -48,21 +48,21 @@ end
 
 -- Use the same controller glyphs as vanilla prompts, including the active
 -- controller's symbols. Keep action wording beside the badge, not inside it.
-local function drawShortcutHint(wheel, hint, center, radius, y, primary)
-    local button, text = hint:match("^([XY]):%s*(.*)$")
+local function drawShortcutHint(wheel, hint, center, radius, y, primary, prominent)
+    local button, text = hint:match("^([BXY]):%s*(.*)$")
     local texture = button and Joypad.Texture and Joypad.Texture[button .. "Button"]
     if not texture then
         drawCenterText(wheel, hint, center, radius, y, DETAIL, primary and 0.90 or 0.42)
         return
     end
-    local size, gap = primary and 28 or 20, 7
+    local size, gap = prominent and 32 or primary and 28 or 20, 7
     local font = primary and UIFont.Medium or UIFont.Small
     local manager = getTextManager()
     local height = math.max(size, manager:getFontHeight(font))
     local left, available = centerSpan(center, radius, y + height / 2)
     local width = math.min(available, size + gap + manager:MeasureStringX(font, text))
     local x = center - width / 2
-    local alpha = opacity(wheel, primary and 0.90 or 0.42)
+    local alpha = opacity(wheel, prominent and 0.98 or primary and 0.90 or 0.42)
     local color = primary and TEXT or DETAIL
     wheel:setStencilRect(left, y, available, height)
     wheel:drawTextureScaledAspect(texture, x, y + (height - size) / 2,
@@ -252,6 +252,7 @@ function Wheel:close()
     self.session.pages = { { title = "QUICK ACCESS", entries = {} } }
     self.session.selected = nil
     self.equipmentSession, self.sidebarSession = nil, nil
+    self.vehicleEntries = nil
     self.centerAction, self.dismantleAction = nil, nil
     self.suggestionsPending, self.firstFrameDrawn = false, false
     self.geometry = {}
@@ -292,11 +293,53 @@ function Wheel:enter()
         if #entry.children == 0 then self.notice = "No available actions"; return end
     end
     if Session.enter(self.session) then
-        self.centerVisible = self.session.selected ~= nil
+        if entry.action == "vehicle" then self.vehicleEntries = entry.children end
+        self.centerVisible = self.session.selected ~= nil or self:hasVehicleHints()
         if self.inputMode == "controller" then self:sampleStick() end
         self.notice = nil
         self:rebuildGeometry()
         Motion.page(self.motion, getTimestampMs())
+    end
+end
+
+function Wheel:hasVehicleHints()
+    return self.inputMode == "controller" and self.vehicleAtOpen ~= nil
+        and not self.sidebarMode and Session.page(self.session).category == "vehicle"
+end
+
+function Wheel:vehicleEngineEntry()
+    if not self:hasVehicleHints() or self.character:getVehicle() ~= self.vehicleAtOpen then return nil end
+    return Providers.vehicleEngineEntry(self.character, self.vehicleEntries)
+end
+
+function Wheel:confirmVehicleEngine()
+    self:noteActivity()
+    local entry = self:vehicleEngineEntry()
+    if not entry then return end
+    if Providers.available(self.character, entry, getTimestampMs()) then
+        self:close()
+        Input.dispatch(self, Providers.execute, self.character, entry, self.inputMode)
+    else
+        self.notice = "Unavailable right now"
+    end
+end
+
+function Wheel:openVehiclePage()
+    if not self.vehicleAtOpen then return end
+    for index, entry in ipairs(Session.page(self.session).entries) do
+        if entry.action == "vehicle" and entry.enabled ~= false then
+            entry.children = Providers.vehicleEntries(self.character)
+            entry.radialReachGathered = true
+            if #entry.children == 0 then return end
+            local needsCenter = self.session.needsCenter
+            self.session.selected, self.session.needsCenter = index, false
+            Session.enter(self.session)
+            self.session.selected, self.session.restored = nil, nil
+            self.session.needsCenter, self.session.latched = needsCenter, true
+            self.vehicleEntries = entry.children
+            self.centerVisible = self:hasVehicleHints()
+            return
+        end
     end
 end
 
@@ -315,7 +358,7 @@ function Wheel:switchWheel()
     end
     self.session.selected, self.session.restored = nil, nil
     self.session.needsCenter, self.session.latched = true, true
-    self.centerVisible, self.notice = false, nil
+    self.centerVisible, self.notice = self:hasVehicleHints(), nil
     self:rebuildGeometry()
     Motion.page(self.motion, getTimestampMs())
 end
@@ -324,6 +367,7 @@ function Wheel:back()
     self:noteActivity()
     if Session.back(self.session) then
         self.centerVisible = self.session.selected ~= nil
+            or self:hasVehicleHints()
             or (not self.sidebarMode and #self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
         if self.inputMode == "mouse" then self.session.needsCenter = false end
         self.notice = nil
@@ -399,6 +443,7 @@ function Wheel:sampleStick()
     local entry = Session.highlighted(self.session)
     if entry and entry.enabled == false then self.session.selected = nil end
     self.centerVisible = self.session.selected ~= nil
+        or self:hasVehicleHints()
         or (not self.sidebarMode and #self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
     if self.session.selected ~= previous then
         self.notice = nil
@@ -544,6 +589,17 @@ function Wheel:prerender()
             accent[1], accent[2], accent[3], opacity(self, 0.20))
     end
     if #self.session.pages > 1 then self:drawCategory(current.category) end
+    if self:hasVehicleHints() then
+        local contentRadius = radius - CENTER_BORDER_WIDTH - CENTER_CONTENT_PADDING
+        local engine, hint = self:vehicleEngineEntry()
+        drawCenterText(self, self.notice or (highlighted and highlighted.label) or "Vehicle",
+            center, contentRadius, center - 38, TEXT, 0.94)
+        if engine then
+            drawShortcutHint(self, hint, center, contentRadius, center - 12, true, true)
+        end
+        drawShortcutHint(self, "B: Back", center, contentRadius, center + 24, false)
+        return
+    end
     local label = self.notice or (highlighted and (highlighted.displayLabel or highlighted.label))
         or (primary and primary.label)
     if label then
@@ -661,7 +717,8 @@ end
 function Wheel:onJoypadDown(button)
     self:noteActivity()
     if button == Joypad.YButton then
-        self:confirmSuggestion()
+        if self:hasVehicleHints() then self:confirmVehicleEngine()
+        else self:confirmSuggestion() end
     elseif button == Joypad.RBumper then
         if SidebarVisibility.active(self.playerNum) then self:switchWheel()
         else self:sampleStick(); self:confirm() end
@@ -725,6 +782,7 @@ function Wheel:new(player, data)
         object:setForceCursorVisible(true)
     end
     object.open = true
+    object:openVehiclePage()
     object:rebuildGeometry()
     Input.capture(object)
     return object

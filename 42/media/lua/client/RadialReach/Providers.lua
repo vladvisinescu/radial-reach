@@ -228,6 +228,7 @@ end
 
 function Providers.contextEntries(player) return Context.entries(player) end
 function Providers.vehicleEntries(player) return Vehicle.entries(player) end
+function Providers.vehicleEngineEntry(player, entries) return Vehicle.engineEntry(player, entries) end
 
 function Providers.execute(player, entry, inputMode)
     local playerNum = player:getPlayerNum()

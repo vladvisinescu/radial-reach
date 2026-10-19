@@ -102,8 +102,13 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   Vehicle opens the choices from Build 42's native vehicle radial inside this
   wheel, including disabled choices. Vehicle targets and choices are rebuilt
   before dispatch. Disabled options remain disabled; targets and options are
-  rechecked on confirm. While seated, Vehicle remains available and the on-foot
-  shortcuts are dimmed.
+  rechecked on confirm. While seated, opening goes directly to the Vehicle page
+  when its sector is enabled and native choices are available. B returns to the
+  main wheel; the on-foot shortcuts stay dimmed. The controller center stays
+  visible at neutral with a prominent Y **Start engine** / **Stop engine** hint
+  and a smaller, dimmer B **Back** hint below it. Y uses the offered native engine
+  action, only for the driver, with fresh validation before dispatch. Passengers
+  and vehicles without a usable native engine action show only Back.
   While the wheel is open in a vehicle, new driving inputs are blocked. Build 42
   does not expose CarController to Lua, so previously sampled throttle or steering
   cannot be explicitly cleared; opening while already driving still needs in-game
@@ -291,6 +296,8 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
 Controller input:
 
 1. Hold D-pad left to open. Release without moving the right stick to dismiss.
+   While seated, it opens the Vehicle page directly and stays open on release;
+   B returns to the main wheel. Y starts or stops the engine when available.
 2. Select a root-level hotbar item with the **right stick**, then release D-pad
    left to use it immediately. A stick already held when the wheel opens must
    return to center before it can select anything.
@@ -530,6 +537,12 @@ confusing local development files with the downloaded release.
   Return and reenter: the page and last highlight should return. With a controller,
   keep the stick held during back, try confirming, then recenter and confirm;
   a held stick must not dispatch. Close and reopen to clear navigation memory.
+- While seated, open with D-pad left and V: both should start on Vehicle.
+  On the controller, check the large, bright Y engine hint and the smaller B
+  Back hint fit inside the center at neutral and while selecting a sector.
+  B should return to the main wheel. Test Y with the engine stopped and running,
+  in a passenger seat, and without a usable native engine choice. Confirm that
+  D-pad release does not dispatch and a stick held before opening must recenter.
 - Hover loot-item tooltips with zero, one and several exact carried matches.
   Check compact white text matching the native tooltip font, nested paths, worn bags without duplicate
   counts, and same-named different item types. Move items between bags and check

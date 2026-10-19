@@ -145,6 +145,24 @@ function Vehicle.prepare(player, entry)
     return true
 end
 
+-- Reuse only an engine action actually offered by vanilla. Reading the current
+-- state keeps the hint honest without rebuilding the native radial each frame.
+function Vehicle.engineEntry(player, entries)
+    local vehicle = player:getVehicle()
+    if not vehicle or not vehicle:isDriver(player) then return nil end
+    local command = vehicle:isEngineRunning() and ISVehicleMenu.onShutOff or ISVehicleMenu.onStartEngine
+    if not command then return nil end
+    for _, entry in ipairs(entries or {}) do
+        if entry.enabled ~= false and entry.vehicleTarget == vehicle and entry.vehicleCommand == command then
+            return entry, command == ISVehicleMenu.onShutOff and "Y: Stop engine" or "Y: Start engine"
+        end
+        if entry.children then
+            local found, hint = Vehicle.engineEntry(player, entry.children)
+            if found then return found, hint end
+        end
+    end
+end
+
 function Vehicle.execute(entry)
     local command = entry.preparedVehicleCommand
     entry.preparedVehicleCommand = nil

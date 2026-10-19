@@ -15,7 +15,8 @@ F.axisX, F.axisY, F.rt = 0, 0, false
 F.moveX, F.moveY = 0, 0
 Joypad = { DPadLeft = 1, RBumper = 2, AButton = 3, BButton = 4, XButton = 5,
     LBumper = 6, Start = 7, Back = 8, YButton = 9,
-    Texture = { YButton = { path = "native-Y" }, XButton = { path = "native-X" } } }
+    Texture = { YButton = { path = "native-Y" }, XButton = { path = "native-X" },
+        BButton = { path = "native-B" } } }
 F.joypad = { id = 2, player = 0 }
 JoypadState = { players = { F.joypad } }
 getJoypadData = function() return F.joypad end
@@ -32,10 +33,11 @@ JoypadButton = { B = { isDown = function() return F.b end } }
 Keyboard = { KEY_V = 47, KEY_LSHIFT = 42, KEY_RSHIFT = 54, KEY_ESCAPE = 1, KEY_Y = 21, KEY_X = 45 }
 isKeyDown = function(key) return F.keys and F.keys[key] or false end
 GameKeyboard = { eatKeyPress = function(key) F.eatenKey = key end }
-getPlayerRadialMenu = function() return { isReallyVisible = function() return F.nativeRadialVisible end } end
+getPlayerRadialMenu = function() return { slices = {}, clear = function() end,
+    isReallyVisible = function() return F.nativeRadialVisible end } end
 ISVehicleMenu = { getVehicleToInteractWith = function(current)
     return current:getVehicle() or current.nearVehicle
-end }
+end, showRadialMenu = function() end }
 UIFont = { Small = "Small", Medium = "Medium", Code = "Code" }
 getTextManager = function() return { getFontHeight = function(_, font)
     return font == UIFont.Medium and 20 or 14
@@ -689,7 +691,9 @@ controller:onPressButton(Joypad.AButton)
 assert(contextCalls == 2 and not F.joypad.focus and F.buttonsActive,
     "explicit controller confirmation must dispatch the native context action and restore gameplay")
 
-local vehicle, vehicleCalls, vehicleBuilds = { isDriver = function() return false end }, 0, 0
+local vehicle, vehicleCalls, vehicleBuilds = { driver = false, running = false,
+    isDriver = function(self) return self.driver end,
+    isEngineRunning = function(self) return self.running end }, 0, 0
 local radial = { slices = {}, sounds = {}, shown = false }
 function radial:isReallyVisible() return self.shown end
 function radial:clear() self.slices = {} end
@@ -730,15 +734,19 @@ player.vehicle = vehicle
 F.axisX, F.axisY = 0, 0
 controller:onPressLeft()
 wheel = F.joypad.focus
-assert(wheel.session.pages[1].entries[8].enabled and not wheel.session.pages[1].entries[7].enabled,
-    "Vehicle must be available inside a car while on-foot Context stays inactive")
-F.axisX, F.axisY = -0.5, math.sqrt(3) / 2 -- bottom-left Vehicle anchor
-wheel:update()
+assert(#wheel.session.pages == 2 and wheel.session.pages[2].category == "vehicle"
+    and wheel.session.pages[1].entries[8].enabled and not wheel.session.pages[1].entries[7].enabled
+    and wheel.centerVisible, "seated opening must enter Vehicle directly and show its center at neutral")
 controller:onReleaseLeft()
 assert(wheel.open and vehicleCalls == 1, "D-pad release must not run a vehicle action")
+controller:onPressButton(Joypad.BButton)
+assert(#wheel.session.pages == 1 and wheel.open and F.joypad.focus == wheel,
+    "B from the initial Vehicle page must return to the main wheel")
+F.axisX, F.axisY = 0, 0; wheel:update()
+F.axisX, F.axisY = -0.5, math.sqrt(3) / 2; wheel:update()
 controller:onPressButton(Joypad.RBumper)
 assert(#wheel.session.pages == 2 and F.joypad.focus == wheel,
-    "controller Vehicle entry must retain our wheel's focus")
+    "the main wheel must still allow explicit reentry into Vehicle")
 F.axisX, F.axisY = 0, 0; wheel:update()
 F.axisY = -1; wheel:update()
 controller:onPressButton(Joypad.AButton)
@@ -746,9 +754,105 @@ assert(vehicleCalls == 2 and not wheel.open and not F.joypad.focus,
     "A must explicitly confirm a native vehicle action")
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
-assert(wheel.open and wheel.vehicleAtOpen == vehicle and wheel.session.pages[1].entries[8].enabled,
-    "plain V must open the Vehicle gateway while seated")
+assert(wheel.open and wheel.vehicleAtOpen == vehicle and #wheel.session.pages == 2
+    and wheel.session.pages[2].category == "vehicle",
+    "plain V must open the Vehicle page directly while seated")
 wheel:close()
+
+-- Engine shortcut uses the offered native action and the normal vehicle input
+-- guard. Its prominent hint must fit inside the center at Deck resolution.
+local originalVehicleMenu = ISVehicleMenu.showRadialMenu
+local engineStarts, engineStops = 0, 0
+ISVehicleMenu.onStartEngine = function(current)
+    assert(current == player and not player:isBlockMovement())
+    engineStarts, vehicle.running = engineStarts + 1, true
+end
+ISVehicleMenu.onShutOff = function(current)
+    assert(current == player and not player:isBlockMovement())
+    engineStops, vehicle.running = engineStops + 1, false
+end
+ISVehicleMenu.showRadialMenu = function(current)
+    originalVehicleMenu(current)
+    if vehicle.driver and not F.engineUnavailable then
+        radial:addSlice(vehicle.running and "Shut off" or "Start engine", nil,
+            vehicle.running and ISVehicleMenu.onShutOff or ISVehicleMenu.onStartEngine, current)
+    end
+end
+vehicle.driver = true
+local function seatedWheel(x, y)
+    controller:onReleaseLeft()
+    F.axisX, F.axisY, F.rt = x or 0, y or 0, false
+    controller:onPressLeft()
+    local result = F.joypad.focus
+    controller:onReleaseLeft()
+    assert(result.open and #result.session.pages == 2 and not radial.shown)
+    return result
+end
+wheel = seatedWheel()
+local buildsAtOpen = vehicleBuilds
+for _ = 1, 5 do wheel:update(); wheel:prerender() end
+assert(vehicleBuilds == buildsAtOpen, "engine hints must not rebuild native menus while rendering or idle")
+local engineHint, backHint, engineBadge, backBadge
+for _, record in ipairs(wheel.textRecords) do
+    if record.value == "Start engine" then engineHint = record end
+    if record.value == "Back" then backHint = record end
+end
+for _, draw in ipairs(wheel.textureDraws) do
+    if draw.texture == "native-Y" then engineBadge = draw end
+    if draw.texture == "native-B" then backBadge = draw end
+end
+assert(engineHint and backHint and engineBadge and backBadge
+    and engineHint.font == UIFont.Medium and backHint.font == UIFont.Small
+    and engineHint.alpha > backHint.alpha and engineBadge.width > backBadge.width
+    and engineHint.y < backHint.y, "engine toggle must be larger and brighter than the lower Back hint")
+local hintRadius = wheel.layoutData.inner - 4
+for _, draw in ipairs({ engineBadge, backBadge }) do
+    for _, corner in ipairs({ { draw.x, draw.y }, { draw.x + draw.width, draw.y },
+        { draw.x, draw.y + draw.height }, { draw.x + draw.width, draw.y + draw.height } }) do
+        assert((corner[1] - wheel.layoutData.center) ^ 2 + (corner[2] - wheel.layoutData.center) ^ 2
+            < hintRadius ^ 2, "controller hints must remain entirely inside the center circle")
+    end
+end
+controller:onPressButton(Joypad.AButton)
+assert(wheel.open and engineStarts == 0, "neutral A must not dispatch the Y engine shortcut")
+controller:onPressButton(Joypad.YButton)
+assert(not wheel.open and engineStarts == 1 and engineStops == 0
+    and vehicleBuilds == buildsAtOpen + 1 and F.buttonsActive,
+    "Y must revalidate and dispatch native start once, closing and restoring gameplay")
+controller:onReleaseButton(Joypad.YButton)
+wheel = seatedWheel()
+wheel:prerender()
+assert(table.concat(wheel.drawnTexts, "|"):find("Stop engine", 1, true),
+    "a running engine must show the stop action")
+controller:onPressButton(Joypad.YButton)
+assert(not wheel.open and engineStops == 1 and not vehicle.running,
+    "Y must dispatch native shutoff for a running engine")
+controller:onReleaseButton(Joypad.YButton)
+
+wheel = seatedWheel(1, 0)
+wheel:update()
+assert(wheel.session.needsCenter and not wheel.session.selected,
+    "direct Vehicle opening must retain the already-held-stick guard")
+wheel:close()
+wheel = seatedWheel()
+F.engineUnavailable = true
+controller:onPressButton(Joypad.YButton)
+assert(wheel.open and wheel.notice and engineStarts == 1,
+    "a removed native engine action must fail revalidation without dispatch")
+wheel:close()
+wheel = seatedWheel()
+controller:onPressButton(Joypad.YButton)
+assert(wheel.open and not wheel:vehicleEngineEntry() and engineStarts == 1,
+    "missing native engine choices must not fabricate a shortcut")
+wheel:close()
+F.engineUnavailable = false
+wheel = seatedWheel()
+vehicle.driver = false
+controller:onPressButton(Joypad.YButton)
+assert(wheel.open and not wheel:vehicleEngineEntry() and engineStarts == 1,
+    "changing to a passenger seat must disable the engine shortcut")
+wheel:close()
+ISVehicleMenu.showRadialMenu = originalVehicleMenu
 player.vehicle = nil
 
 local centerProvider = require "RadialReach/CenterAction"
