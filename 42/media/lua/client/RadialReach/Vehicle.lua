@@ -140,7 +140,7 @@ function Vehicle.prepare(player, entry)
     local command = slice and slice.command
     if not slice or slice.text ~= entry.label or not command or not command[1]
         or command[1] ~= entry.vehicleCommand then return false end
-    if entry.vehicleValidate and not entry.vehicleValidate(command) then return false end
+    if entry.vehicleValidate and not entry.vehicleValidate(command, slice) then return false end
     entry.preparedVehicleCommand = command
     return true
 end

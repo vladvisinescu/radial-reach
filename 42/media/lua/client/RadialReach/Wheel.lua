@@ -48,7 +48,7 @@ end
 
 -- Use the same controller glyphs as vanilla prompts, including the active
 -- controller's symbols. Keep action wording beside the badge, not inside it.
-local function drawShortcutHint(wheel, hint, center, radius, y, primary, prominent)
+local function drawShortcutHint(wheel, hint, center, radius, y, primary, prominent, muted)
     local button, text = hint:match("^([BXY]):%s*(.*)$")
     local texture = button and Joypad.Texture and Joypad.Texture[button .. "Button"]
     if not texture then
@@ -56,14 +56,14 @@ local function drawShortcutHint(wheel, hint, center, radius, y, primary, promine
         return
     end
     local size, gap = prominent and 32 or primary and 28 or 20, 7
-    local font = primary and UIFont.Medium or UIFont.Small
+    local font = (primary or prominent) and UIFont.Medium or UIFont.Small
     local manager = getTextManager()
     local height = math.max(size, manager:getFontHeight(font))
     local left, available = centerSpan(center, radius, y + height / 2)
     local width = math.min(available, size + gap + manager:MeasureStringX(font, text))
     local x = center - width / 2
-    local alpha = opacity(wheel, prominent and 0.98 or primary and 0.90 or 0.42)
-    local color = primary and TEXT or DETAIL
+    local alpha = opacity(wheel, muted and 0.55 or prominent and 0.98 or primary and 0.90 or 0.42)
+    local color = not muted and primary and TEXT or DETAIL
     wheel:setStencilRect(left, y, available, height)
     wheel:drawTextureScaledAspect(texture, x, y + (height - size) / 2,
         size, size, alpha, 1, 1, 1)
@@ -578,6 +578,8 @@ function Wheel:prerender()
     local centerReady = not self.sidebarMode and #self.session.pages == 1 and not highlighted
     local primary = centerReady and (self.centerAction or self.dismantleAction)
     local dismantleHint = centerReady and self.centerAction and self.dismantleAction and self.dismantleAction.hint
+    local rvPair = dismantleHint and self.centerAction.rvInteriorAction
+        and self.dismantleAction.rvInteriorAction
     local accent = self.notice and ORANGE or GREEN
     for _, face in ipairs(self.centerFaces) do
         local fill, outline = face.fill, face.outline
@@ -611,13 +613,13 @@ function Wheel:prerender()
         local twoDetails = hasStatus and status.first and status.second
         local hint = primary and not self.notice and primary.hint
         drawCenterText(self, label, center, contentRadius,
-            center + (twoDetails and -44 or hasStatus and -31 or hint and -20 or -8), TEXT, 0.94)
+            center + (rvPair and -54 or twoDetails and -44 or hasStatus and -31 or hint and -20 or -8), TEXT, 0.94)
         if hint then
             drawShortcutHint(self, hint, center, contentRadius,
-                center + (dismantleHint and -1 or 8), self.centerAction ~= nil)
+                center + (rvPair and -22 or dismantleHint and -1 or 8), self.centerAction ~= nil, rvPair, rvPair)
         end
         if dismantleHint and not self.notice then
-            drawShortcutHint(self, dismantleHint, center, contentRadius, center + 33, false)
+            drawShortcutHint(self, dismantleHint, center, contentRadius, center + (rvPair and 20 or 33), false, rvPair, rvPair)
         end
         if hasStatus then
             if status.first then

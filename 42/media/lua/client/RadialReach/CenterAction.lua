@@ -3,6 +3,7 @@ local Vehicle = require "RadialReach/Vehicle"
 local Providers = require "RadialReach/Providers"
 local Shortcuts = require "RadialReach/Shortcuts"
 local Inventory = require "RadialReach/Inventory"
+local RVActions = require "RadialReach/RVInterior"
 local CenterAction = {}
 
 local function visit(entries, callback)
@@ -86,6 +87,8 @@ end
 function CenterAction.pick(player, opening)
     if not player or player:isDead() or player:getVehicle() then return nil end
     opening = opening or {}
+    local rvAction = RVActions.forOpening(player, opening)
+    if rvAction then return rvAction end
     local inVehicle = player:getVehicle() ~= nil
     local enterTarget, enterSeat
     if not inVehicle then enterTarget, enterSeat = Vehicle.entrySeat(player) end
@@ -159,6 +162,8 @@ end
 
 function CenterAction.dismantle(player, opening)
     if not player or player:isDead() then return nil end
+    local primary, secondary = RVActions.forOpening(player, opening or {})
+    if primary and primary.kind == "rvExit" then return secondary end
     return Shortcuts.pick(player, opening and opening.shortcuts, true)
 end
 
@@ -175,6 +180,7 @@ end
 function CenterAction.prepare(player, candidate)
     if not candidate or not player or player:isDead() or player:getVehicle()
         or (player.isBlockMovement and player:isBlockMovement()) then return false end
+    if candidate.rvInteriorAction then return RVActions.prepare(player, candidate) end
     if candidate.shortcut then
         -- Lists need fresh membership. A single option already carries its
         -- target/intent validator; prepare its native menu once at dispatch.
@@ -207,7 +213,9 @@ function CenterAction.prepare(player, candidate)
 end
 
 function CenterAction.execute(player, candidate)
-    if candidate.entry then
+    if candidate.rvInteriorAction then
+        RVActions.execute(player, candidate)
+    elseif candidate.entry then
         Providers.execute(player, candidate.entry)
     elseif candidate.kind == "enterVehicle" then
         ISVehicleMenu.onEnter(player, candidate.target, candidate.seat)

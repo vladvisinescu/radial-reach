@@ -229,6 +229,15 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   qualify, with required tools present. Multiple eligible objects open a filtered
   radial; a single object runs its native action. Metalworking is excluded.
   The Y hint uses larger, brighter text; the X hint is smaller and faded below it.
+- With the private RV Interior Repair preview enabled, the root wheel offers
+  **Y: Enter RV** when its native entry action is available. Inside an RV,
+  **Y: Exit RV** and **X: Light on/off** share the center using larger, dimmed
+  controls. Light uses the nearest switch in the current loaded room and the
+  game's normal walk/toggle action. Entry rechecks native access/danger rules;
+  all actions reject stale targets. The game's controller glyph style supplies
+  PlayStation Triangle/Square and other equivalents. RV Interior remains
+  optional; no RV code or assets are bundled with Knox Deck. Native controller
+  and room-switch behavior for this iteration still require user gameplay checks.
 - These shortcuts read enabled native callbacks, never localized label guesses.
   Targets, toggle intent, required tools and selected containers are rechecked
   on confirmation. Water filling includes only the game's Water/WaterContainer

@@ -1046,6 +1046,64 @@ assert(not F.joypad.focus and centerCalls == beforeQuick + 1,
     "a fast chord must not intercept controller navigation")
 F.joypad.isDoingNavigation = false
 controller.left = false
+-- RV pairs share the existing center renderer, using enlarged muted glyphs.
+-- Swapping the game's glyph set must never change which physical shortcut runs.
+local savedOpening, savedExecute = centerProvider.forOpening, centerProvider.execute
+local savedYTexture, savedXTexture = Joypad.Texture.YButton, Joypad.Texture.XButton
+local rvDispatched = {}
+centerProvider.forOpening = function()
+    return {kind = "rvExit", rvInteriorAction = true, label = "RV interior", hint = "Y: Exit RV"},
+        {kind = "rvRoomLight", rvInteriorAction = true, label = "RV interior", hint = "X: Light off"}
+end
+centerProvider.execute = function(_, action) rvDispatched[#rvDispatched + 1] = action.kind end
+for _, style in ipairs({"Xbox", "PlayStation", "Nintendo"}) do
+    Joypad.Texture.YButton, Joypad.Texture.XButton = {path = style .. "-top"}, {path = style .. "-left"}
+    controller:onReleaseLeft()
+    F.axisX, F.axisY = 0, 0
+    controller:onPressLeft()
+    wheel = F.joypad.focus
+    wheel:prerender(); wheel:update()
+    wheel.textureDraws, wheel.textRecords = {}, {}
+    wheel:prerender()
+    local badges = {}
+    for _, draw in ipairs(wheel.textureDraws) do
+        if draw.texture == style .. "-top" or draw.texture == style .. "-left" then
+            badges[#badges + 1] = draw
+            assert(draw.width == 32 and draw.height == 32 and draw.alpha == 0.55,
+                "both RV controls must use the larger dimmed button style")
+            local radius = wheel.layoutData.inner - 4
+            for _, corner in ipairs({{draw.x, draw.y}, {draw.x + draw.width, draw.y},
+                {draw.x, draw.y + draw.height}, {draw.x + draw.width, draw.y + draw.height}}) do
+                assert((corner[1] - wheel.layoutData.center)^2 + (corner[2] - wheel.layoutData.center)^2
+                    < radius^2, "both RV buttons must fit inside the center circle at 1280x800")
+            end
+        end
+    end
+    assert(#badges == 2 and badges[1].y + badges[1].height < badges[2].y,
+        "both controller-specific RV glyphs must be visible without overlap")
+    local textCount = 0
+    for _, text in ipairs(wheel.textRecords) do
+        if text.value == "Exit RV" or text.value == "Light off" then
+            assert(text.font == UIFont.Medium and text.alpha == 0.55)
+            textCount = textCount + 1
+        end
+    end
+    assert(textCount == 2, "each enlarged RV control must retain its action label")
+    controller:onPressButton(Joypad.XButton)
+    assert(not wheel.open and rvDispatched[#rvDispatched] == "rvRoomLight" and F.buttonsActive,
+        "the left face button must toggle the room light and restore gameplay")
+    controller:onReleaseLeft()
+    controller:onPressLeft()
+    wheel = F.joypad.focus
+    controller:onPressButton(Joypad.YButton)
+    assert(not wheel.open and rvDispatched[#rvDispatched] == "rvExit" and F.buttonsActive,
+        "the top face button must exit the RV, including before the first render")
+end
+assert(#rvDispatched == 6, "each RV button press must dispatch exactly once")
+controller:onReleaseLeft()
+centerProvider.forOpening, centerProvider.execute = savedOpening, savedExecute
+Joypad.Texture.YButton, Joypad.Texture.XButton = savedYTexture, savedXTexture
+
 centerProvider.pick, centerProvider.prepare, centerProvider.execute =
     originalPick, originalPrepare, originalExecute
 centerProvider.forOpening = originalForOpening
