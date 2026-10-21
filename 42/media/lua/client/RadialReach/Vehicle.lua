@@ -51,6 +51,22 @@ local function pages(entries)
     return first
 end
 
+-- Transcontinental_client_trailer.lua adds its hitch with a new closure on
+-- every menu build (only the player is passed explicitly). Recognize that
+-- optional action's shape, rather than weakening callback checks for all mods.
+local function transcontinentalHitch(player, target, slice)
+    local hitch = TranscontinentalHitchAction
+    local command = slice.command
+    if not hitch or not hitch.new or player:getVehicle() or not target.getScript
+        or not command or type(command[1]) ~= "function" or command[2] ~= player then return nil end
+    for index = 3, 7 do if command[index] ~= nil then return nil end end
+    local texture = getTexture("media/ui/ZoomIn.png")
+    if not texture or slice.texture ~= texture then return nil end
+    local script = target:getScript()
+    if script and (script:getAttachmentById("TranscontinentalHitch")
+        or script:getAttachmentById("trailerTruck")) then return hitch end
+end
+
 -- Match the native interact prompt's usable door/seat, then reject entry
 -- paths that would only fail, move seat contents or switch through another seat.
 function Vehicle.entrySeat(player)
@@ -109,7 +125,8 @@ function Vehicle.entries(player)
             enabled = command and command[1] ~= nil or false,
             action = "vehicleOption", vehicleTarget = target, vehicleIndex = index,
             vehicleCommand = command and command[1] or nil,
-            vehicleArguments = command }
+            vehicleArguments = command,
+            transcontinentalHitch = transcontinentalHitch(player, target, slice) }
     end
     -- Pin native actions before pagination, retaining their original indices
     -- for revalidation: Exit, Shut Off, then headlights clockwise from top.
@@ -138,8 +155,12 @@ function Vehicle.prepare(player, entry)
     if not slices or target ~= entry.vehicleTarget then return false end
     local slice = slices[entry.vehicleIndex]
     local command = slice and slice.command
-    if not slice or slice.text ~= entry.label or not command or not command[1]
-        or command[1] ~= entry.vehicleCommand then return false end
+    if not slice or slice.text ~= entry.label or not command or not command[1] then return false end
+    if entry.transcontinentalHitch then
+        if transcontinentalHitch(player, target, slice) ~= entry.transcontinentalHitch then return false end
+    elseif command[1] ~= entry.vehicleCommand then
+        return false
+    end
     if entry.vehicleValidate and not entry.vehicleValidate(command, slice) then return false end
     entry.preparedVehicleCommand = command
     return true

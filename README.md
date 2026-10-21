@@ -109,6 +109,10 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   and a smaller, dimmer B **Back** hint below it. Y uses the offered native engine
   action, only for the driver, with fresh validation before dispatch. Passengers
   and vehicles without a usable native engine action show only Back.
+  Ford Transcontinental's optional trailer hitch keeps its own timed action.
+  Its freshly rebuilt callback is accepted after matching the truck, menu slot,
+  label, attachment icon and player-only argument signature; other vehicle
+  actions retain their callback identity checks.
   While the wheel is open in a vehicle, new driving inputs are blocked. Build 42
   does not expose CarController to Lua, so previously sampled throttle or steering
   cannot be explicitly cleared; opening while already driving still needs in-game
