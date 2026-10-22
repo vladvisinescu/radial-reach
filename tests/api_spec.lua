@@ -11,6 +11,9 @@ local function state()
 end
 local function execute(_, key) assert(key == target); executed=executed+1 end
 assert(not API.registerAction("bad", {}))
+assert(not API.registerAction("Example.sparse", {label="Bad",getState=state,children={
+    [1]={id="Example.valid",label="Valid",getState=state,execute=execute},named={}}}),
+    "malformed child arrays must fail atomically")
 assert(API.registerAction("Example.menu", {label="Example", getState=state, children={
     {id="Example.open", label="Open", getState=state, execute=execute, suggestionPriority=10},
     {id="Example.failed", label="Failed", getState=function() error("unavailable") end, execute=execute},
@@ -71,3 +74,7 @@ local failure
 for _,entry in ipairs(API.getActions(player)) do if entry.id == "Failure.execute" then failure=entry end end
 assert(not API._execute(player,failure))
 print("[KnoxDeck test] bounded extension pages, retained equipment, copied snapshots, stale targets, callback isolation and navigation passed")
+
+getTexture=function() error("missing icon resource") end
+assert(API.registerAction("Example.icon",{label="Icon",icon="invalid",getState=state,execute=execute}))
+assert(API._entries(player), "missing icon resources cannot break extension pages")

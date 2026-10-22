@@ -33,6 +33,13 @@ function API.registerAction(id, definition)
         if def.children ~= nil then
             if type(def.children) ~= "table" or #def.children < 1 or #def.children > 12
                 or def.execute ~= nil or def.suggestionPriority ~= nil then return nil end
+            local entries = 0
+            for index in pairs(def.children) do
+                if type(index) ~= "number" or index < 1 or index > #def.children
+                    or index ~= math.floor(index) then return nil end
+                entries = entries + 1
+            end
+            if entries ~= #def.children then return nil end
             node.children = {}
             for _, child in ipairs(def.children) do
                 if type(child) ~= "table" then return nil end
@@ -124,7 +131,10 @@ end
 local function wheelEntries(entries)
     for _,entry in ipairs(entries) do
         entry.action = entry.children and "extensionMenu" or "extension"
-        if entry.icon and getTexture then entry.texture = getTexture(entry.icon) end
+        if entry.icon and getTexture then
+            local ok, texture = pcall(getTexture, entry.icon)
+            if ok then entry.texture = texture end
+        end
         if entry.children then entry.children = wheelEntries(entry.children) end
     end
     return paginate(entries)
