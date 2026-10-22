@@ -20,27 +20,26 @@ local radial = { slices = {}, isReallyVisible = function() return false end,
     clear = function(self) self.slices = {} end }
 getPlayerRadialMenu = function() return radial end
 setJoypadFocus = function() error("capturing a native menu must not take focus") end
-RVInterior = {
-    isInteriorMapSelected = function() return selectedMap end,
-    calculatePlayerInteriorInstance = function(who)
-        assert(who == player)
-        if inside then return {vehicleName = canonical, interiorInstance = instance} end
+RVInteriorAPI = {
+    hasCapability = function() return true end,
+    getPlayerContext = function()
+        if selectedMap and inside then return {vehicleName=canonical, interiorInstance=instance} end
     end,
-    enterInterior = function(who) assert(who == player); entered = entered + 1 end,
-    exitInterior = function(who) assert(who == player); exited = exited + 1 end,
+    getExitEligibility = function() return RVInteriorAPI.getPlayerContext() end,
+    getEntryEligibility = function()
+        if selectedMap and not inside and offered and not disabled then
+            return {vehicleId=42, scriptName="Base.VanChevy", interiorInstance=instance}
+        end
+    end,
+    requestEnter = function(who) assert(who == player); entered = entered + 1 end,
+    requestExit = function(who) assert(who == player); exited = exited + 1 end,
 }
-local originalEntry = RVInterior.enterInterior
-ISVehicleMenu.showRadialMenu = function(who)
-    builds = builds + 1
-    radial.slices = offered and {{ text = "Enter translated RV", texture = disabled and grey or texture,
-        command = {RVInterior.enterInterior, who} }} or {}
-    radial:addToUIManager()
-    setJoypadFocus(who:getPlayerNum(), radial)
-end
+-- The migrated shortcut must never reconstruct the native radial.
+ISVehicleMenu.showRadialMenu = function() builds = builds + 1; radial.slices = {} end
 local y, x = CenterAction.forOpening(player)
-assert(y and y.kind == "rvEnter" and not x and entered == 0 and builds == 1,
+assert(y and y.kind == "rvEnter" and not x and entered == 0,
     "an actually offered RV action must become Y without dispatch or duplicate capture")
-assert(CenterAction.prepare(player, y) and builds == 2)
+assert(CenterAction.prepare(player, y))
 CenterAction.execute(player, y)
 assert(entered == 1, "enter through the freshly captured native RV callback")
 disabled = true
@@ -51,9 +50,9 @@ disabled, offered = false, false
 assert(not CenterAction.forOpening(player), "nearby supported vehicle alone must never fabricate entry")
 offered = true
 y = CenterAction.forOpening(player)
-RVInterior.enterInterior = function() error("replacement callback") end
-assert(not CenterAction.prepare(player, y), "a changed RV callback must not dispatch under the old hint")
-RVInterior.enterInterior = originalEntry
+instance = 4
+assert(not CenterAction.prepare(player, y), "changed target identity rejects stale confirmation")
+instance = 3
 selectedMap = false
 assert(not CenterAction.prepare(player, y) and not CenterAction.forOpening(player),
     "an enabled mod without its interior map is insufficient")
@@ -110,6 +109,6 @@ assert(not CenterAction.prepare(player, y))
 player.dead, player.blockedMovement = false, true
 assert(not CenterAction.prepare(player, y))
 player.blockedMovement = false
-RVInterior = nil
+RVInteriorAPI = nil
 assert(not CenterAction.forOpening(player), "optional integration must disappear completely without the RV mod")
 print("[RadialReach test] optional RV entry/exit, room light, fresh eligibility and native dispatch passed")
