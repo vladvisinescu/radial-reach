@@ -178,8 +178,9 @@ assert(wheel and wheel.isRadialReachWheel and not F.buttonsActive)
 assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
     and wheel.y + wheel.height <= 800, "the wheel must fit the entire Steam Deck viewport")
 wheel:prerender()
+local sectorDrawCount = #wheel.drawing
 assert(#wheel.drawing <= 200, "cached radial and center geometry must keep active draw calls bounded")
-assert(#wheel.drawing == 49 and wheel.drawing[1].alpha == 0.92
+assert(wheel.drawing[1].alpha == 0.92
     and wheel.drawing[5].alpha == 0.12 and not wheel.centerVisible,
     "controller opening must show sectors without the center before stick selection")
 local contextIcon
@@ -246,7 +247,7 @@ assert(not wheel.centerVisible and not wheel.session.selected,
     "the center must disappear when the right stick returns to neutral")
 wheel.drawing = {}
 wheel:prerender()
-assert(#wheel.drawing == 49, "neutral input must leave only the wheel sectors visible")
+assert(#wheel.drawing == sectorDrawCount, "neutral input must leave only the wheel sectors visible")
 F.now = 11171
 wheel:update()
 assert(not wheel.open and not F.joypad.focus and F.buttonsActive,
@@ -398,17 +399,23 @@ ISInventoryPaneContextMenu = { eatItem = function(item, portion, playerNum)
 end }
 controller:onPressLeft()
 wheel = F.joypad.focus
-F.axisX, F.axisY = 0.5, math.sqrt(3) / 2 -- fixed Food anchor, sector 6
+F.axisX, F.axisY = 0.5, math.sqrt(3) / 2 -- fixed Essentials anchor, sector 6
 wheel:update()
 controller:onReleaseLeft()
 assert(wheel.open and #wheel.session.pages == 1 and not F.eatCalls,
     "releasing on a root menu sector must keep it open without consuming food")
 controller:onPressButton(Joypad.RBumper)
-assert(#wheel.session.pages == 2 and wheel.session.selected == 1 and wheel.centerVisible
-    and not F.eatCalls, "entering must select in the held direction without dispatching the child")
+assert(#wheel.session.pages == 2 and wheel.session.selected == 3 and wheel.centerVisible
+    and not F.eatCalls, "entering must select Food in the held direction without dispatching it")
+controller:onPressButton(Joypad.AButton)
+assert(#wheel.session.pages == 3 and not F.eatCalls, "Food opens its carried-item page")
+controller:onPressButton(Joypad.AButton)
+assert(#wheel.session.pages == 4 and not F.eatCalls, "a food item opens portion choices")
+F.axisX, F.axisY = 0, -1
+wheel:update()
 controller:onPressButton(Joypad.AButton)
 assert(not wheel.open and F.eatCalls == 1 and F.buttonsActive,
-    "a fresh A press with the stick still held must eat one full portion and close")
+    "only a fresh confirmation on a portion may eat and close the wheel")
 
 -- Keep holding right through pages with different sector counts. Each new
 -- confirmation enters one level, while a held trigger and D-pad release do not.
@@ -522,16 +529,26 @@ assert(#wheel.session.pages == 1 and not wheel.session.selected
     and F.hotbars[0].equips == equips + 1,
     "empty fixed sectors must not hover or act in mouse mode")
 click(6)
-assert(#wheel.session.pages == 2, "the Food shortcut must still open its item choices")
+assert(#wheel.session.pages == 2, "the Essentials shortcut opens its four-choice page")
 local x, y = sector(1)
 wheel:onMouseUp(x, y)
 assert(#wheel.session.pages == 2, "the prior click release must not activate the new submenu")
 wheel:onRightMouseDown(); wheel:onRightMouseUp()
 assert(#wheel.session.pages == 1 and wheel.open, "right-click must return exactly one level")
 click(6)
+click(3) -- Food
+assert(#wheel.session.pages == 3 and wheel.open)
+click(1) -- Apple
+assert(#wheel.session.pages == 4 and wheel.open and F.eatCalls == 1)
+local portionPage = wheel.session.pages[4]
+wheel:onRightMouseDown(); wheel:onRightMouseUp()
+assert(#wheel.session.pages == 3 and wheel.open)
 click(1)
+assert(wheel.session.pages[4] == portionPage,
+    "back and reentry must retain the food portion page and its selection memory")
+click(1) -- All
 assert(not wheel.open and F.eatCalls == 2,
-    "one mouse click on a food item must eat one full portion without another menu")
+    "mouse navigation must require a deliberate click on the food portion")
 
 F.keys = {}
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)

@@ -5,12 +5,14 @@ local VEHICLE_KEY = getTexture("media/textures/RadialReach/VehicleKey.png")
 
 function Icons.kind(entry)
     local kind = entry.category or (entry.action == "context" and "context")
-    if kind == "food" or kind == "context" or kind == "vehicle" then return kind end
+    if kind == "food" or kind == "context" or kind == "vehicle" or kind == "essentials"
+        or kind == "firstaid" or kind == "reload" or kind == "smoke" then return kind end
     return entry.navigation == "more" and "more" or nil
 end
 
 function Icons.draw(panel, kind, x, y, size, color, alpha)
-    if kind ~= "context" and kind ~= "food" and kind ~= "vehicle" and kind ~= "more" then return false end
+    if kind ~= "context" and kind ~= "food" and kind ~= "vehicle" and kind ~= "more"
+        and kind ~= "essentials" and kind ~= "firstaid" and kind ~= "reload" and kind ~= "smoke" then return false end
     local scale, left, top = size / 24, x - size / 2, y - size / 2
     local function rect(rx, ry, width, height)
         panel:drawRect(left + rx * scale, top + ry * scale, width * scale, height * scale,
@@ -27,6 +29,20 @@ function Icons.draw(panel, kind, x, y, size, color, alpha)
         panel:drawTextureScaledAspect(LIST, left, top, size, size, alpha, color[1], color[2], color[3])
     elseif kind == "context" then
         for row = 0, 2 do rect(4, 5 + row * 6, 16, 2) end
+    elseif kind == "essentials" then
+        rect(8, 3, 8, 2); rect(6, 5, 2, 3); rect(16, 5, 2, 3)
+        rect(3, 8, 18, 2); rect(3, 19, 18, 2)
+        rect(3, 10, 2, 9); rect(19, 10, 2, 9)
+        rect(11, 11, 2, 7); rect(8, 13.5, 8, 2)
+    elseif kind == "firstaid" then
+        rect(9, 3, 6, 18); rect(3, 9, 18, 6)
+    elseif kind == "reload" then
+        rect(7, 8, 4, 13); rect(13, 8, 4, 13)
+        polygon({7, 7, 9, 3, 11, 7, 7, 7})
+        polygon({13, 7, 15, 3, 17, 7, 13, 7})
+    elseif kind == "smoke" then
+        rect(3, 16, 14, 3); rect(19, 16, 2, 3)
+        rect(16, 5, 2, 4); rect(18, 9, 2, 4)
     elseif kind == "food" then
         rect(11, 3, 2, 5)
         rect(4, 10, 16, 2)

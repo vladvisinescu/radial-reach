@@ -7,7 +7,8 @@ for _, name in ipairs({ "ISUI/ISInventoryPaneContextMenu", "ISUI/ISInventoryPane
     "ISUI/ISPanelJoypad", "ISUI/ISPanel", "Hotbar/ISHotbar", "ISUI/ISDPadWheels", "ISUI/Gamepad/JoyPadSetup",
     "ISUI/ISUIHandler", "ISUI/ISEquippedItem", "Context/ISContextManager", "ISUI/ISContextMenu",
     "Vehicles/ISUI/ISVehicleMenu", "ISUI/ISWorldObjectContextMenu",
-    "ISUI/ISToolTipInv", "ISUI/ISDisassembleMenu", "PZAPI/ModOptions" }) do
+    "ISUI/ISToolTipInv", "ISUI/ISDisassembleMenu", "PZAPI/ModOptions", "XpSystem/ISUI/ISHealthPanel",
+    "TimedActions/ISReloadWeaponAction" }) do
     package.preload[name] = function() return {} end
 end
 PZAPI = { ModOptions = { Data = {}, Dict = {} } }
@@ -80,6 +81,14 @@ ISVehicleMenu = { getVehicleToInteractWith = function(player)
     return player:getVehicle() or player.nearVehicle
 end }
 ISWorldObjectContextMenu = {}
+ISHealthPanel = {}
+ISContextMenu = {}
+ISReloadWeaponAction = {}
+getText = function(key) return key end
+ItemTag = { SMOKABLE = "smokable" }
+moduleDotType = function(module, name)
+    return name:find(".", 1, true) and name or module .. "." .. name
+end
 getPlayerScreenLeft = function() return 0 end
 getPlayerScreenTop = function() return 0 end
 getPlayerScreenWidth = function() return 1280 end
@@ -110,12 +119,22 @@ function F.item(fullType, kind, category)
     function item:isRanged() return self.ranged or false end
     function item:getCurrentAmmoCount() return self.ammo or 0 end
     function item:getMaxAmmo() return self.maxAmmo or 0 end
+    function item:getAmmoType() return self.ammoType and { getItemKey = function() return self.ammoType end } end
+    function item:getMagazineType() return self.magazineType end
+    function item:isContainsClip() return self.containsClip or false end
+    function item:getBestMagazine() return self.bestMagazine end
+    function item:isJammed() return self.jammed or false end
     function item:haveChamber() return self.chamber or false end
     function item:isRoundChambered() return self.chambered or false end
     function item:getCondition() return self.condition or 10 end
     function item:getConditionMax() return self.maxCondition or 10 end
     function item:getInventory() return self.inventory end
     function item:getHungerChange() return self.hunger or -0.1 end
+    function item:getBaseHunger() return self.baseHunger or self:getHungerChange() end
+    function item:getRequireInHandOrInventory() return self.required and F.list(self.required) or nil end
+    function item:getModule() return self.fullType:match("^([^.]+)") end
+    function item:getCurrentUsesFloat() return self.uses or 1 end
+    function item:hasTag(tag) return self.tags and self.tags[tag] or false end
     function item:getOpeningRecipe() return self.opening end
     function item:getScriptItem()
         return { isCantEat = function() return self.cantEat end,
@@ -132,6 +151,7 @@ function F.player(index, items, worn)
     function player:getSecondaryHandItem() return self.secondary end
     function player:isDead() return self.dead end
     function player:getVehicle() return self.vehicle end
+    function player:getBodyDamage() return { getBodyParts = function() return F.list(self.bodyParts or {}) end } end
     function player:getUseableVehicle() return self.nearVehicle end
     function player:isBlockMovement() return self.blockedMovement or false end
     function player:setBlockMovement(value) self.blockedMovement = value end

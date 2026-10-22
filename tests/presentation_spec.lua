@@ -48,7 +48,7 @@ function panel:drawTextureScaledAspect(texture, x, y, width, height, alpha, red,
         self:drawRect(x, y, width, height, alpha, red, green, blue)
     end
 end
-for _, kind in ipairs({ "food", "context", "vehicle", "more" }) do
+for _, kind in ipairs({ "food", "context", "vehicle", "more", "essentials", "firstaid", "reload", "smoke" }) do
     draws = {}
     assert(Icons.draw(panel, kind, 100, 100, 42, Theme.light1, 0.65) and #draws > 0,
         "all category and navigation icons must share a centered 42px canvas")

@@ -285,6 +285,11 @@ function Wheel:enter()
     self:noteActivity()
     local entry = Session.highlighted(self.session)
     if self.session.needsCenter then return end
+    if entry and entry.enabled ~= false and Providers.isMenu(entry) and not entry.radialReachGathered then
+        entry.children = Providers.menuEntries(self.character, entry, getTimestampMs())
+        if #entry.children == 0 then self.notice = "No available actions"; return end
+        entry.radialReachGathered = true
+    end
     if entry and entry.enabled ~= false and not entry.radialReachGathered
         and (entry.action == "context" or entry.action == "vehicle") then
         entry.children = entry.action == "context" and Providers.contextEntries(self.character)
@@ -384,7 +389,7 @@ function Wheel:confirm()
     self:noteActivity()
     local entry = Session.highlighted(self.session)
     if not entry or entry.enabled == false or self.session.needsCenter then return end
-    if entry.action == "context" or entry.action == "vehicle"
+    if entry.action == "context" or entry.action == "vehicle" or Providers.isMenu(entry)
         or (entry.children and not entry.action) then self:enter(); return end
     local sidebar = entry.action == "sidebar"
     if (sidebar and Sidebar.available(self.character, entry))
@@ -534,7 +539,7 @@ function Wheel:prerender()
             end
         elseif entry.texture then
             -- Equipment and food keep their native colors and aspect ratios.
-            local tint = (entry.action == "equipment" or entry.action == "food")
+            local tint = (entry.action == "equipment" or entry.action == "food" or entry.action == "foodPortions")
                 and { 1, 1, 1 } or TEXT
             if not enabled then tint = Theme.gray end
             self:drawTextureScaledAspect(entry.texture,
@@ -739,6 +744,7 @@ function Wheel:onJoypadButtonReleased(button)
         local entry = Session.highlighted(self.session)
         if x ~= nil and entry and entry.enabled ~= false and entry.action
             and entry.action ~= "context" and entry.action ~= "vehicle"
+            and not Providers.isMenu(entry)
             and not entry.children then
             self:confirm()
             return

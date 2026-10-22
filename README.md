@@ -40,11 +40,11 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   Attached items with Build 42's `Weapon` display category start at the top
   and run counterclockwise in saved slot order. `ToolWeapon` items, including
   hammers and screwdrivers, stay on the right in the clockwise area. Other
-  attached items, empty slots, Food, Nearby actions and Vehicle keep their
+  attached items, empty slots, Essentials, Nearby actions and Vehicle keep their
   relative clockwise order.
   Further mod-added slots also get direct sectors.
   When Zom-Boy is enabled, a **Zom-Boy** shortcut borrows an unassigned sector,
-  preferring slot 9 beside Food. If every hotbar slot is assigned, it adds one
+  preferring slot 9 beside Essentials. If every hotbar slot is assigned, it adds one
   sector so equipment stays accessible. Disabling Zom-Boy restores the original
   wheel. Confirming opens its terminal through Zom-Boy's existing open command,
   retaining its worn-device requirement and controller focus behavior. This
@@ -52,14 +52,13 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   also available while seated. Zom-Boy remains optional; no UI modules are imported.
   A second weapon from Plysken Attachments Reborn therefore appears directly,
   without a More weapons menu. Removing an item leaves its empty slot visible
-  in the nonweapon area. Empty sectors show faint slot names; unavailable Food,
-  Actions sectors show faint purpose
-  labels. These sectors remain very dim and cannot be highlighted. Sector fills,
+  in the nonweapon area. Empty sectors show faint slot names; unavailable Essentials
+  and Actions sectors show faint purpose labels. These sectors remain very dim and cannot be highlighted. Sector fills,
   icons and labels use muted colors. Item and action icons use a centered
   42-pixel box at every menu depth, preserving each texture's aspect ratio.
   Nearby actions uses a smaller 30-pixel list icon in low-contrast warm gray.
-  Category/navigation entries use a shared monochrome set for Food and Nearby
-  actions; Vehicle uses a detailed painted car key with native inventory-item colors. More pages use an ellipsis with a visible label. Native
+  Category/navigation entries use a shared monochrome set for Essentials, First aid,
+  Reload, Food, Smoke and Nearby actions; Vehicle uses a detailed painted car key with native inventory-item colors. More pages use an ellipsis with a visible label. Native
   submenu categories retain their own icons or identifying text instead of all
   sharing a generic arrow; actual items keep their native textures.
   Narrow gaps separate darker, more opaque charcoal sectors. The selected or
@@ -91,12 +90,24 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   disappears.
 
 - When enabled, Nearby actions reserves the sector centered at the bottom of
-  the wheel. Food and Vehicle sit beside it when enabled. Vehicle appears only
+  the wheel. Essentials and Vehicle sit beside it when enabled. Vehicle appears only
   while seated or when vanilla finds a nearby vehicle; otherwise its sector is
   distributed among the remaining entries on the next wheel opening. Empty hotbar sectors
-  move around those anchors as attached items change. Choose a food
-  item to eat one full portion immediately through the native timed action,
-  including opening recipes, masks and normal restrictions. A muted list icon
+  move around those anchors as attached items change. Essentials replaces the old
+  Food sector with one four-choice page: **First aid**, **Reload**, **Food** and
+  **Smoke**. First aid opens injured body parts and the installed Build 42 health
+  panel's treatment choices, using carried supplies and native timed actions;
+  it does not open a second UI. Reload offers the held gun's available native
+  automatic reload action plus its detailed magazine/round/rack choices.
+  Food opens carried food, then All/Half/Quarter choices where native portion
+  rules permit them, including opening recipes, masks and normal restrictions.
+  Smoke is a direct, single-cigarette action with no submenu. It requires a
+  loose native smokable and a nonempty carried ignition item permitted by that
+  item's definition, such as a lighter or matches; closed packs are not unpacked
+  automatically. Unavailable choices stay dim. Inventory, ignition, held gun,
+  ammunition, wound and treatment eligibility are rebuilt before dispatch.
+  These pages are gathered on demand and retain selection when backing out;
+  reopening the wheel refreshes disabled choices. A muted list icon
   opens vanilla's nearby-object actions inside the radial, including nested and
   mod-added actions.
   Vehicle opens the choices from Build 42's native vehicle radial inside this
@@ -121,18 +132,20 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   input. Wheel-owned button releases cannot reach cruise control, gameplay prompts
   or native stick menus. Native vehicle actions retain their normal dispatch.
 - The game's **Options → Mods → Knox Deck** page has separate switches for
-  the Food, Nearby actions and Vehicle sectors. All three are on by default.
+  the Essentials, Nearby actions and Vehicle sectors. All three are on by default.
   Turning one off removes its sector, so the remaining sectors expand evenly
   around the ring. Changes take effect when the wheel is next opened, without
   restarting the game. These client Mod Options are separate from sandbox
-  settings and are saved independently on the Mac and Deck. The hotbar switch
+  settings and are saved independently on the Mac and Deck. The Essentials switch
+  retains the old FoodSector preference key. The hotbar switch
   is off by default and takes effect during play.
 - **Options → Mods → Knox Deck → Visual preset** offers Quiet, Balanced
   (default) and High visibility. Presets change wheel contrast, warning prominence
   and side-status opacity live, while all individual indicator switches remain
   independent. Balanced uses the standard palette and contrast.
 - Submenus show a small faded white category mark inside the upper edge of the center:
-  a bowl for Food, a list for Nearby actions and a small key for Vehicle. Nested pages
+  a kit for Essentials, a cross for First aid, rounds for Reload, a bowl for Food,
+  a cigarette for Smoke, a list for Nearby actions and a small key for Vehicle. Nested pages
   inherit their category. The mark hides with the center at neutral, follows the
   wheel's idle fade and disappears when the wheel closes. Returning restores the previous page and highlight;
   reopening a visited menu restores its last highlight during that wheel opening.
@@ -240,8 +253,8 @@ and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current
   game's normal walk/toggle action. Entry rechecks native access/danger rules;
   all actions reject stale targets. The game's controller glyph style supplies
   PlayStation Triangle/Square and other equivalents. RV Interior remains
-  optional; no RV code or assets are bundled with Knox Deck. Native controller
-  and room-switch behavior for this iteration still require user gameplay checks.
+  optional; no RV code or assets are bundled with Knox Deck. The RV Interior
+  integration has been confirmed working in user gameplay.
 - These shortcuts read enabled native callbacks, never localized label guesses.
   Targets, toggle intent, required tools and selected containers are rechecked
   on confirmation. Water filling includes only the game's Water/WaterContainer
@@ -447,7 +460,7 @@ confusing local development files with the downloaded release.
   check that its sector is gone and the others fill the ring. Turn all three
   off to check the equipment-only wheel, then restore the desired settings.
 - With Nearby actions enabled, check its list icon stays centered at the
-  bottom as hotbar assignments change, and after hiding Food or Vehicle.
+  bottom as hotbar assignments change, and after hiding Essentials or Vehicle.
 - Equip a loose tool or weapon that is not attached to the hotbar. Open the
   wheel with it in either hand, after putting it away, and after dropping it.
   The wheel should keep the same sectors and spacing throughout. Attach it to
@@ -499,7 +512,7 @@ confusing local development files with the downloaded release.
   and a right stick already held when opening. Without a suggestion, check
   that the center is hidden until a sector is selected, then disappears after
   recentering the stick. With a suggestion, check that it returns at neutral.
-  Select Food, Actions or Vehicle,
+  Select Essentials, Actions or Vehicle,
   release D-pad left, and confirm the menu with R2. Check left-stick movement
   to dismiss, held-trigger suppression, back at each depth, cancel while still
   holding left, pause and controller disconnect. Release must not execute a
@@ -531,7 +544,7 @@ confusing local development files with the downloaded release.
   full outer edge of their sectors, which
   clears after replenishing or replacing the resource.
 - Check the darker wheel over bright grass, snow and dark interiors. Compare
-  the shared Food, Actions, Vehicle and nested-menu symbols with actual item
+  the shared Essentials, First aid, Reload, Food, Smoke, Actions, Vehicle and nested-menu symbols with actual item
   textures. Icons should keep their 42-pixel size when selected. Move quickly
   between sectors: the sage rim must respond immediately while the tint settles.
   Enter and return through menus: the brief page fade must never delay input,
@@ -542,7 +555,7 @@ confusing local development files with the downloaded release.
 - Cycle Visual preset through Quiet, Balanced and High visibility while the
   wheel and side readout are visible. Check contrast and warning prominence over
   bright and dark scenery; confirm individual indicator switches stay unchanged.
-- Enter Food, Nearby actions and Vehicle, including a nested or More actions
+- Enter Essentials, Food, Nearby actions and Vehicle, including a nested or More actions
   page. Check the small category icon stays inside the center, clear of labels.
   Hold the right stick through entry into multiple submenu levels: the same
   direction should select immediately, each level should need a fresh A/R2
@@ -565,8 +578,15 @@ confusing local development files with the downloaded release.
   Add/remove copies in nested backpacks and fanny packs; sage dots
   should update without recoloring vanilla loot text.
 - Test food from a bag, masks, unsuitable food, opening recipes, a too-full player,
-  and moving/dropping the item before confirmation. Confirm a food item eats
-  one full portion without a further submenu. Test Context's nested actions, disabled choices,
+  and moving/dropping the item before confirmation. Confirm food opens a portion
+  submenu and All, Half and Quarter dispatch only their selected native portion.
+  Check the four Essentials choices on mouse and controller, including return
+  selection. Test First aid with an injury, a healed wound and supplies in bags;
+  verify treatments remain inside the radial and use native timed actions.
+  Test Reload with loose ammo, a spare magazine, a full gun and a gun switched
+  after opening. Test Smoke with loose cigarettes, absent/empty ignition and
+  dropping either item before confirmation; one confirm must smoke one cigarette
+  with no submenu. Test Context's nested actions, disabled choices,
   changing nearby targets, mouse/controller confirmation and an empty context.
 - Verify CleanUI/CleanHotBar and Zom-Boy coexist. Check frame cost during looting
   and while the wheel is open; keep idle cost negligible.

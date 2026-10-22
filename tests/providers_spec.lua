@@ -32,11 +32,11 @@ assert(entries[1].item == rifle and entries[2].item == hammer
 assert(entries[1].action == "equipment" and not entries[1].children
     and entries[2].action == "equipment" and not entries[2].children,
     "each hotbar item must expose its default action directly")
-assert(entries[6].label == "Food" and entries[7].action == "context" and entries[7].enabled,
+assert(entries[6].label == "Essentials" and entries[7].action == "context" and entries[7].enabled,
     "food must sit beside the reserved bottom-center context sector")
 assert(entries[3].placeholder == "Slot 4" and entries[4].placeholder == "Slot 5"
     and entries[5].placeholder == "Slot 9"
-    and entries[6].placeholder == "Food" and entries[7].placeholder == "Actions"
+    and entries[6].placeholder == "Essentials" and entries[7].placeholder == "Actions"
     and entries[8].placeholder == "Vehicle", "empty sectors must explain their positions")
 assert(math.abs(Session.new(entries, 0, 0).pages[1].angles[7].center - math.pi / 2) < 0.0001,
     "context must be centered at six o'clock with weapon and tool attachments")
@@ -61,9 +61,9 @@ for _, hidden in ipairs({ "FoodSector", "ContextSector", "VehicleSector" }) do
         and compact[#compact].item == pistol,
         "removing any one category must give its slice to the remaining sectors")
     for _, entry in ipairs(compact) do
-        assert(entry.action ~= ({ FoodSector = "food", ContextSector = "context",
+        assert(entry.action ~= ({ FoodSector = "essentials", ContextSector = "context",
             VehicleSector = "vehicle" })[hidden]
-            and entry.placeholder ~= ({ FoodSector = "Food", ContextSector = "Actions",
+            and entry.placeholder ~= ({ FoodSector = "Essentials", ContextSector = "Actions",
                 VehicleSector = "Vehicle" })[hidden],
             "a hidden category must leave no reserved placeholder")
     end
@@ -137,7 +137,7 @@ hotbar.attachedItems[10] = nil
 player.vehicle = {}
 entries = Providers.build(player, 121)
 assert(entries[1].enabled == false
-    and find(entries, function(entry) return entry.placeholder == "Food" end).enabled == false
+    and find(entries, function(entry) return entry.placeholder == "Essentials" end).enabled == false
     and byAction(entries, "context").enabled == false
     and byAction(entries, "vehicle").enabled,
     "a seated player must see only Vehicle as an active lower shortcut")
@@ -152,9 +152,20 @@ hotbar.attachedItems[3] = nil
 assert(not Providers.available(player, equip, 150), "a stale or missing hotbar item must fail revalidation")
 F.prompts[0].available = false
 assert(not Providers.available(player, byAction(entries, "context"), 200), "context availability must be rechecked at confirmation")
-local food = find(entries, function(entry) return entry.placeholder == "Food" end).children[1]
-assert(food.action == "food" and food.item == apple and not food.children,
-    "choosing a food item must execute directly without another submenu")
+local function foodItems(rootEntries, now)
+    local essentials = find(rootEntries, function(entry) return entry.action == "essentials" end)
+    local page = Providers.menuEntries(player, essentials, now)
+    assert(#page == 4 and page[1].action == "firstaid" and page[2].action == "reload"
+        and page[3].action == "foodMenu" and page[4].action == "smoke",
+        "Essentials must contain four stable choices on one page")
+    return Providers.menuEntries(player, page[3], now)
+end
+local foodItem = foodItems(entries, 200)[1]
+local portions = Providers.menuEntries(player, foodItem, 200)
+local food = portions[1]
+assert(foodItem.action == "foodPortions" and #portions == 3 and food.item == apple
+    and food.portion == 1 and portions[2].portion == 0.5 and portions[3].portion == 0.25,
+    "food items must open the native all, half and quarter portion choices")
 local eatCalls = {}
 ISInventoryPaneContextMenu = { eatItem = function(item, portion, playerNum, recipe, percent)
     eatCalls[#eatCalls + 1] = { item, portion, playerNum, recipe, percent }
@@ -189,9 +200,8 @@ HandcraftLogic = { new = function()
 end }
 ISInventoryPaneContextMenu.getContainers = function() return {} end
 local cannedEntry
-for _, choice in ipairs(find(Providers.build(player, 210),
-    function(entry) return entry.placeholder == "Food" end).children) do
-    if choice.item == canned then cannedEntry = choice end
+for _, choice in ipairs(foodItems(Providers.build(player, 210), 210)) do
+    if choice.item == canned then cannedEntry = Providers.menuEntries(player, choice, 210)[1] end
 end
 assert(cannedEntry and Providers.available(player, cannedEntry, 210))
 Providers.execute(player, cannedEntry)

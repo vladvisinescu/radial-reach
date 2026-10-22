@@ -33,7 +33,7 @@ function ZomBoy.reserve(entries, player)
             if entry.slot == 9 then target = index; break end
         end
     end
-    -- Borrow an unassigned sector, preferring slot 9 beside Food. A fully
+    -- Borrow an unassigned sector, preferring slot 9 beside Essentials. A fully
     -- assigned hotbar gets one extra sector; saved shortcuts are never hidden.
     entries[target or (#entries + 1)] = { label = "Zom-Boy", placeholder = "Zom-Boy",
         action = "zomboy", enabled = ZomBoy.available(player) }

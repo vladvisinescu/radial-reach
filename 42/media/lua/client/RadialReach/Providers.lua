@@ -4,6 +4,7 @@ local Options = require "RadialReach/Options"
 local Context = require "RadialReach/Context"
 local Vehicle = require "RadialReach/Vehicle"
 local ZomBoy = require "RadialReach/ZomBoy"
+local Essentials = require "RadialReach/Essentials"
 local Providers = {}
 
 local function equipped(player, item)
@@ -56,7 +57,7 @@ local function reserveContext(others, weaponCount)
         local moved = table.remove(others, from)
         local before = current
         for index = 1, current - 1 do
-            if others[index].placeholder == "Food" then before = index; break end
+            if others[index].placeholder == "Essentials" then before = index; break end
         end
         table.insert(others, before, moved)
         current = current + 1
@@ -83,38 +84,9 @@ local function centerContext(visible)
     end
 end
 
-local function pages(choices, title)
-    if #choices <= 8 then return choices end
-    local result = {}
-    for index = 1, 7 do result[index] = choices[index] end
-    local remaining = {}
-    for index = 8, #choices do remaining[#remaining + 1] = choices[index] end
-    result[8] = { label = "More " .. title, navigation = "more", children = pages(remaining, title) }
-    return result
-end
-
-local function foodOpeningRecipe(player, item)
-    local name = item:getOpeningRecipe()
-    if not name then return nil end
-    local recipe = getScriptManager():getCraftRecipe(name)
-    if not recipe then return nil end
-    local logic = HandcraftLogic.new(player, nil, nil)
-    logic:setContainers(ISInventoryPaneContextMenu.getContainers(player))
-    logic:setRecipeFromContextClick(recipe, item)
-    if logic:canPerformCurrentRecipe() then return recipe end
-    return nil
-end
-
-local function canEatFood(player, item)
-    if player:getMoodles():getMoodleLevel(MoodleType.FOOD_EATEN) >= 3 then return false end
-    local script = item:getScriptItem()
-    if not script:isCantEat() then return true end
-    return foodOpeningRecipe(player, item) ~= nil
-end
-
 function Providers.build(player, now)
     local entries = {}
-    local showFood = Options.enabled("food")
+    local showEssentials = Options.enabled("food")
     local showContext = Options.enabled("context")
     local showVehicle = Options.enabled("vehicle") and Vehicle.available(player)
     local inVehicle = player:getVehicle() ~= nil
@@ -151,19 +123,9 @@ function Providers.build(player, now)
         end
     end
 
-    if showFood then
-        local food = {}
-        for _, item in ipairs(state.food) do
-            food[#food + 1] = { label = item:getDisplayName(), texture = item:getTex(),
-                action = "food", item = item }
-        end
-        table.sort(food, function(left, right)
-            if left.label ~= right.label then return left.label < right.label end
-            return tostring(left.item:getID()) < tostring(right.item:getID())
-        end)
-        entries[6] = { label = "Food", category = "food", placeholder = "Food", children = pages(food, "food"),
-            enabled = #food > 0 and not inVehicle,
-            texture = state.food[1] and state.food[1]:getTex() or nil }
+    if showEssentials then
+        entries[6] = { label = "Essentials", category = "essentials", placeholder = "Essentials",
+            action = "essentials", enabled = not inVehicle }
     end
     if showContext then
         local prompts = getButtonPrompts(player:getPlayerNum())
@@ -179,7 +141,7 @@ function Providers.build(player, now)
     -- hammers and screwdrivers, which belong in the clockwise area.
     local weapons, others = {}, {}
     for index = 1, maxSector do
-        if (index ~= 6 or showFood) and (index ~= 7 or showContext)
+        if (index ~= 6 or showEssentials) and (index ~= 7 or showContext)
             and (index ~= 8 or showVehicle) then
             local entry = entries[index]
             if entry.action == "equipment" and entry.item.getDisplayCategory
@@ -214,14 +176,11 @@ function Providers.available(player, entry, now)
         return prompts and prompts:getInteractOptionsButtonObjects(nil) ~= nil or false
     end
     if entry.action == "contextOption" then return Context.prepare(player, entry) end
+    if entry.action == "food" or entry.action == "smoke" or entry.action == "essentialsOption" then
+        return Essentials.available(player, entry, now)
+    end
     local state = Inventory.get(player, now, true)
     if not state.items[entry.item] then return false end
-    if entry.action == "food" then
-        for _, item in ipairs(state.food) do
-            if item == entry.item then return canEatFood(player, item) end
-        end
-        return false
-    end
     local hotbar = getPlayerHotbar(player:getPlayerNum())
     return hotbar and hotbar.attachedItems[entry.slot] == entry.item and canEquip(player, entry.item) or false
 end
@@ -229,6 +188,8 @@ end
 function Providers.contextEntries(player) return Context.entries(player) end
 function Providers.vehicleEntries(player) return Vehicle.entries(player) end
 function Providers.vehicleEngineEntry(player, entries) return Vehicle.engineEntry(player, entries) end
+function Providers.isMenu(entry) return Essentials.isMenu(entry) end
+function Providers.menuEntries(player, entry, now) return Essentials.entries(player, entry, now) end
 
 function Providers.execute(player, entry, inputMode)
     local playerNum = player:getPlayerNum()
@@ -244,13 +205,8 @@ function Providers.execute(player, entry, inputMode)
         Context.execute(player, entry)
     elseif entry.action == "vehicleOption" then
         Vehicle.execute(entry)
-    elseif entry.action == "food" then
-        -- Native Eat All dispatches one selected item at percentage 1.
-        -- eatItem retains its transfer, mask, required-item and opening-recipe
-        -- timed-action behavior without displaying the portion submenu.
-        if not canEatFood(player, entry.item) then return end
-        ISInventoryPaneContextMenu.eatItem(entry.item, 1, playerNum,
-            foodOpeningRecipe(player, entry.item), 100)
+    elseif entry.action == "food" or entry.action == "smoke" or entry.action == "essentialsOption" then
+        Essentials.execute(player, entry)
     end
 end
 
