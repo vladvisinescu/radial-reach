@@ -5,6 +5,7 @@ local Context = require "RadialReach/Context"
 local Vehicle = require "RadialReach/Vehicle"
 local ZomBoy = require "RadialReach/ZomBoy"
 local Essentials = require "RadialReach/Essentials"
+local Extensions = require "KnoxDeck_API"
 local Providers = {}
 
 local function equipped(player, item)
@@ -159,6 +160,7 @@ function Providers.build(player, now)
     for _, entry in ipairs(others) do visible[#visible + 1] = entry end
     for index = #weapons, 2, -1 do visible[#visible + 1] = weapons[index] end
     ZomBoy.reserve(visible, player)
+    Extensions._reserve(visible)
     centerContext(visible)
     return visible
 end
@@ -167,6 +169,7 @@ function Providers.available(player, entry, now)
     if not entry or entry.enabled == false or not entry.action or player:isDead() then
         return false
     end
+    if entry.action == "extension" then return Extensions._prepare(player, entry) end
     if entry.action == "vehicle" then return Vehicle.available(player) end
     if entry.action == "vehicleOption" then return Vehicle.prepare(player, entry) end
     if entry.action == "zomboy" then return ZomBoy.available(player) end
@@ -189,12 +192,20 @@ function Providers.contextEntries(player) return Context.entries(player) end
 function Providers.vehicleEntries(player) return Vehicle.entries(player) end
 function Providers.vehicleEngineEntry(player, entries) return Vehicle.engineEntry(player, entries) end
 function Providers.vehicleDisplayName(player) return Vehicle.displayName(player) end
-function Providers.isMenu(entry) return Essentials.isMenu(entry) end
-function Providers.menuEntries(player, entry, now) return Essentials.entries(player, entry, now) end
+function Providers.isMenu(entry) return entry.action == "extensionRoot" or entry.action == "extensionMenu" or Essentials.isMenu(entry) end
+function Providers.menuEntries(player, entry, now)
+    if entry.action == "extensionRoot" then return Extensions._entries(player) end
+    if entry.action == "extensionMenu" then
+        return Extensions._prepare(player, entry) and entry.children or {}
+    end
+    return Essentials.entries(player, entry, now)
+end
 
 function Providers.execute(player, entry, inputMode)
     local playerNum = player:getPlayerNum()
-    if entry.action == "zomboy" then
+    if entry.action == "extension" then
+        return Extensions._execute(player, entry)
+    elseif entry.action == "zomboy" then
         ZomBoy.execute(player)
     elseif entry.action == "equipment" then
         local hotbar = getPlayerHotbar(playerNum)

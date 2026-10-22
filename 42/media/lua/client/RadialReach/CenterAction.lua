@@ -4,6 +4,7 @@ local Providers = require "RadialReach/Providers"
 local Shortcuts = require "RadialReach/Shortcuts"
 local Inventory = require "RadialReach/Inventory"
 local RVActions = require "RadialReach/RVInterior"
+local Extensions = require "KnoxDeck_API"
 local CenterAction = {}
 
 local function visit(entries, callback)
@@ -89,6 +90,8 @@ function CenterAction.pick(player, opening)
     opening = opening or {}
     local rvAction = RVActions.forOpening(player, opening)
     if rvAction then return rvAction end
+    local extension = Extensions._suggestion(player)
+    if extension then return extension end
     local inVehicle = player:getVehicle() ~= nil
     local enterTarget, enterSeat
     if not inVehicle then enterTarget, enterSeat = Vehicle.entrySeat(player) end
