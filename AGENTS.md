@@ -4,6 +4,8 @@ Separate Lua-only Project Zomboid Build 42 QoL prototype for COD-24. Preserve mo
 ID `RadialReach`, saved vanilla hotbar assignments and native timed actions.
 Knox Deck is the player-facing name; keep the RadialReach repository and internal
 namespace unchanged.
+Track new mod work under the Knox Deck epic COD-27; COD-24 is the original
+prototype milestone. COD-28 records the completed Essentials action page.
 This is the renamed successor to DeckHotbarTouch; leave that repository and its
 payload unchanged, and never enable both mod IDs in the same preview.
 Do not couple this mod to Zom-Boy internals or add Java/framework dependencies.

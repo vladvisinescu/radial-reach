@@ -151,4 +151,4 @@ Events.OnPlayerDeath.Add(function(player)
     if wheel then wheel:close() end
 end)
 
-print("[RadialReach] COD-24 loot indicators and custom radial prototype loaded")
+print("[RadialReach] Knox Deck loaded")

@@ -1,4 +1,4 @@
-# Knox Deck — COD-24 prototype
+# Knox Deck
 
 Requires Project Zomboid **Build 42.21 or later**, the tested compatibility baseline.
 
@@ -9,8 +9,11 @@ Saved vanilla hotbar slot assignments remain the source of equipment shortcuts.
 Zom-Boy is not required or modified. Enable only one of `RadialReach` and
 `DeckHotbarTouch` at a time.
 
-Tracked work: [COD-24](https://piurel.atlassian.net/browse/COD-24) (prototype milestone)
-and [COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement, current repository scope and release validation).
+Tracked work lives under the [Knox Deck epic, COD-27](https://piurel.atlassian.net/browse/COD-27).
+Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-28)
+(Essentials action page). Earlier milestones are
+[COD-24](https://piurel.atlassian.net/browse/COD-24) (original prototype) and
+[COD-25](https://piurel.atlassian.net/browse/COD-25) (UI refinement and release validation).
 
 ## Current prototype
 
@@ -365,6 +368,16 @@ keys and native menus keep their normal behavior outside this wheel.
 
 ## Development and testing
 
+Repository layout:
+
+| Path | Purpose |
+| --- | --- |
+| `42/` | Deployable Build 42 mod payload. |
+| `tests/` | Lua and Python regression checks. |
+| `scripts/` | Validation, preview synchronization, migration and Workshop staging. |
+| `workshop/` | Listing template, preview artwork and its source notes. |
+| `docs/` | Asset provenance; `docs/archive/` holds the superseded hotbar proof of concept. |
+
 Development source lives in `~/Zomboid/mods/RadialReach` on the Mac. Validate
 with `./scripts/validate.sh`, using Homebrew Lua/luac (or `LUA_BIN` and
 `LUAC_BIN` in CI) and the Lua 5.1 `unpack` alias. GitHub Actions runs the same
@@ -393,9 +406,10 @@ the ring uses approximately 48 polygon draws and the center uses 128, only while
 
 ## Prototype boundary
 
-Dedicated bandaging, wound disinfection and sleep shortcuts remain design
-experiments. Their existing native options can appear inside Context when supplied. The prototype uses native actions
-and does not replace every context menu.
+First aid now exposes native wound treatments through Essentials. Sleep and
+other contextual systems remain deferred until a product decision; existing
+native options can appear inside Nearby actions when supplied. The prototype
+uses native actions and does not replace every context menu.
 
 UX reference: [The Shortcut [B42]](https://steamcommunity.com/sharedfiles/filedetails/?id=3470659758).
 Its curated shortcuts and explicit action selection informed the prototype; its
