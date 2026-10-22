@@ -1,7 +1,13 @@
--- Shared monochrome category/navigation symbols, normalized to a 24px grid.
+-- Shared painted item icons and monochrome symbols, normalized to a 24px grid.
 local Icons = {}
 local LIST = getTexture("media/ui/craftingMenus/Icon_List.png")
-local VEHICLE_KEY = getTexture("media/textures/RadialReach/VehicleKey.png")
+local PAINTED = {
+    vehicle = getTexture("media/textures/RadialReach/VehicleKey.png"),
+    essentials = getTexture("media/textures/RadialReach/EssentialsPouch.png"),
+    zomboy = getTexture("media/textures/RadialReach/ZomBoyDevice.png"),
+}
+
+function Icons.isPainted(kind) return PAINTED[kind] ~= nil end
 local POUCH_OUTER = { {5, 4}, {19, 4}, {21, 6}, {21, 18},
     {19, 20}, {5, 20}, {3, 18}, {3, 6} }
 local POUCH_INNER = { {5.8, 6}, {18.2, 6}, {19, 6.8}, {19, 17.2},
@@ -9,14 +15,16 @@ local POUCH_INNER = { {5.8, 6}, {18.2, 6}, {19, 6.8}, {19, 17.2},
 
 function Icons.kind(entry)
     local kind = entry.category or (entry.action == "context" and "context")
+        or (entry.action == "zomboy" and "zomboy")
     if kind == "food" or kind == "context" or kind == "vehicle" or kind == "essentials"
-        or kind == "firstaid" or kind == "reload" or kind == "smoke" then return kind end
+        or kind == "firstaid" or kind == "reload" or kind == "smoke" or kind == "zomboy" then return kind end
     return entry.navigation == "more" and "more" or nil
 end
 
 function Icons.draw(panel, kind, x, y, size, color, alpha)
     if kind ~= "context" and kind ~= "food" and kind ~= "vehicle" and kind ~= "more"
-        and kind ~= "essentials" and kind ~= "firstaid" and kind ~= "reload" and kind ~= "smoke" then return false end
+        and kind ~= "essentials" and kind ~= "firstaid" and kind ~= "reload"
+        and kind ~= "smoke" and kind ~= "zomboy" then return false end
     local scale, left, top = size / 24, x - size / 2, y - size / 2
     local function rect(rx, ry, width, height)
         panel:drawRect(left + rx * scale, top + ry * scale, width * scale, height * scale,
@@ -29,7 +37,10 @@ function Icons.draw(panel, kind, x, y, size, color, alpha)
             left + points[7] * scale, top + points[8] * scale,
             color[1], color[2], color[3], alpha)
     end
-    if kind == "context" and LIST then
+    if PAINTED[kind] then
+        -- Preserve the approved item artwork just like the vehicle key.
+        panel:drawTextureScaledAspect(PAINTED[kind], left, top, size, size, alpha, 1, 1, 1)
+    elseif kind == "context" and LIST then
         panel:drawTextureScaledAspect(LIST, left, top, size, size, alpha, color[1], color[2], color[3])
     elseif kind == "context" then
         for row = 0, 2 do rect(4, 5 + row * 6, 16, 2) end
@@ -57,9 +68,12 @@ function Icons.draw(panel, kind, x, y, size, color, alpha)
         rect(11, 3, 2, 5)
         rect(4, 10, 16, 2)
         polygon({4, 12, 20, 12, 16, 20, 8, 20})
-    elseif kind == "vehicle" and VEHICLE_KEY then
-        -- Preserve the painted key's native materials, like an inventory item.
-        panel:drawTextureScaledAspect(VEHICLE_KEY, left, top, size, size, alpha, 1, 1, 1)
+    elseif kind == "zomboy" then
+        -- A bounded wrist-computer outline if the optional texture is missing.
+        rect(8, 1, 8, 3); rect(8, 20, 8, 3)
+        rect(4, 4, 16, 2); rect(4, 18, 16, 2)
+        rect(4, 6, 2, 12); rect(18, 6, 2, 12)
+        rect(8, 8, 8, 5); rect(8, 15, 3, 1); rect(13, 15, 3, 1)
     elseif kind == "vehicle" then
         -- A hollow windshield gives the car the same light visual weight as the list.
         rect(7, 5, 10, 2); rect(5, 7, 2, 5); rect(17, 7, 2, 5)

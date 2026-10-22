@@ -566,9 +566,9 @@ function Wheel:prerender()
         elseif Icons.kind(entry) then
             local kind = Icons.kind(entry)
             local size = kind == "context" and 30 or SECTOR_ICON_SIZE
-            -- Give all monochrome menu symbols the same quiet treatment.
+            -- Painted shortcuts share the vehicle key's native color and opacity.
             local tint = Theme.gray
-            local alpha = kind == "vehicle" and 0.85 or 0.55
+            local alpha = Icons.isPainted(kind) and 0.85 or 0.55
             Icons.draw(self, kind, point.x, point.y, size,
                 tint, opacity(self, enabled and alpha or 0.11))
             if entry.navigation == "more" then

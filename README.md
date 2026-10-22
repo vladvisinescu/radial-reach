@@ -152,8 +152,10 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   and side-status opacity live, while all individual indicator switches remain
   independent. Balanced uses the standard palette and contrast.
 - Submenus show a small muted warm-gray category mark at 40% opacity inside the upper edge of the center:
-  a utility pouch for Essentials, a cross for First aid, rounds for Reload, a bowl for Food,
-  a cigarette for Smoke, a list for Nearby actions and a small key for Vehicle. Nested pages
+  a painted utility pouch for Essentials, a cross for First aid, rounds for Reload, a bowl for Food,
+  a cigarette for Smoke, a list for Nearby actions and a painted key for Vehicle. The Zom-Boy
+  shortcut uses a matching painted wrist computer; all three item icons retain their
+  native colors and share the vehicle icon's opacity. Nested pages
   inherit their category. The mark hides with the center at neutral, follows the
   wheel's idle fade and disappears when the wheel closes. Returning restores the previous page and highlight;
   reopening a visited menu restores its last highlight during that wheel opening.

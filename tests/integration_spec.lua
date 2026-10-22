@@ -45,7 +45,9 @@ end, MeasureStringX = function(_, font, text) return #text * (font == UIFont.Med
 getTexture = function(path)
     assert(path == "media/ui/craftingMenus/Icon_List.png"
         or path == "media/textures/RadialReach/HeldItemCircle.png"
-        or path == "media/textures/RadialReach/VehicleKey.png")
+        or path == "media/textures/RadialReach/VehicleKey.png"
+        or path == "media/textures/RadialReach/EssentialsPouch.png"
+        or path == "media/textures/RadialReach/ZomBoyDevice.png")
     return { path = path }
 end
 ISPanelJoypad = {}
