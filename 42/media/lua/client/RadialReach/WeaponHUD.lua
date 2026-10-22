@@ -9,6 +9,7 @@ HUD.panels = {}
 local WIDTH, INSET, ICON, SECONDARY_ICON = 244, 8, 48, 32
 local INNER_ICON_RATIO = 0.88 / math.sqrt(2)
 local ROW_GAP = 6
+local TEXT_GAP, LINE_GAP = 8, 2
 local CONTROLLER_BOTTOM_INSET = 128
 -- Softer warm gray than the shared ivory palette, scoped to this floating HUD.
 local TEXT_COLOR = { 189 / 255, 184 / 255, 173 / 255 }
@@ -89,10 +90,9 @@ function HUD:update()
     self.state = Data.snapshot(player, previous)
     local wheel = RadialReach and RadialReach.wheels and RadialReach.wheels[self.playerNum]
     self.opacity = wheel and wheel.open and 0.3 or 0.90
-    local textBottom = self.state.loaded ~= nil and 2 + self.smallHeight
-        + (self.state.unlimited and self.smallHeight or self.ammoHeight) or 0
-    if self.state.jammed then textBottom = textBottom + self.smallHeight + 1 end
-    self.mainHeight = math.max(ICON + 8, textBottom + 4)
+    local lines = self.state.loaded ~= nil and (self.state.jammed and 3 or 2) or 1
+    self.textHeight = lines * self.smallHeight + (lines - 1) * LINE_GAP
+    self.mainHeight = math.max(ICON + 8, self.textHeight + 8)
     local height = self.mainHeight
         + (self.state.offhand and ROW_GAP + math.max(SECONDARY_ICON, self.smallHeight) + 4 or 0)
     self:setHeight(height)
@@ -104,54 +104,47 @@ function HUD:prerender()
     local state = self.state
     if not state then return end
     local alpha, x = self.opacity, INSET + ICON + 8
-    local ammoY = 2 + self.smallHeight
+    local nameY = math.floor((self.mainHeight - self.textHeight) / 2)
+    local ammoY = nameY + self.smallHeight + LINE_GAP
     if state.texture then
         iconCircle(self, INSET - 4, 0, ICON + 8, alpha, state.item)
         itemIcon(self, state.texture, INSET - 4, 0, ICON + 8, alpha * 0.88, Theme.light1)
     end
-    local modeWidth = 0
-    if state.mode then local _, measured = self:fitLabel("mode", state.mode, WIDTH); modeWidth = measured + 6 end
     local condition, conditionWidth = nil, 0
     local value = state.battery ~= nil and state.battery or state.condition
     if value ~= nil then
         local measured
         condition, measured = self:fitLabel("condition", tostring(math.floor(value * 100 + 0.5)) .. "%", WIDTH)
-        conditionWidth = measured + 8
+        conditionWidth = measured + TEXT_GAP
     end
-    local name, nameWidth = self:fitLabel("main", state.name, WIDTH - x - INSET - modeWidth - conditionWidth)
-    local nameY = state.loaded ~= nil and 4 or 4 + math.floor((ICON - self.smallHeight) / 2)
+    local name, nameWidth = self:fitLabel("main", state.name, WIDTH - x - INSET - conditionWidth)
     text(self, name, x, nameY, TEXT_COLOR, alpha, UIFont.Small)
-    if state.mode then
-        text(self, state.mode, x + nameWidth + 6, nameY, Theme.light3, alpha * 0.45, UIFont.Small)
-    end
     if condition then
-        text(self, condition, x + nameWidth + modeWidth + 8, nameY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
+        text(self, condition, x + nameWidth + TEXT_GAP, nameY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
     end
     if state.loaded ~= nil then
         local color = (state.jammed or (state.loaded == 0 and not state.unlimited)) and Theme.red
             or state.loaded / state.capacity <= 0.25 and not state.unlimited and Theme.orange or TEXT_COLOR
         -- Keep JAM and low-ammo treatment readable without a flashing warning.
-        local y = ammoY
-        -- Infinity uses the small line itself; it must not reserve the absent
-        -- large digits' height and leave a hollow gap under the weapon name.
-        -- Numeric counts share one font and origin: no mixed-size baselines.
-        -- Infinity retains the compact small-font row beside its drawn symbol.
-        local capacityY = y
-        local capacityFont = state.unlimited and UIFont.Small or UIFont.Large
+        -- Match the melee name/condition row: one small font, a shared baseline
+        -- and native spaces around the slash. Center the whole text block.
+        local count = string.format("%02d", state.loaded)
         if state.unlimited then
-            -- Infinity replaces a number but is a compact drawn symbol. Center
-            -- it on the adjacent capacity digits, rather than the large font box.
-            Infinity.draw(self, x, capacityY, 1, alpha, self.smallHeight, color)
+            Infinity.draw(self, x, ammoY, 1, alpha, self.smallHeight, color)
         else
-            text(self, string.format("%02d", state.loaded), x, y, color, alpha, UIFont.Large)
+            text(self, count, x, ammoY, color, alpha, UIFont.Small)
         end
-        local countWidth = state.unlimited and 20
-            or getTextManager():MeasureStringX(UIFont.Large, string.format("%02d", state.loaded)) + 6
-        text(self, "/ " .. tostring(state.capacity), x + countWidth, capacityY,
-            Theme.light3, alpha * 0.9, capacityFont)
+        local countWidth = state.unlimited and 14
+            or getTextManager():MeasureStringX(UIFont.Small, count)
+        local capacity = " / " .. tostring(state.capacity)
+        text(self, capacity, x + countWidth, ammoY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
+        if state.mode then
+            local modeX = x + countWidth + getTextManager():MeasureStringX(UIFont.Small, capacity) + TEXT_GAP
+            local mode = self:fitLabel("mode", state.mode, WIDTH - modeX - INSET)
+            text(self, mode, modeX, ammoY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
+        end
         if state.jammed then
-            local lineHeight = state.unlimited and self.smallHeight or self.ammoHeight
-            text(self, "JAMMED", x, y + lineHeight + 1, Theme.red, alpha * 0.85, UIFont.Small)
+            text(self, "JAMMED", x, ammoY + self.smallHeight + LINE_GAP, Theme.red, alpha * 0.85, UIFont.Small)
         end
     end
     if state.offhand then
@@ -167,13 +160,13 @@ function HUD:prerender()
         if state.offhandBattery ~= nil then
             battery, batteryWidth = self:fitLabel("offhandBattery",
                 tostring(math.floor(state.offhandBattery * 100 + 0.5)) .. "%", WIDTH)
-            batteryWidth = batteryWidth + 8
+            batteryWidth = batteryWidth + TEXT_GAP
         end
         local label, labelWidth = self:fitLabel("offhand", state.offhand:getDisplayName(), WIDTH - x - INSET - batteryWidth)
         text(self, label, x, textY,
-            Theme.light3, alpha * 0.9, UIFont.Small)
+            TEXT_COLOR, alpha, UIFont.Small)
         if battery then
-            text(self, battery, x + labelWidth + 8, textY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
+            text(self, battery, x + labelWidth + TEXT_GAP, textY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
         end
     end
 end
@@ -229,11 +222,10 @@ end
 
 function HUD:new(playerNum)
     local small = getTextManager():getFontHeight(UIFont.Small)
-    local large = getTextManager():getFontHeight(UIFont.Large)
-    local height = math.max(ICON + 8, small + large + 10)
+    local height = math.max(ICON + 8, small + 8)
     local panel = ISPanel.new(self, 0, 0, WIDTH, height)
-    panel.playerNum, panel.smallHeight, panel.ammoHeight = playerNum, small, large
-    panel.mainHeight, panel.background = height, false
+    panel.playerNum, panel.smallHeight = playerNum, small
+    panel.mainHeight, panel.textHeight, panel.background = height, small, false
     panel:initialise()
     panel:instantiate()
     panel.javaObject:setConsumeMouseEvents(false)

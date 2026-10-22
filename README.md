@@ -298,14 +298,16 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   circular backing at roughly half opacity with a darker rim. There is no
   panel background or condition bar. The main labels and ammo use a darker warm gray; a compact
   two-pass black text shadow keeps them
-  readable over bright terrain. Ammo sits close beneath the name; infinity
-  aligns with its adjacent capacity number without reserving an empty large-number row.
-  A faded fire-mode label such as
-  Single sits beside the weapon name; internal names such as RealSingle are
-  normalized for display. A muted condition percentage follows the name and
-  fire mode, with space reserved so long names cannot overlap it. The
-  card shows the held item's native icon and name, a larger loaded-round count
-  beside its capacity (both include the chamber), and a smaller off-hand row.
+  readable over bright terrain. Names, condition, ammo and fire mode share the
+  same small native font and warm-gray palette. A muted condition percentage
+  follows the name with an eight-pixel gap, with space reserved so long names
+  cannot overlap it. Ammo sits two pixels beneath the name, with native spacing
+  around the slash and a muted fire-mode label such as Single eight pixels after
+  capacity. Internal names such as RealSingle are normalized for display.
+  The whole text block centers beside the primary circle; jams add a third line
+  with the same spacing. Infinity aligns with its adjacent capacity number.
+  The card shows the held item's native icon and name, loaded rounds beside
+  capacity (both include the chamber), and a smaller off-hand row.
   Primary circles are 56 pixels and secondary circles are 36 pixels. Icons
   share an inset square sized to stay inside the circle even at diagonal corners,
   preserving aspect ratio. Tapping either flashlight's icon or circular backing

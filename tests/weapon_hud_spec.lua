@@ -90,20 +90,26 @@ assert(draws[1].height == 34 and draws[2].height == 22,
     "both icons must fit the same circle-relative safe square, with a smaller offhand icon")
 assert(panel.height == 98,
     "the safe icon inset must preserve the compact row layout")
-assert(textDraws["00"].y == textDraws["/ 16"].y
-    and textDraws["00"].font == textDraws["/ 16"].font,
-    "loaded ammo and capacity must use the same font size and baseline")
+assert(textDraws["00"].y == textDraws[" / 16"].y
+    and textDraws["00"].font == textDraws[gun.name].font
+    and textDraws["00"].font == textDraws[" / 16"].font
+    and textDraws[" / 16"].x == textDraws["00"].x + getTextManager():MeasureStringX(UIFont.Small, "00"),
+    "ammo must match the name font and use native slash spacing on one baseline")
+assert(textDraws[gun.name].y + textDraws["00"].y + panel.smallHeight == panel.mainHeight
+    and textDraws["00"].y == textDraws[gun.name].y + panel.smallHeight + 2,
+    "the firearm text block must center beside the icon with a compact two-pixel line gap")
 assert(textDraws[light.name].x == textDraws[gun.name].x
     and textDraws[light.name].y + panel.smallHeight / 2 == draws[2].y + draws[2].height / 2,
     "both labels must share a text column and the secondary label must center on its larger icon")
-assert(textDraws.Single.y == textDraws[gun.name].y
-    and textDraws.Single.x > textDraws[gun.name].x and textDraws.Single.alpha < textDraws[gun.name].alpha
+assert(textDraws.Single.y == textDraws["00"].y
+    and textDraws.Single.x == textDraws[" / 16"].x + getTextManager():MeasureStringX(UIFont.Small, " / 16") + 8
+    and textDraws.Single.alpha < textDraws[gun.name].alpha
     and not textDraws.REALSINGLE and not textDraws["LOADED / CAPACITY"],
-    "Single must appear as faded text beside the weapon name without an extra mode row")
+    "Single must share the ammo row with the same eight-pixel metadata gap as condition")
 assert(textDraws["100%"].y == textDraws[gun.name].y
-    and textDraws["100%"].x > textDraws.Single.x
+    and textDraws["100%"].x == textDraws[gun.name].x + getTextManager():MeasureStringX(UIFont.Small, gun.name) + 8
     and textDraws["100%"].alpha < textDraws[gun.name].alpha,
-    "condition must be a muted number beside the name and fire mode")
+    "condition must follow the name with the same gap as the melee readout")
 gun.condition = 3
 panel:update(); panel:prerender()
 assert(panel.state.condition == 0.3 and textDraws["30%"], "held-item wear must update immediately")
@@ -135,8 +141,9 @@ assert(panel.y + panel.height == 778,
     "returning to mouse play must restore the lower desktop placement")
 gun.name = "Équipement très long — Arme modifiée pour les survivants"
 panel:update(); panel:prerender()
-assert(textDraws["100%"].x > textDraws.Single.x + getTextManager():MeasureStringX(UIFont.Small, "Single"),
-    "long translated names must leave room for condition and fire mode")
+assert(textDraws["100%"].x + getTextManager():MeasureStringX(UIFont.Small, "100%") <= panel.width - 8
+    and textDraws.Single.y > textDraws["100%"].y,
+    "long translated names must leave room for condition without sharing space with fire mode")
 gun.jammed = true
 panel:update(); panel:prerender()
 local jamVisible = false
@@ -155,7 +162,7 @@ function panel:drawPolygon(_, ...)
 end
 panel:update(); panel:prerender()
 assert(math.abs((infinityTop + infinityBottom) / 2
-    - (textDraws["/ 16"].y + panel.smallHeight / 2)) < 0.01,
+    - (textDraws[" / 16"].y + panel.smallHeight / 2)) < 0.01,
     "the infinity symbol must be vertically centered on its adjacent capacity number")
 player.unlimited = nil
 player.primary, player.secondary = nil, light
