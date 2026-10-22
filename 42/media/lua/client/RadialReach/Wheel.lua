@@ -23,7 +23,7 @@ local IDLE_TIMEOUT_MS = 5000
 local IDLE_FADE_MS = 700
 local GREEN, ORANGE = Theme.green, Theme.orange
 local TEXT, DETAIL = Theme.light1, Theme.light3
-local CATEGORY_COLOR = { 1, 1, 1 }
+local CATEGORY_COLOR = Theme.gray
 local CATEGORY_OPACITY = 0.40
 
 local function opacity(wheel, alpha)
@@ -566,8 +566,9 @@ function Wheel:prerender()
         elseif Icons.kind(entry) then
             local kind = Icons.kind(entry)
             local size = kind == "context" and 30 or SECTOR_ICON_SIZE
-            local tint = enabled and kind ~= "context" and TEXT or Theme.gray
-            local alpha = kind == "vehicle" and 0.85 or kind == "context" and 0.55 or 0.65
+            -- Give all monochrome menu symbols the same quiet treatment.
+            local tint = Theme.gray
+            local alpha = kind == "vehicle" and 0.85 or 0.55
             Icons.draw(self, kind, point.x, point.y, size,
                 tint, opacity(self, enabled and alpha or 0.11))
             if entry.navigation == "more" then

@@ -62,7 +62,9 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   42-pixel box at every menu depth, preserving each texture's aspect ratio.
   Nearby actions uses a smaller 30-pixel list icon in low-contrast warm gray.
   Category/navigation entries use a shared monochrome set for Essentials, First aid,
-  Reload, Food, Smoke and Nearby actions; Vehicle uses a detailed painted car key with native inventory-item colors. More pages use an ellipsis with a visible label. Native
+  Reload, Food, Smoke and Nearby actions, all in muted warm gray at 55% opacity.
+  More pages use the same faded treatment for an ellipsis with a visible label.
+  Vehicle uses a detailed painted car key with native inventory-item colors. Native
   submenu categories retain their own icons or identifying text instead of all
   sharing a generic arrow; actual items keep their native textures.
   Narrow gaps separate darker, more opaque charcoal sectors. The selected or
@@ -149,7 +151,7 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   (default) and High visibility. Presets change wheel contrast, warning prominence
   and side-status opacity live, while all individual indicator switches remain
   independent. Balanced uses the standard palette and contrast.
-- Submenus show a small faded white category mark inside the upper edge of the center:
+- Submenus show a small muted warm-gray category mark at 40% opacity inside the upper edge of the center:
   a utility pouch for Essentials, a cross for First aid, rounds for Reload, a bowl for Food,
   a cigarette for Smoke, a list for Nearby actions and a small key for Vehicle. Nested pages
   inherit their category. The mark hides with the center at neutral, follows the

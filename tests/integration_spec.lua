@@ -1417,9 +1417,9 @@ end
 assert(categoryMark and categoryMark.y < wheel.layoutData.center
     and categoryMark.y > wheel.layoutData.center - wheel.layoutData.inner,
     "the parent category mark must remain inside the center's upper edge")
-assert(categoryMark.red == 1 and categoryMark.green == 1 and categoryMark.blue == 1
+assert(categoryMark.red == Theme.gray[1] and categoryMark.green == Theme.gray[2] and categoryMark.blue == Theme.gray[3]
     and math.abs(categoryMark.alpha - 0.40) < 0.001,
-    "category marks must use faded white rather than the category accent color")
+    "category marks must use the same muted gray as menu symbols at a softer opacity")
 wheel.idleOpacity = 0.5
 wheel.textureDraws = {}
 wheel:prerender()
