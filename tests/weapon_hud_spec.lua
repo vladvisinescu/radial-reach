@@ -195,9 +195,9 @@ assert(panel:onMouseUp(32, 28) and synced == 2, "a removed light must never be a
 player.primary, player.secondary = gun, light
 panel:update(); panel:prerender()
 assert(panel.state.offhandBattery == 0.63 and textDraws["63%"], "offhand lights must also show battery")
-assert(panel:onMouseDoubleClick(32, panel.mainHeight + 22)
-    and panel:onMouseUp(32, panel.mainHeight + 22) and light.activated and synced == 3,
-    "the smaller offhand circle and double-click path must each honor one toggle per release")
+assert(panel:onMouseDoubleClick(58, panel.mainHeight + 22)
+    and panel:onMouseUp(58, panel.mainHeight + 22) and light.activated and synced == 3,
+    "the right-aligned offhand circle's outer edge and double-click path must honor one toggle per release")
 light.activated, light.charge = false, 0
 panel:update()
 assert(panel.state.offhandBattery == 0 and not panel:onMouseDown(32, panel.mainHeight + 22),

@@ -308,7 +308,8 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   with the same spacing. Infinity aligns with its adjacent capacity number.
   The card shows the held item's native icon and name, loaded rounds beside
   capacity (both include the chamber), and a smaller off-hand row.
-  Primary circles are 56 pixels and secondary circles are 36 pixels. Icons
+  Primary circles are 56 pixels and secondary circles are 36 pixels, with their
+  right edges aligned. Icons
   share an inset square sized to stay inside the circle even at diagonal corners,
   preserving aspect ratio. Tapping either flashlight's icon or circular backing
   toggles it using vanilla activation, sound and multiplayer sync; dragging away

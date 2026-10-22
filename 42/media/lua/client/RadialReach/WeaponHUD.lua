@@ -7,6 +7,7 @@ local Light = require "RadialReach/HeldLight"
 local HUD = ISPanel:derive("RadialReachWeaponHUD")
 HUD.panels = {}
 local WIDTH, INSET, ICON, SECONDARY_ICON = 244, 8, 48, 32
+local SECONDARY_X = INSET + ICON - SECONDARY_ICON -- Right-align the two circle rims.
 local INNER_ICON_RATIO = 0.88 / math.sqrt(2)
 local ROW_GAP = 6
 local TEXT_GAP, LINE_GAP = 8, 2
@@ -150,9 +151,9 @@ function HUD:prerender()
     if state.offhand then
         local y, texture = self.mainHeight + ROW_GAP, state.offhand:getTex()
         if texture then
-            iconCircle(self, INSET + (ICON - SECONDARY_ICON) / 2 - 2,
+            iconCircle(self, SECONDARY_X,
                 y - 2, SECONDARY_ICON + 4, alpha * 0.8, state.offhand)
-            itemIcon(self, texture, INSET + (ICON - SECONDARY_ICON) / 2 - 2,
+            itemIcon(self, texture, SECONDARY_X,
                 y - 2, SECONDARY_ICON + 4, alpha * 0.88, Theme.light1)
         end
         local textY = y + math.max(0, math.floor((SECONDARY_ICON - self.smallHeight) / 2))
@@ -188,7 +189,7 @@ function HUD:lightAt(x, y)
     if item == self.state.item and self.state.texture and Light.canToggle(item)
         and inCircle(x, y, INSET - 4, 0, ICON + 8) then return item end
     if offhand and offhand == self.state.offhand and offhand:getTex() and Light.canToggle(offhand)
-        and inCircle(x, y, INSET + (ICON - SECONDARY_ICON) / 2 - 2,
+        and inCircle(x, y, SECONDARY_X,
             self.mainHeight + ROW_GAP - 2, SECONDARY_ICON + 4) then return offhand end
 end
 
