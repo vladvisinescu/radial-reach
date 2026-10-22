@@ -2,6 +2,10 @@
 local Icons = {}
 local LIST = getTexture("media/ui/craftingMenus/Icon_List.png")
 local VEHICLE_KEY = getTexture("media/textures/RadialReach/VehicleKey.png")
+local POUCH_OUTER = { {5, 4}, {19, 4}, {21, 6}, {21, 18},
+    {19, 20}, {5, 20}, {3, 18}, {3, 6} }
+local POUCH_INNER = { {5.8, 6}, {18.2, 6}, {19, 6.8}, {19, 17.2},
+    {18.2, 18}, {5.8, 18}, {5, 17.2}, {5, 6.8} }
 
 function Icons.kind(entry)
     local kind = entry.category or (entry.action == "context" and "context")
@@ -30,10 +34,16 @@ function Icons.draw(panel, kind, x, y, size, color, alpha)
     elseif kind == "context" then
         for row = 0, 2 do rect(4, 5 + row * 6, 16, 2) end
     elseif kind == "essentials" then
-        rect(8, 3, 8, 2); rect(6, 5, 2, 3); rect(16, 5, 2, 3)
-        rect(3, 8, 18, 2); rect(3, 19, 18, 2)
-        rect(3, 10, 2, 9); rect(19, 10, 2, 9)
-        rect(11, 11, 2, 7); rect(8, 13.5, 8, 2)
+        -- A compact utility pouch: one chamfered outline, flap and clasp.
+        -- Match the 2px stroke weight of the other monochrome categories.
+        local outer, inner = POUCH_OUTER, POUCH_INNER
+        for index = 1, #outer do
+            local nextIndex = index % #outer + 1
+            polygon({ outer[index][1], outer[index][2], outer[nextIndex][1], outer[nextIndex][2],
+                inner[nextIndex][1], inner[nextIndex][2], inner[index][1], inner[index][2] })
+        end
+        rect(5, 10, 5, 1.5); rect(14, 10, 5, 1.5)
+        rect(10.5, 9, 3, 6)
     elseif kind == "firstaid" then
         rect(9, 3, 6, 18); rect(3, 9, 18, 6)
     elseif kind == "reload" then

@@ -115,6 +115,15 @@ function Vehicle.available(player)
     return targetFor(player) ~= nil
 end
 
+function Vehicle.displayName(player)
+    local target = targetFor(player)
+    if not target or not target.getScript or not target:getScript()
+        or not ISVehicleMenu.getVehicleDisplayName then return nil end
+    -- Vanilla handles localization, model overrides and burnt vehicle names.
+    local name = ISVehicleMenu.getVehicleDisplayName(target)
+    if type(name) == "string" and name:find("%S") then return name end
+end
+
 function Vehicle.entries(player)
     local slices, target = capture(player)
     if not slices then return {} end

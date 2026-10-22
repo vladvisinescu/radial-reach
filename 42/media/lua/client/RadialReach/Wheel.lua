@@ -36,14 +36,51 @@ local function centerSpan(center, radius, y)
     return center - halfWidth, halfWidth * 2
 end
 
-local function drawCenterText(wheel, value, center, radius, y, color, alpha, font)
+local function drawCenterText(wheel, value, center, radius, y, color, alpha, font, bold)
     font = font or UIFont.Small
     local height = getTextManager():getFontHeight(font)
     local x, width = centerSpan(center, radius, y + height / 2)
     wheel:setStencilRect(x, y, width, height)
     wheel:drawTextCentre(value, center, y, color[1], color[2], color[3],
         opacity(wheel, alpha), font)
+    if bold then
+        -- Keep the native bitmap font and size; a subpixel second pass adds
+        -- weight without changing layout or depending on SDF-only UI APIs.
+        wheel:drawTextCentre(value, center + 0.6, y, color[1], color[2], color[3],
+            opacity(wheel, alpha), font)
+    end
     wheel:clearStencilRect()
+end
+
+local function drawVehicleName(wheel, name, center, radius)
+    local manager, font = getTextManager(), UIFont.Small
+    local height = manager:getFontHeight(font)
+    local _, width = centerSpan(center, radius, center + height + 2)
+    width = width - 2 -- Allow for the heavier text inside the circular inset.
+    local first, rest = "", {}
+    for word in name:gmatch("%S+") do
+        local candidate = first == "" and word or first .. " " .. word
+        if #rest == 0 and (first == "" or manager:MeasureStringX(font, candidate) <= width) then
+            first = candidate
+        else
+            rest[#rest + 1] = word
+        end
+    end
+    local lines = { first }
+    if #rest > 0 then lines[2] = table.concat(rest, " ") end
+    for index, line in ipairs(lines) do
+        if manager:MeasureStringX(font, line) > width then
+            repeat
+                -- Remove a complete UTF-8 character, including localized names.
+                local last = #line
+                while last > 1 and line:byte(last) >= 128 and line:byte(last) < 192 do last = last - 1 end
+                line = line:sub(1, last - 1)
+            until line == "" or manager:MeasureStringX(font, line .. "…") <= width
+            line = line .. "…"
+        end
+        local y = center - (#lines * height + (#lines - 1) * 4) / 2 + (index - 1) * (height + 4)
+        drawCenterText(wheel, line, center, radius, y, TEXT, 0.98, font, true)
+    end
 end
 
 -- Use the same controller glyphs as vanilla prompts, including the active
@@ -606,6 +643,13 @@ function Wheel:prerender()
         end
         drawShortcutHint(self, "B: Back", center, contentRadius, center + 24, false)
         return
+    end
+    if not self.notice and highlighted and highlighted.action == "vehicle" then
+        local name = Providers.vehicleDisplayName(self.character)
+        if name then
+            drawVehicleName(self, name, center, radius - CENTER_BORDER_WIDTH - CENTER_CONTENT_PADDING)
+            return
+        end
     end
     local label = self.notice or (highlighted and (highlighted.displayLabel or highlighted.label))
         or (primary and primary.label)

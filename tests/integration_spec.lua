@@ -512,6 +512,41 @@ local function click(index)
     wheel:onMouseDown(x, y)
     wheel:onMouseUp(x, y)
 end
+player.nearVehicle.getScript = function() return {} end
+player.nearVehicle.displayName = "Chevalier Cossette"
+ISVehicleMenu.getVehicleDisplayName = function(target) return target.displayName end
+sector(8)
+wheel.textRecords = {}
+wheel:prerender()
+local carName = {}
+for _, record in ipairs(wheel.textRecords) do
+    if record.value == "Chevalier Cossette" then carName[#carName + 1] = record end
+end
+assert(#carName == 2 and carName[1].y == carName[2].y and carName[2].x > carName[1].x,
+    "hovering Vehicle must show the native car name with a heavier bitmap text weight")
+player.nearVehicle.displayName = "Ford Transcontinental Expedition Long Wheelbase"
+wheel.textRecords = {}
+wheel:prerender()
+local nameLines, ellipsis = {}, false
+for _, record in ipairs(wheel.textRecords) do
+    if math.abs(record.x - wheel.layoutData.center) < 1
+        and math.abs(record.y - wheel.layoutData.center) < 40 then
+        assert(getTextManager():MeasureStringX(record.font, record.value)
+            < (wheel.layoutData.inner - 22) * 2,
+            "long vehicle names must fit inside the center's padded width")
+        nameLines[record.y] = true
+        ellipsis = ellipsis or record.value:sub(-3) == "…"
+    end
+end
+local lineCount = 0
+for _ in pairs(nameLines) do lineCount = lineCount + 1 end
+assert(lineCount == 2 and ellipsis, "long vehicle names must wrap to two lines and shorten the final line")
+player.nearVehicle.displayName = nil
+wheel.textRecords = {}
+wheel:prerender()
+local fallback
+for _, record in ipairs(wheel.textRecords) do if record.value == "Vehicle" then fallback = record end end
+assert(fallback, "missing vehicle names must fall back to the normal Vehicle label")
 local equips = F.hotbars[0].equips
 sector(1)
 assert(F.hotbars[0].equips == equips, "mouse hover must never dispatch an action")

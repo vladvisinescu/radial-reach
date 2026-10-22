@@ -188,6 +188,7 @@ end
 function Providers.contextEntries(player) return Context.entries(player) end
 function Providers.vehicleEntries(player) return Vehicle.entries(player) end
 function Providers.vehicleEngineEntry(player, entries) return Vehicle.engineEntry(player, entries) end
+function Providers.vehicleDisplayName(player) return Vehicle.displayName(player) end
 function Providers.isMenu(entry) return Essentials.isMenu(entry) end
 function Providers.menuEntries(player, entry, now) return Essentials.entries(player, entry, now) end
 

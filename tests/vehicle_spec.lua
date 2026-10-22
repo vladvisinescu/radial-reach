@@ -143,7 +143,20 @@ assert(#failedEntries == 0 and menu.addToUIManager == nativeAdd
 assert(buildError and buildError:find("Vehicle menu build failed", 1, true),
     "native build errors must be logged for diagnosis")
 F.failBuild = false
+vehicle.getScript = function() return {} end
+local nameBuilds = builds
+ISVehicleMenu.getVehicleDisplayName = function(target)
+    assert(target == vehicle, "the hovered name must come from the native interact target")
+    return F.vehicleName
+end
+F.vehicleName = "Chevalier Cossette"
+assert(Vehicle.displayName(player) == F.vehicleName and builds == nameBuilds,
+    "localized vehicle names must not build or display the native action radial")
+F.vehicleName = "  "
+assert(Vehicle.displayName(player) == nil, "empty names must retain the generic Vehicle label")
+F.vehicleName = "Chevalier Cossette"
 player.nearVehicle = nil
 assert(not Vehicle.available(player) and #Vehicle.entries(player) == 0,
     "Vehicle must disappear when no native target is available")
+assert(Vehicle.displayName(player) == nil, "a lost interact target must not retain a stale car name")
 print("[RadialReach test] native vehicle choices, revalidation and focus passed")

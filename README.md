@@ -114,7 +114,9 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   opens vanilla's nearby-object actions inside the radial, including nested and
   mod-added actions.
   Vehicle opens the choices from Build 42's native vehicle radial inside this
-  wheel, including disabled choices. Vehicle targets and choices are rebuilt
+  wheel, including disabled choices. Highlighting its root sector shows the
+  current vehicle's localized name in bold inside the center; long names wrap
+  to two lines with an ellipsis when needed. Vehicle targets and choices are rebuilt
   before dispatch. Disabled options remain disabled; targets and options are
   rechecked on confirm. While seated, opening goes directly to the Vehicle page
   when its sector is enabled and native choices are available. B returns to the
@@ -147,7 +149,7 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   and side-status opacity live, while all individual indicator switches remain
   independent. Balanced uses the standard palette and contrast.
 - Submenus show a small faded white category mark inside the upper edge of the center:
-  a kit for Essentials, a cross for First aid, rounds for Reload, a bowl for Food,
+  a utility pouch for Essentials, a cross for First aid, rounds for Reload, a bowl for Food,
   a cigarette for Smoke, a list for Nearby actions and a small key for Vehicle. Nested pages
   inherit their category. The mark hides with the center at neutral, follows the
   wheel's idle fade and disappears when the wheel closes. Returning restores the previous page and highlight;
