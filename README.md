@@ -3,11 +3,12 @@
 Requires Project Zomboid **Build 42.21 or later**, the tested compatibility baseline.
 
 A Steam Deck-friendly interface mod for Project Zomboid Build 42, previously
-named Radial Reach and the successor to DeckHotbarTouch. The repository, install
-folder and internal mod ID remain `RadialReach` for save and settings compatibility.
+named Radial Reach and the successor to DeckHotbarTouch. The mod ID is now `KnoxDeck`.
+The repository, install folder, Lua namespace and ModOptions key remain `RadialReach` so existing settings stay compatible.
 Saved vanilla hotbar slot assignments remain the source of equipment shortcuts.
-Zom-Boy is not required or modified. Enable only one of `RadialReach` and
-`DeckHotbarTouch` at a time.
+Zom-Boy is not required or modified. Enable only `KnoxDeck`; do not enable the
+legacy `RadialReach` or
+`DeckHotbarTouch` IDs alongside it.
 
 Tracked work lives under the [Knox Deck epic, COD-27](https://piurel.atlassian.net/browse/COD-27).
 Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-28)
@@ -389,7 +390,17 @@ The Deck copy lives in the active internal Steam-library Proton prefix for app
 108600. On first migration, run `./scripts/activate-previews.sh` and
 `./scripts/migrate-save-mods.sh` with the game stopped. They back up both
 `default.txt` files and each affected save's `mods.txt`, replacing only the old
-mod ID. None of these scripts launches the game. Keep the old checkout as a
+mod IDs (`RadialReach` or `DeckHotbarTouch`) with `KnoxDeck`. The save-migration
+wrapper scans all saves; use it only when all-save migration is requested. For
+only the last-played save, run:
+
+```sh
+python3 scripts/migrate-save-mods.py <Zomboid-root> --latest --enable --require-stopped
+```
+
+Selection comes from
+`latestSave.ini`, not directory modification times. None of these scripts
+launches the game. Keep the old checkout as a
 rollback copy.
 
 Unit/integration checks cover nested inventory, exact types, cache reuse and
@@ -420,14 +431,14 @@ code, permanent bar and NeatUI dependency are not bundled.
 ## Workshop staging and publishing
 
 Run `python3 scripts/stage-workshop.py` to validate and prepare
-`~/Zomboid/Workshop/RadialReach`. This is a separate upload copy, with the
+`~/Zomboid/Workshop/KnoxDeck`. This is a separate upload copy, with the
 [Build 42 versioned layout](https://projectzomboid.com/blog/news/2024/08/tidy-up-time/):
 
 ```text
-RadialReach/
+KnoxDeck/
   workshop.txt
   preview.png
-  Contents/mods/RadialReach/
+  Contents/mods/KnoxDeck/
     common/
     42/
       mod.info
@@ -437,7 +448,7 @@ RadialReach/
 Only the `42/` payload goes inside `Contents`; development files are excluded.
 The command verifies SHA-256 parity, removes obsolete staged payload files and
 keeps the existing upload intact if preparation fails. An optional destination
-argument must also end in `Workshop/RadialReach` and be outside this checkout.
+argument must also end in `Workshop/KnoxDeck` and be outside this checkout.
 The script never uploads, launches the game or changes enabled mods.
 
 The initial title, description, tags and public visibility come from
@@ -456,14 +467,14 @@ For the first release:
    and Deck payload checksums. Perform the in-game checks below.
 2. Run `python3 scripts/stage-workshop.py` for the exact release payload.
 3. Open the game yourself and choose **Workshop → Create and update items**.
-   Select **RadialReach**, review the listing and visibility, and create a new
+   Select **KnoxDeck**, review the listing and visibility, and create a new
    item. Choose the existing item for subsequent releases.
 4. Add release notes, review any Steam Workshop agreement, and use the upload
    button. After upload, add gameplay screenshots to the Workshop page and
    verify the listing and downloaded mod.
 
-Keep mod ID `RadialReach`; never enable it together with `DeckHotbarTouch`.
-When testing a Workshop subscription, use one active RadialReach copy to avoid
+Use mod ID `KnoxDeck`; never enable it together with `RadialReach` or `DeckHotbarTouch`.
+When testing a Workshop subscription, use one active KnoxDeck copy to avoid
 confusing local development files with the downloaded release.
 
 ## In-game checks

@@ -9,6 +9,7 @@ PZ_ROOT="${STEAM_ROOT}/steamapps/compatdata/108600/pfx/drive_c/users/steamuser/Z
 DECK_MOD="${PZ_ROOT}/mods/RadialReach"
 SSH_OPTIONS=(-o BatchMode=yes -o ConnectTimeout=10)
 
+grep -Fqx 'id=KnoxDeck' "${ROOT}/42/mod.info"
 test -d "${MAC_MOD}/42"
 if [[ "${ROOT}" != "${MAC_MOD}" ]]; then
     rsync -a --delete --exclude=.DS_Store "${ROOT}/42/" "${MAC_MOD}/42/"

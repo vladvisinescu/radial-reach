@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 
-MOD_ID = "RadialReach"
+MOD_ID = "KnoxDeck"
 IGNORE = shutil.ignore_patterns(".DS_Store", "._*")
 
 
@@ -53,7 +53,7 @@ def stage(root, destination):
     if (destination.name != MOD_ID or destination.parent.name != "Workshop"
             or destination == root or root in destination.parents
             or destination in root.parents):
-        raise ValueError("Use a separate Workshop/RadialReach staging folder outside the checkout")
+        raise ValueError("Use a separate Workshop/KnoxDeck staging folder outside the checkout")
 
     payload = root / "42"
     assets = root / "workshop"

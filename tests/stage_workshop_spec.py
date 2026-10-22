@@ -31,10 +31,10 @@ with tempfile.TemporaryDirectory() as directory:
     (source / "tests/private.txt").write_text("not for distribution")
     (source / "42/.DS_Store").write_text("finder metadata")
     (source / "42/._mod.info").write_text("resource fork")
-    destination = base / "Workshop/RadialReach"
+    destination = base / "Workshop/KnoxDeck"
 
     stage(source, destination)
-    mod = destination / "Contents/mods/RadialReach"
+    mod = destination / "Contents/mods/KnoxDeck"
     assert checksums(mod / "42") == checksums(source / "42")
     assert (mod / "common").is_dir() and not list((mod / "common").iterdir())
     assert {p.name for p in mod.iterdir()} == {"42", "common"}
@@ -75,7 +75,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert checksums(destination) == original
 
     refused(source, source)
-    refused(source, source / "Workshop/RadialReach")
+    refused(source, source / "Workshop/KnoxDeck")
     refused(source, base / "Workshop/DeckHotbarTouch")
     (source / "42/link").symlink_to(source / "tests/private.txt")
     refused(source, destination)
