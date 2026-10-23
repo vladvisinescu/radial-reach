@@ -136,7 +136,9 @@ LootTooltip.install()
 SideStatus.install()
 WeaponHUD.install()
 HotbarVisibility.install()
-SidebarVisibility.install()
+-- Enclose hand overlays installed by later-loading client files (Clean Hot Bar
+-- draws its durability circles before calling the previous renderer).
+Events.OnGameStart.Add(SidebarVisibility.install)
 Events.OnContainerUpdate.Add(Inventory.invalidate)
 Events.OnClothingUpdated.Add(Inventory.invalidate)
 Events.OnRefreshInventoryWindowContainers.Add(Inventory.invalidate)

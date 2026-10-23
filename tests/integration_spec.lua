@@ -173,6 +173,49 @@ local loot = setmetatable({ player = 0, column2 = 40, itemHgt = 20, headerHgt = 
 F.data[0].lootInventory.inventoryPane = loot
 
 require "RadialReach"
+-- Clean Hot Bar can load after our entry point and draw before delegating to
+-- the previous renderer. Startup must wrap that complete render chain.
+do
+    local Visibility = require "RadialReach/SidebarVisibility"
+    local HUD = require "RadialReach/WeaponHUD"
+    local settings = PZAPI.ModOptions.Dict.RadialReach.dict
+    local overlays, tips = 0, 0
+    ISEquippedItem.render = function(panel)
+        if not panel.stencil then overlays = overlays + 1 end
+        if panel.fail then error("overlay render failure") end
+        return "OVERLAY"
+    end
+    ISEquippedItem.checkToolTip = function() tips = tips + 1 end
+    local startup
+    for _, handler in ipairs(Events.OnGameStart.handlers) do
+        if handler == Visibility.install then startup = handler end
+    end
+    assert(startup, "sidebar hooks must install after client Lua files finish loading")
+    startup()
+    local panel = { playerNum = 0, offHand = { getBottom = function() return 99 end },
+        getWidth = function() return 48 end, getHeight = function() return 700 end,
+        getMouseY = function() return 20 end,
+        setStencilRect = function(self, _, top) self.stencil = top == 99 end,
+        clearStencilRect = function(self) self.stencil = false end }
+    HUD.panels[0] = {}
+    assert(ISEquippedItem.render(panel) == "OVERLAY" and overlays == 0 and not panel.stencil,
+        "later-loaded hand overlays must draw inside the hand-region clipping guard")
+    ISEquippedItem.checkToolTip(panel)
+    assert(tips == 0, "later-loaded hand tooltips must also respect replacement")
+    panel.fail = true
+    assert(not pcall(ISEquippedItem.render, panel) and not panel.stencil,
+        "an overlay error must release the clipping guard")
+    panel.fail = false
+    settings.WeaponHUD:setValue(false)
+    ISEquippedItem.render(panel)
+    ISEquippedItem.checkToolTip(panel)
+    assert(overlays == 1 and tips == 1,
+        "disabling the weapon HUD must restore the mod's hand overlays and tooltips")
+    settings.WeaponHUD:setValue(true)
+    HUD.panels[0] = nil
+    ISEquippedItem.render(panel)
+    assert(overlays == 2, "hand overlays must remain until a replacement panel exists")
+end
 local controller = setmetatable({ joypad = F.joypad }, { __index = JoypadControllerData })
 controller:onPressLeft()
 local wheel = F.joypad.focus

@@ -330,7 +330,9 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   infinity. The card dims while a wheel is open and hides during pause or death.
   Apart from flashlight-circle taps, it passes mouse input through and reads held items directly without any
   inventory scan. Turning this option off restores the native hand widgets
-  during play. This readout shows loaded rounds and capacity, not reserve ammo.
+  during play. Clean Hot Bar's native hand-slot durability circles and overlays
+  are clipped with the replaced hand slots; its other features remain available.
+  This readout shows loaded rounds and capacity, not reserve ammo.
 
 Controller input:
 
