@@ -247,11 +247,15 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   center. The optional mod is never required.
 
 
-- Y also supports native window climbing, light switches, generator toggles,
+- Y also supports native unbarricading, window climbing, light switches, generator toggles,
   dedicated water-container filling, siphoning and pump refueling. If several
   action types qualify, Y opens an action chooser. Each type uses its nearest
   eligible target from native adjacent interact targeting; water containers get
   individual choices. Refueling uses the nearby pump selected by vanilla.
+  Unbarricade appears in the inner circle when vanilla offers an enabled action
+  for a nearby wooden, metal-sheet or metal-bar barricade. Y rechecks the same
+  target and player-facing barricade before running the native walk/equip/timed
+  action, retaining vanilla's tool requirements.
 - X is separate: only enabled native electrical/carpentry disassembly options
   qualify, with required tools present. Multiple eligible objects open a filtered
   radial; a single object runs its native action. Metalworking is excluded.

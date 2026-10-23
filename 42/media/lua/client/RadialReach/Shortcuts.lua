@@ -53,7 +53,22 @@ end
 function Shortcuts.describe(player, description)
     local command, args = description.command, description.args
     local world = ISWorldObjectContextMenu
-    if matches(command, world, "onClimbThroughWindow") then
+    if matches(command, world, "onUnbarricade")
+        or matches(command, world, "onUnbarricadeMetal")
+        or matches(command, world, "onUnbarricadeMetalBar") then
+        local target = args[1]
+        local barricade = target and target.getBarricadeForCharacter and target:getBarricadeForCharacter(player)
+        if barricade then
+            local metal, bars = barricade:isMetal(), barricade:isMetalBar()
+            if (metal and matches(command, world, "onUnbarricadeMetal"))
+                or (bars and matches(command, world, "onUnbarricadeMetalBar"))
+                or (not metal and not bars and barricade:getNumPlanks() > 0
+                    and matches(command, world, "onUnbarricade")) then
+                return { kind = "unbarricade", label = "Unbarricade", target = target,
+                    state = barricade, source = command }
+            end
+        end
+    elseif matches(command, world, "onClimbThroughWindow") then
         local window = args[1]
         if window and window.canClimbThrough and window:canClimbThrough(player) then
             return { kind = "climbWindow", label = "Climb through window", target = window }
