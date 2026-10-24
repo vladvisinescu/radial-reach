@@ -131,6 +131,11 @@ function F.item(fullType, kind, category)
     function item:getInventory() return self.inventory end
     function item:getHungerChange() return self.hunger or -0.1 end
     function item:getBaseHunger() return self.baseHunger or self:getHungerChange() end
+    function item:isIsCookable() return self.cookable or false end
+    function item:isbDangerousUncooked() return self.dangerousUncooked or false end
+    function item:isCooked() return self.cooked or false end
+    function item:isBurnt() return self.burnt or false end
+    function item:isRotten() return self.rotten or false end
     function item:getRequireInHandOrInventory() return self.required and F.list(self.required) or nil end
     function item:getModule() return self.fullType:match("^([^.]+)") end
     function item:getCurrentUsesFloat() return self.uses or 1 end
@@ -158,6 +163,7 @@ function F.player(index, items, worn)
     function player:getMoodles()
         return { getMoodleLevel = function() return self.foodEaten or 0 end }
     end
+    function player:isKnownPoison(item) return item.knownPoison or false end
     function player:getCurrentSquare()
         return { getX = function() return 10 end, getY = function() return 20 end, getZ = function() return 0 end }
     end

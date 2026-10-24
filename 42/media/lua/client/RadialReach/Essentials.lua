@@ -72,9 +72,15 @@ end
 
 local function canEat(player, state, item)
     if not state.items[item] or not instanceof(item, "Food") or item:getHungerChange() >= 0
+        or ((item:isIsCookable() or item:isbDangerousUncooked()) and not item:isCooked())
+        or item:isBurnt() or item:isRotten() or player:isKnownPoison(item)
         or player:getMoodles():getMoodleLevel(MoodleType.FOOD_EATEN) >= 3
         or not requiredItem(state, item) then return false end
     return not item:getScriptItem():isCantEat() or openingRecipe(player, item) ~= nil
+end
+
+local function edibleItems(player, state)
+    return sortedItems(state, function(item) return canEat(player, state, item) end)
 end
 
 local function portions(player, state, item)
@@ -188,17 +194,14 @@ function Essentials.entries(player, entry, now)
         return {
             { label = "First aid", category = "firstaid", action = "firstaid", enabled = injured },
             { label = "Reload", category = "reload", action = "reload", enabled = gun ~= nil, item = gun },
-            { label = "Food", category = "food", action = "foodMenu", enabled = #state.food > 0 },
+            { label = "Food", category = "food", action = "foodMenu", enabled = #edibleItems(player, state) > 0 },
             { label = "Smoke", category = "smoke", action = "smoke", enabled = smoke ~= nil, item = smoke },
         }
     elseif entry.action == "foodMenu" then
         local result = {}
-        for _, item in ipairs(sortedItems(state, function(candidate)
-            for _, food in ipairs(state.food) do if food == candidate then return true end end
-            return false
-        end)) do
+        for _, item in ipairs(edibleItems(player, state)) do
             result[#result + 1] = { label = item:getDisplayName(), action = "foodPortions", item = item,
-                texture = item:getTex(), enabled = canEat(player, state, item) }
+                texture = item:getTex(), enabled = true }
         end
         return pages(result, "food")
     elseif entry.action == "foodPortions" then

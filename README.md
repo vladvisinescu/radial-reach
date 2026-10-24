@@ -105,8 +105,11 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   panel's treatment choices, using carried supplies and native timed actions;
   it does not open a second UI. Reload offers the held gun's available native
   automatic reload action plus its detailed magazine/round/rack choices.
-  Food opens carried food, then All/Half/Quarter choices where native portion
-  rules permit them, including opening recipes, masks and normal restrictions.
+  Food lists only currently edible carried items, hiding uncooked cooking
+  ingredients, burnt or rotten food, known poison and unavailable choices. It
+  opens All/Half/Quarter choices where native portion rules permit them,
+  including opening recipes, masks and normal restrictions. Food dims when
+  nothing eligible is carried, and eligibility is checked again before eating.
   Smoke is a direct, single-cigarette action with no submenu. It requires a
   loose native smokable and a nonempty carried ignition item permitted by that
   item's definition, such as a lighter or matches; closed packs are not unpacked

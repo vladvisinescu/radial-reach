@@ -210,6 +210,9 @@ assert(#eatCalls == 3 and eatCalls[3][1] == canned and eatCalls[3][4] == opening
 canOpen = false
 assert(not Providers.available(player, cannedEntry, 220),
     "food that cannot currently be opened must not dispatch")
+for _, choice in ipairs(foodItems(Providers.build(player, 220), 220)) do
+    assert(choice.item ~= canned, "food that cannot currently be opened must be hidden")
+end
 table.remove(player.inventory.values, 5)
 assert(not Providers.available(player, food, 200), "consumed or dropped food must not remain actionable")
 player.dead = true

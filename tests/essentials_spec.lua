@@ -106,8 +106,44 @@ assert(not Essentials.available(player, portions[2], 100),
     "a portion that is no longer large enough must reject stale confirmation")
 apple.hunger = -0.1
 player.foodEaten = 3
-assert(not Essentials.available(player, portions[1], 100) and not entries(main[3])[1].enabled)
+assert(not Essentials.available(player, portions[1], 100) and #entries(main[3]) == 0
+    and not page()[3].enabled, "a too-full player must not see food that cannot currently be eaten")
 player.foodEaten = 0
+
+local carried = player.inventory.values
+local meat = F.item("Base.Steak", "Food")
+meat.cookable, meat.dangerousUncooked = true, true
+bag.inventory.values[#bag.inventory.values + 1] = meat
+assert(#entries(main[3]) == 1, "raw meat in bags must be hidden while ready-to-eat fruit stays visible")
+meat.cooked = true
+assert(#entries(main[3]) == 2, "cooking carried food must make it available on the next menu build")
+local meatPortion = entries({ action = "foodPortions", item = meat })[1]
+assert(meatPortion and Essentials.available(player, meatPortion, 100))
+for _, flags in ipairs({ { cooked = false }, { burnt = true }, { rotten = true }, { knownPoison = true } }) do
+    meat.cooked, meat.burnt, meat.rotten, meat.knownPoison = true, false, false, false
+    for key, value in pairs(flags) do meat[key] = value end
+    assert(#entries(main[3]) == 1 and #entries({ action = "foodPortions", item = meat }) == 0,
+        "ineligible food must be omitted from item and portion menus")
+    local before = #calls.eat
+    Essentials.execute(player, meatPortion)
+    assert(not Essentials.available(player, meatPortion, 100) and #calls.eat == before,
+        "food becoming ineligible while the wheel is open must never dispatch")
+end
+meat.cooked, meat.burnt, meat.rotten, meat.knownPoison = false, false, false, false
+player.inventory.values = { meat }
+assert(not page()[3].enabled and #entries(main[3]) == 0,
+    "carrying only raw food must leave Food empty and dim")
+meat.dangerousUncooked = false
+assert(#entries(main[3]) == 0, "uncooked cooking ingredients must be hidden even without a danger flag")
+meat.cookable, meat.dangerousUncooked = false, true
+assert(#entries(main[3]) == 0, "the native dangerous-uncooked flag must also prevent eating")
+meat.cooked = true
+assert(page()[3].enabled and #entries(main[3]) == 1)
+meat.required = { "MissingUtensil" }
+assert(not page()[3].enabled and #entries(main[3]) == 0,
+    "food missing its required carried item must be hidden")
+player.inventory.values = carried
+table.remove(bag.inventory.values)
 
 local reload = entries(main[2])
 assert(reload[1].label == "Reload" and reload[1].nativeCommand == ISReloadWeaponAction.BeginAutomaticReload)
