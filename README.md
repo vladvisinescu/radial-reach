@@ -161,8 +161,9 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   a painted utility pouch for Essentials, a cross for First aid, rounds for Reload, a bowl for Food,
   a cigarette for Smoke, a list for Nearby actions and a painted key for Vehicle. The Zom-Boy
   shortcut uses a matching painted wrist computer; all three item icons retain their
-  native colors and share the vehicle icon's opacity. Nested pages
-  inherit their category. The mark hides with the center at neutral, follows the
+  native colors and share the vehicle icon's opacity. These three transparent PNGs
+  are exported at 128×128 for the 42-pixel sector icons and 18-pixel center marks.
+  Nested pages inherit their category. The mark hides with the center at neutral, follows the
   wheel's idle fade and disappears when the wheel closes. Returning restores the previous page and highlight;
   reopening a visited menu restores its last highlight during that wheel opening.
   A held right-stick direction selects immediately when entering a submenu;
