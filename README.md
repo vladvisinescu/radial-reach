@@ -85,7 +85,10 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   the inner curve with 18 pixels of padding inside the border; the condition
   bar shares that inset. The palette uses warm charcoal (#282828), ivory
   (#EBDBB2), warm gray (#928374), sage (#A6AD76), amber (#E5A04B) and soft red
-  (#E06C5F). Menu entry and back use a 100 ms fade from 75% to full opacity.
+  (#E06C5F). Opening uses a 120 ms fade from 65% to full opacity. Menu entry
+  and back use a 100 ms fade from 75% to full opacity. Sector icons and labels
+  settle inward by three pixels during those fades; the ring and hit targets
+  stay fixed. Selection tint and its sage rim blend over 80 ms.
   These transitions affect presentation only; native actions and confirmation
   never wait for them.
   After five seconds without pointer or right-stick movement or a menu action,

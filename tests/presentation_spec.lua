@@ -2,8 +2,20 @@ local root = (... and ... ~= "") and ... or "."
 assert(loadfile(root .. "/tests/support.lua"))(root)
 local Motion = require "RadialReach/Motion"
 local motion = {}
+assert(Motion.openOpacity(motion, 0) == 1 and Motion.iconOffset(motion, 0) == 0)
+Motion.open(motion, 0)
+assert(Motion.openOpacity(motion, 0) == 0.65 and Motion.iconOffset(motion, 0) == 3,
+    "opening must begin readable with only a tiny content offset")
+assert(Motion.openOpacity(motion, 60) > 0.65 and Motion.openOpacity(motion, 60) < 1
+    and Motion.iconOffset(motion, 60) == 1.5)
+assert(Motion.openOpacity(motion, 120) == 1 and Motion.iconOffset(motion, 120) == 0
+    and Motion.iconOffset(motion, 10000) == 0,
+    "opening must settle completely without ongoing motion")
 assert(Motion.pageOpacity(motion, 0) == 1)
 Motion.page(motion, 100)
+assert(Motion.iconOffset(motion, 100) == 3 and Motion.iconOffset(motion, 150) == 1.5
+    and Motion.iconOffset(motion, 200) == 0,
+    "navigation during opening must stay within three pixels and settle on time")
 assert(Motion.pageOpacity(motion, 100) == 0.75
     and Motion.pageOpacity(motion, 150) > 0.75
     and Motion.pageOpacity(motion, 200) == 1,

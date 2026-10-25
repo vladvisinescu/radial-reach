@@ -1,6 +1,10 @@
 local root = (... and ... ~= "") and ... or "."
 local F = assert(loadfile(root .. "/tests/support.lua"))(root)
 local Theme = require "RadialReach/Theme"
+local Motion = require "RadialReach/Motion"
+local function settleOpening(wheel)
+    F.now = math.max(F.now, wheel.motion.openStarted + Motion.OPEN_MS)
+end
 local rifle = F.item("Base.Rifle", "HandWeapon")
 rifle.ranged, rifle.ammo, rifle.maxAmmo = true, 7, 15
 rifle.chamber, rifle.chambered = true, true
@@ -225,6 +229,18 @@ assert(wheel and wheel.isRadialReachWheel and not F.buttonsActive)
 assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
     and wheel.y + wheel.height <= 800, "the wheel must fit the entire Steam Deck viewport")
 wheel:prerender()
+assert(math.abs(wheel.drawing[1].alpha - 0.92 * 0.65) < 0.001,
+    "opening must fade the rendered wheel without hiding its first frame")
+local openingIcon = wheel.textureDraws[1]
+local openingX, openingY = openingIcon.x, openingIcon.y
+local geometry = wheel.geometry
+settleOpening(wheel)
+wheel.drawing, wheel.textureDraws, wheel.drawnTexts, wheel.textRecords = {}, {}, {}, {}
+wheel:prerender()
+local settledIcon = wheel.textureDraws[1]
+assert(math.abs((openingX - settledIcon.x) ^ 2 + (openingY - settledIcon.y) ^ 2 - 9) < 0.001
+    and wheel.geometry == geometry,
+    "opening must settle sector content by three pixels without moving cached hit geometry")
 local sectorDrawCount = #wheel.drawing
 assert(#wheel.drawing <= 200, "cached radial and center geometry must keep active draw calls bounded")
 assert(wheel.drawing[1].alpha == 0.92
@@ -255,6 +271,35 @@ assert(placeholders["Slot 4"] and placeholders["Slot 5"],
 local labels = table.concat(wheel.drawnTexts, "|")
 assert(not labels:find("AMMO", 1, true) and not labels:find("CONDITION", 1, true),
     "item status must stay out of the sectors and appear only for a selected item")
+do
+    local second
+    for index, entry in ipairs(wheel.session.pages[1].entries) do
+        if index ~= 1 and entry.enabled ~= false then second = index; break end
+    end
+    wheel.session.selected = 1
+    wheel:prerender()
+    F.now = F.now + Motion.SELECTION_MS
+    wheel:prerender()
+    wheel.session.selected = second
+    wheel:prerender()
+    F.now = F.now + Motion.SELECTION_MS / 2
+    wheel.drawing = {}
+    wheel:prerender()
+    local rimFaces = 0
+    for _, draw in ipairs(wheel.drawing) do
+        if draw.red == Theme.green[1] and draw.green == Theme.green[2] then
+            assert(math.abs(draw.alpha - 0.475) < 0.001,
+                "both selection rims must crossfade with the sector tint")
+            rimFaces = rimFaces + 1
+        end
+    end
+    assert(rimFaces == #wheel.geometry[1].selectionRimFaces + #wheel.geometry[second].selectionRimFaces
+        and wheel.session.selected == second, "visual blending must not delay the actual selection")
+    wheel.session.selected = nil
+    wheel.drawing = {}
+    wheel:prerender()
+    assert(#wheel.drawing == sectorDrawCount, "neutral must clear a fading selection rim immediately")
+end
 wheel:onJoypadDirRight()
 assert(not wheel.session.selected, "left-stick/directional UI events must not select")
 controller:onReleaseLeft()
@@ -263,11 +308,12 @@ assert(not wheel.open and not F.joypad.focus and F.buttonsActive and F.hotbars[0
 
 controller:onPressLeft()
 wheel = F.joypad.focus
-F.now = 5100
+local idleOpenedMs = F.now
+F.now = idleOpenedMs + 5000
 wheel:update()
 assert(wheel.open and wheel.idleOpacity == 1,
     "the wheel must remain fully visible through five seconds of inactivity")
-F.now = 5450
+F.now = idleOpenedMs + 5350
 wheel:update()
 assert(wheel.open and math.abs(wheel.idleOpacity - 0.5) < 0.001,
     "the idle fade must take longer than an instant close")
@@ -276,7 +322,7 @@ wheel:prerender()
 assert(math.abs(wheel.drawing[1].alpha - 0.46) < 0.001,
     "the whole wheel must fade together")
 F.axisY = -1
-F.now = 5460
+F.now = idleOpenedMs + 5360
 wheel:update()
 assert(wheel.open and wheel.idleOpacity == 1 and wheel.session.selected
     and wheel.centerVisible, "right-stick selection must show the center and cancel the fade")
@@ -288,14 +334,14 @@ assert(wheel.drawing[centerStart].alpha == 0.97
     and wheel.drawing[centerStart + 1].alpha == 0.20,
     "selection must reveal the dark center with a subtle green border")
 F.axisY = 0
-F.now = 5470
+F.now = idleOpenedMs + 5370
 wheel:update()
 assert(not wheel.centerVisible and not wheel.session.selected,
     "the center must disappear when the right stick returns to neutral")
 wheel.drawing = {}
 wheel:prerender()
 assert(#wheel.drawing == sectorDrawCount, "neutral input must leave only the wheel sectors visible")
-F.now = 11171
+F.now = idleOpenedMs + 11071
 wheel:update()
 assert(not wheel.open and not F.joypad.focus and F.buttonsActive,
     "inactivity must close the wheel after the fade and restore gameplay focus")
@@ -319,6 +365,7 @@ wheel = F.joypad.focus
 F.axisY = -1
 wheel:update()
 wheel.drawnTexts, wheel.textRecords, wheel.rects = {}, {}, {}
+settleOpening(wheel)
 wheel:prerender()
 local titleX, ammoX, conditionX, ammoValueX, conditionValueX
 for _, record in ipairs(wheel.textRecords) do
@@ -1162,6 +1209,7 @@ for _, style in ipairs({"Xbox", "PlayStation", "Nintendo"}) do
     controller:onPressLeft()
     wheel = F.joypad.focus
     wheel:prerender(); wheel:update()
+    settleOpening(wheel)
     wheel.textureDraws, wheel.textRecords = {}, {}
     wheel:prerender()
     local badges = {}
@@ -1215,6 +1263,7 @@ local function checkCenterResource(item, expectedLabel, expectedValue, expectWar
     local preview = RadialReach.wheels[0]
     local point = preview.geometry[2]
     preview:selectMouse(point.x, point.y)
+    settleOpening(preview)
     preview:prerender()
     local labelRow, valueRow
     for _, record in ipairs(preview.textRecords or {}) do
@@ -1249,6 +1298,7 @@ end
 assert(ammoIndex, "test gun must be available in the wheel")
 local ammoPoint = ammoPreview.geometry[ammoIndex]
 ammoPreview:selectMouse(ammoPoint.x, ammoPoint.y)
+settleOpening(ammoPreview)
 for _, unlimited in ipairs({ false, true, false }) do
     player.unlimitedAmmo = unlimited
     ammoPreview.textRecords, ammoPreview.drawing = {}, {}
@@ -1441,6 +1491,7 @@ wheel:enter()
 assert(Session.page(wheel.session).category == "context")
 F.now = F.now + 100
 wheel.textureDraws = {}
+settleOpening(wheel)
 wheel:prerender()
 local submenuIcon
 for _, draw in ipairs(wheel.textureDraws) do

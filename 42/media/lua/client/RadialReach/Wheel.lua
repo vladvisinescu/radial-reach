@@ -27,7 +27,8 @@ local CATEGORY_COLOR = Theme.gray
 local CATEGORY_OPACITY = 0.40
 
 local function opacity(wheel, alpha)
-    return math.min(1, alpha * Options.visual().contrast) * wheel.idleOpacity * (wheel.pageOpacity or 1)
+    return math.min(1, alpha * Options.visual().contrast) * wheel.idleOpacity
+        * (wheel.openOpacity or 1) * (wheel.pageOpacity or 1)
 end
 
 local function centerSpan(center, radius, y)
@@ -224,6 +225,7 @@ function Wheel:rebuildGeometry()
         geometry.x = layout.center + math.cos(direction) * radius
         geometry.y = layout.center + math.sin(direction) * radius
         local radialX, radialY = math.cos(direction), math.sin(direction)
+        geometry.radialX, geometry.radialY = radialX, radialY
         local tangentX, tangentY = -radialY, radialX
         local markerRadius, markerSize = layout.inner + 17, 5
         local markerX = layout.center + radialX * markerRadius
@@ -533,7 +535,9 @@ end
 function Wheel:prerender()
     if not self.open or self.idleOpacity <= 0 then return end
     local now = getTimestampMs()
+    self.openOpacity = Motion.openOpacity(self.motion, now)
     self.pageOpacity = Motion.pageOpacity(self.motion, now)
+    local iconOffset = Motion.iconOffset(self.motion, now)
     local weights = Motion.selection(self.motion, self.session.selected, now)
     local layout = self.layoutData
     local entries = Session.page(self.session).entries
@@ -553,14 +557,18 @@ function Wheel:prerender()
                 opacity(self, selected and 0.98 or enabled and 0.92 or 0.12))
         end
         local point = self.geometry[index]
-        if selected then
+        if enabled and weight > 0 then
             for _, face in ipairs(point.selectionRimFaces) do
                 self:drawPolygon(nil, face[1], face[2], face[3], face[4], face[5], face[6],
-                    face[7], face[8], GREEN[1], GREEN[2], GREEN[3], opacity(self, 0.95))
+                    face[7], face[8], GREEN[1], GREEN[2], GREEN[3], opacity(self, 0.95 * weight))
             end
         end
+        -- Move only sector content by three pixels; cached ring geometry and
+        -- hit targets stay fixed throughout opening and page changes.
+        local iconX = point.x + point.radialX * iconOffset
+        local iconY = point.y + point.radialY * iconOffset
         if not enabled and entry.placeholder then
-            self:drawTextCentre(entry.placeholder, point.x, point.y - 8,
+            self:drawTextCentre(entry.placeholder, iconX, iconY - 8,
                 Theme.gray[1], Theme.gray[2], Theme.gray[3],
                 opacity(self, 0.20), UIFont.Small)
         elseif Icons.kind(entry) then
@@ -569,10 +577,10 @@ function Wheel:prerender()
             -- Painted shortcuts share the vehicle key's native color and opacity.
             local tint = Theme.gray
             local alpha = Icons.isPainted(kind) and 0.85 or 0.55
-            Icons.draw(self, kind, point.x, point.y, size,
+            Icons.draw(self, kind, iconX, iconY, size,
                 tint, opacity(self, enabled and alpha or 0.11))
             if entry.navigation == "more" then
-                self:drawTextCentre(entry.label, point.x, point.y + 12,
+                self:drawTextCentre(entry.label, iconX, iconY + 12,
                     DETAIL[1], DETAIL[2], DETAIL[3], opacity(self, enabled and 0.68 or 0.20), UIFont.Small)
             end
         elseif entry.texture then
@@ -581,12 +589,12 @@ function Wheel:prerender()
                 and { 1, 1, 1 } or TEXT
             if not enabled then tint = Theme.gray end
             self:drawTextureScaledAspect(entry.texture,
-                point.x - SECTOR_ICON_SIZE / 2, point.y - SECTOR_ICON_SIZE / 2,
+                iconX - SECTOR_ICON_SIZE / 2, iconY - SECTOR_ICON_SIZE / 2,
                 SECTOR_ICON_SIZE, SECTOR_ICON_SIZE, opacity(self, enabled and 0.85 or 0.11),
                 tint[1], tint[2], tint[3])
         elseif enabled then
             local label = entry.displayLabel or (entry.action == "context" and "..." or entry.label)
-            self:drawTextCentre(label, point.x, point.y - 8,
+            self:drawTextCentre(label, iconX, iconY - 8,
                 Theme.light3[1], Theme.light3[2], Theme.light3[3],
                 opacity(self, 0.68), UIFont.Small)
         end
@@ -837,6 +845,7 @@ function Wheel:new(player, data)
     object.open = true
     object:openVehiclePage()
     object:rebuildGeometry()
+    Motion.open(object.motion, getTimestampMs())
     Input.capture(object)
     return object
 end
