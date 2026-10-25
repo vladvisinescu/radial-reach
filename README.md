@@ -564,6 +564,8 @@ confusing local development files with the downloaded release.
   switch off. Turn **Hide vanilla hotbar** on and off during play; confirm the
   panel and its tooltip hide, then normal visibility returns. While hidden,
   check that number keys and radial sectors still use saved slot assignments.
+  With Clean Hot Bar controller visibility enabled, leave inventory/loot and
+  exit the driver's seat; the hidden hotbar must not flash back into view.
   The game should still apply its usual controller visibility behavior.
 - Assign weapons/tools to hotbar slots through the normal inventory menu. Test
   equipping, putting away, broken or dropped items, and a changed assignment.

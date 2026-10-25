@@ -130,6 +130,8 @@ ISHotbar = { update = function(self)
     self:setVisible(true)
     return "NATIVE_HOTBAR"
 end }
+function ISHotbar:setVisible(value) self.visible = value end
+function ISHotbar:isVisible() return self.visible end
 local eventNames = { "OnContainerUpdate", "OnClothingUpdated", "OnRefreshInventoryWindowContainers",
     "OnGamepadDisconnect", "OnPlayerDeath", "OnCreatePlayer", "OnGameStart",
     "OnEquipPrimary", "OnEquipSecondary",
@@ -1298,8 +1300,8 @@ checkCenterResource(radio, "BATTERY", "50%")
 radio.charge = 0.10
 checkCenterResource(radio, "BATTERY", "10%", true)
 
-local hotbar = { playerNum = 0, isVisible = function(self) return self.visible end, setVisible = function(self, value) self.visible = value end,
-    toolRender = { setVisible = function(self, value) self.visible = value end } }
+local hotbar = setmetatable({ playerNum = 0,
+    toolRender = { setVisible = function(self, value) self.visible = value end } }, { __index = ISHotbar })
 assert(ISHotbar.update(hotbar) == "NATIVE_HOTBAR" and hotbar.visible
     and JoypadState.players[1] == F.joypad,
     "Radial Reach must leave native hotbar updates and controller state alone")
