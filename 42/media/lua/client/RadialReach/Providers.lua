@@ -108,6 +108,7 @@ function Providers.build(player, now)
             placeholder = slot and "Slot " .. tostring(slot) or nil }
     end
     local state = Inventory.get(player, now, true)
+    showEssentials = showEssentials and Essentials.hasActions(player, now, state)
     if hotbar then
         for _, slot in ipairs(slots) do
             local item = hotbar.attachedItems[slot]

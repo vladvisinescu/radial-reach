@@ -881,7 +881,9 @@ F.axisX, F.axisY = 0, 0
 controller:onPressLeft()
 wheel = F.joypad.focus
 assert(#wheel.session.pages == 2 and wheel.session.pages[2].category == "vehicle"
-    and wheel.session.pages[1].entries[8].enabled and not wheel.session.pages[1].entries[7].enabled
+    and #wheel.session.pages[1].entries == 11
+    and wheel.session.pages[1].entries[7].action == "vehicle" and wheel.session.pages[1].entries[7].enabled
+    and wheel.session.pages[1].entries[6].action == "context" and not wheel.session.pages[1].entries[6].enabled
     and wheel.centerVisible, "seated opening must enter Vehicle directly and show its center at neutral")
 controller:onReleaseLeft()
 assert(wheel.open and vehicleCalls == 1, "D-pad release must not run a vehicle action")
@@ -889,7 +891,10 @@ controller:onPressButton(Joypad.BButton)
 assert(#wheel.session.pages == 1 and wheel.open and F.joypad.focus == wheel,
     "B from the initial Vehicle page must return to the main wheel")
 F.axisX, F.axisY = 0, 0; wheel:update()
-F.axisX, F.axisY = -0.5, math.sqrt(3) / 2; wheel:update()
+do
+    local angle = wheel.session.pages[1].angles[7].center
+    F.axisX, F.axisY = math.cos(angle), math.sin(angle); wheel:update()
+end
 controller:onPressButton(Joypad.RBumper)
 assert(#wheel.session.pages == 2 and F.joypad.focus == wheel,
     "the main wheel must still allow explicit reentry into Vehicle")
@@ -1410,6 +1415,28 @@ wheel:close()
 modOptions.FoodSector:setValue(true)
 modOptions.ContextSector:setValue(true)
 modOptions.VehicleSector:setValue(true)
+
+-- Empty Essentials releases its slice only on a fresh opening, so inventory
+-- changes cannot move a sector out from under an active mouse selection.
+do
+    local inventory, primary = player.inventory.values, player.primary
+    player.inventory.values, player.primary = { rifle, nails }, nil
+    startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+    wheel = RadialReach.wheels[0]
+    assert(#wheel.geometry == 11 and #wheel.session.pages[1].entries == 11,
+        "no available Essentials action must release its slice")
+    for _, entry in ipairs(wheel.session.pages[1].entries) do
+        assert(entry.action ~= "essentials" and entry.placeholder ~= "Essentials",
+            "an empty Essentials category must leave no dim placeholder")
+    end
+    player.inventory.values, player.primary = inventory, primary
+    assert(#wheel.geometry == 11, "newly available food must not move sectors while the wheel is open")
+    wheel:close()
+    startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+    wheel = RadialReach.wheels[0]
+    assert(#wheel.geometry == 12, "Essentials must return on the next eligible opening")
+    wheel:close()
+end
 
 -- Native hand changes must leave wheel entries, geometry and hotbar assignments intact.
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)

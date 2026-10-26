@@ -101,7 +101,11 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
 - When enabled, Nearby actions reserves the sector centered at the bottom of
   the wheel. Essentials and Vehicle sit beside it when enabled. Vehicle appears only
   while seated or when vanilla finds a nearby vehicle; otherwise its sector is
-  distributed among the remaining entries on the next wheel opening. Empty hotbar sectors
+  distributed among the remaining entries on the next wheel opening. Essentials also
+  appears only when at least one carried food, smoke, native treatment or held-gun
+  action is available; otherwise its sector is released until the next eligible
+  opening. An injury without an available treatment or a gun with only disabled
+  actions does not reserve a sector. Empty hotbar sectors
   move around those anchors as attached items change. Essentials replaces the old
   Food sector with one four-choice page: **First aid**, **Reload**, **Food** and
   **Smoke**. First aid opens injured body parts and the installed Build 42 health
@@ -129,7 +133,7 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   before dispatch. Disabled options remain disabled; targets and options are
   rechecked on confirm. While seated, opening goes directly to the Vehicle page
   when its sector is enabled and native choices are available. B returns to the
-  main wheel; the on-foot shortcuts stay dimmed. The controller center stays
+  main wheel; the on-foot shortcuts stay dimmed and Essentials is hidden. The controller center stays
   visible at neutral with a prominent Y **Start engine** / **Stop engine** hint
   and a smaller, dimmer B **Back** hint below it. Y uses the offered native engine
   action, only for the driver, with fresh validation before dispatch. Passengers

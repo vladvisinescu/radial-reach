@@ -37,6 +37,7 @@ ISReloadWeaponAction.BeginAutomaticReload = function(current, item)
 end
 local originalGet = function() error("no real context menu should be opened") end
 ISContextMenu.get = originalGet
+local treatmentDisabled, treatmentParentDisabled = false, false
 local treatment = function(handler, empty, itemType)
     assert(handler.bodyPart == wound and handler.panel.character == player
         and empty == nil and itemType == "Base.Bandage",
@@ -51,9 +52,11 @@ ISHealthPanel.doBodyPartContextMenu = function(panel, part)
     panel:checkItems({ handler })
     if handler.supplies and part:HasInjury() then
         local category = menu:addOption("Bandage")
+        category.notAvailable = treatmentParentDisabled
         local sub = menu:getNew(menu)
         menu:addSubMenu(category, sub)
-        sub:addOption("Clean bandage", handler, treatment, nil, "Base.Bandage").itemForTexture = bandage
+        local option = sub:addOption("Clean bandage", handler, treatment, nil, "Base.Bandage")
+        option.itemForTexture, option.notAvailable = bandage, treatmentDisabled
     end
     local cheat = menu:addOption("Cheat")
     local cheatMenu = menu:getNew(menu)
@@ -63,6 +66,52 @@ end
 
 local function entries(entry) return Essentials.entries(player, entry, 100) end
 local function page() return entries({ action = "essentials" }) end
+local originalItems = player.inventory.values
+player.inventory.values, player.primary = {}, nil
+assert(not Essentials.hasActions(player, 100),
+    "an injury without an available treatment must not reserve Essentials")
+player.inventory.values = { apple }
+apple.cookable = true
+assert(not Essentials.hasActions(player, 100), "raw ingredients alone must not reserve Essentials")
+apple.cookable = false
+assert(Essentials.hasActions(player, 100), "one edible carried item must restore Essentials")
+player.foodEaten = 3
+assert(not Essentials.hasActions(player, 100), "food that cannot be eaten must release Essentials")
+player.foodEaten = 0
+player.inventory.values = { cigarette }
+assert(not Essentials.hasActions(player, 100), "a cigarette without ignition must not reserve Essentials")
+player.inventory.values = { cigarette, lighter }
+assert(Essentials.hasActions(player, 100), "an available Smoke action must restore Essentials")
+lighter.uses = 0
+assert(not Essentials.hasActions(player, 100), "exhausted ignition must release a Smoke-only sector")
+lighter.uses = 1
+player.inventory.values = { bandage }
+assert(Essentials.hasActions(player, 100), "an enabled nested treatment must restore Essentials")
+treatmentDisabled = true
+assert(not Essentials.hasActions(player, 100), "disabled medical leaves must not reserve Essentials")
+treatmentDisabled, treatmentParentDisabled = false, true
+assert(not Essentials.hasActions(player, 100), "disabled native parents must block their descendants")
+treatmentParentDisabled = false
+player.inventory.values, player.primary = {}, gun
+gun.noNativeAction = true
+assert(not Essentials.hasActions(player, 100), "a gun with only disabled actions must not reserve Essentials")
+gun.noNativeAction = false
+assert(Essentials.hasActions(player, 100), "an enabled native gun action must restore Essentials")
+gun.noNativeAction, player.inventory.values = true, { bullet }
+assert(Essentials.hasActions(player, 100), "automatic Reload alone must restore Essentials")
+gun.ammo = gun.maxAmmo
+assert(not Essentials.hasActions(player, 100), "a full gun with no other enabled action must release Essentials")
+gun.ammo, gun.noNativeAction = 0, false
+player.inventory.values, player.primary = originalItems, gun
+local snapshot = Inventory.get(player, 100, true)
+local scans = F.scans
+assert(Essentials.hasActions(player, 100, snapshot) and F.scans == scans,
+    "root eligibility must reuse its supplied inventory snapshot")
+player.vehicle = {}
+assert(not Essentials.hasActions(player, 100), "seated players must release Essentials")
+player.vehicle, player.dead = nil, true
+assert(not Essentials.hasActions(player, 100), "dead players must not reserve Essentials")
+player.dead = false
 local main = page()
 assert(#main == 4 and main[1].action == "firstaid" and main[2].action == "reload"
     and main[3].action == "foodMenu" and main[4].action == "smoke",

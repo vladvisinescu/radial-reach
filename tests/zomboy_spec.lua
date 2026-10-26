@@ -20,7 +20,7 @@ local function shortcut(entries)
     end
 end
 local original = Providers.build(player, 100)
-assert(not shortcut(original) and #original==12,"Missing API must leave the wheel unchanged")
+assert(not shortcut(original) and #original==11,"Missing API must leave the wheel unchanged with empty Essentials hidden")
 publish()
 local entries = Providers.build(player, 100)
 local entry,index=shortcut(entries)
@@ -57,7 +57,7 @@ for slot=9,1,-1 do
     local item=F.item("Base.Item"..slot,"InventoryItem","Tool")
     player.inventory.values[#player.inventory.values+1]=item;hotbar.attachedItems[slot]=item
     entries=Providers.build(player,110+slot)
-    assert(shortcut(entries) and #entries==(slot==1 and 13 or 12))
+    assert(shortcut(entries) and #entries==(slot==1 and 12 or 11))
     for assigned,assignedItem in pairs(hotbar.attachedItems) do
         local found=false
         for _,current in ipairs(entries) do if current.slot==assigned and current.item==assignedItem then found=true end end
@@ -67,5 +67,5 @@ end
 local second=F.player(1,{})
 assert(not shortcut(Providers.build(second,140)) and not Providers.available(second,entry,140))
 ZomBoyAPI=nil
-assert(#Providers.build(player,150)==12)
+assert(#Providers.build(player,150)==11)
 print("[RadialReach test] Optional public Zom-Boy API, worn-device revalidation and guarded dispatch passed")

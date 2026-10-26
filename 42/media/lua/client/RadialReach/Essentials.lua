@@ -184,6 +184,32 @@ end
 
 function Essentials.isMenu(entry) return entry and menus[entry.action] == true end
 
+local function hasEnabledAction(entries)
+    for _, entry in ipairs(entries) do
+        if entry.enabled ~= false and (entry.action or
+            (entry.children and hasEnabledAction(entry.children))) then return true end
+    end
+    return false
+end
+
+function Essentials.hasActions(player, now, state)
+    if player:isDead() or player:getVehicle() then return false end
+    -- Reuse the root build's fresh inventory snapshot. Check only on demand;
+    -- a wound or held gun alone does not imply a usable native action.
+    state = state or Inventory.get(player, now, true)
+    if #edibleItems(player, state) > 0 or smokeItem(state) then return true end
+    local gun = heldGun(player)
+    if gun and hasEnabledAction(convert(nativeMenu(player, state, "reload", gun),
+        "reload", gun, nil, {})) then return true end
+    local parts = player:getBodyDamage():getBodyParts()
+    for index = 0, parts:size() - 1 do
+        local part = parts:get(index)
+        if needsCare(part) and hasEnabledAction(convert(nativeMenu(player, state, "health", nil, part),
+            "health", nil, part, {})) then return true end
+    end
+    return false
+end
+
 function Essentials.entries(player, entry, now)
     if player:isDead() or player:getVehicle() then return {} end
     local state = Inventory.get(player, now, true)

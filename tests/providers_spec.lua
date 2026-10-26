@@ -137,10 +137,10 @@ hotbar.attachedItems[10] = nil
 player.vehicle = {}
 entries = Providers.build(player, 121)
 assert(entries[1].enabled == false
-    and find(entries, function(entry) return entry.placeholder == "Essentials" end).enabled == false
+    and not byAction(entries, "essentials")
     and byAction(entries, "context").enabled == false
     and byAction(entries, "vehicle").enabled,
-    "a seated player must see only Vehicle as an active lower shortcut")
+    "a seated player must release Essentials and see only Vehicle as an active lower shortcut")
 player.vehicle = nil
 hotbar.attachedItems[6] = nil
 hotbar.attachedItems[1] = nil
@@ -224,7 +224,7 @@ local secondGun = F.item("Base.SecondGun", "HandWeapon", "Weapon")
 local looseTool = F.item("Base.LooseTool", "InventoryItem", "Tool")
 local looseWeapon = F.item("Base.LooseWeapon", "HandWeapon", "ToolWeapon")
 local mixedPlayer = F.player(1,
-    { firstGun, secondGun, hammer, screwdriver, looseTool, looseWeapon })
+    { firstGun, secondGun, hammer, screwdriver, looseTool, looseWeapon, apple })
 mixedPlayer.nearVehicle = {}
 local mixedHotbar = F.hotbars[1]
 mixedHotbar.attachedItems = { [2] = hammer, [3] = screwdriver }
@@ -285,8 +285,8 @@ for position, entry in ipairs(onFoot) do
 end
 mixedPlayer.vehicle = {}
 local seated = Providers.build(mixedPlayer, 305)
-assert(#seated == 12 and byAction(seated, "vehicle").enabled,
-    "being seated must retain Vehicle even without an outside target")
+assert(#seated == 11 and byAction(seated, "vehicle").enabled and not byAction(seated, "essentials"),
+    "being seated must retain Vehicle and release Essentials even without an outside target")
 mixedPlayer.vehicle = nil
 mixedPlayer.nearVehicle = {}
 local nearby = Providers.build(mixedPlayer, 306)
@@ -296,4 +296,29 @@ assert(#nearby == 12 and vehicleEntry.enabled,
 mixedPlayer.nearVehicle = nil
 assert(not Providers.available(mixedPlayer, vehicleEntry, 307),
     "a stale vehicle sector must still recheck its target before confirmation")
+
+local emptyPlayer = F.player(2, {})
+emptyPlayer.nearVehicle = {}
+F.prompts[2].available = true
+local emptyRoot = Providers.build(emptyPlayer, 400)
+assert(#emptyRoot == 11 and not byAction(emptyRoot, "essentials"),
+    "an empty Essentials page must release its entire root sector")
+local compactSession = Session.new(emptyRoot, 0, 0)
+local _, compactContext = byAction(emptyRoot, "context")
+assert(math.abs(compactSession.pages[1].angles[compactContext].center - math.pi / 2) < 0.0001,
+    "Nearby actions must stay bottom-center when empty Essentials disappears")
+for index, entry in ipairs(emptyRoot) do
+    assert(entry.placeholder ~= "Essentials"
+        and math.abs(compactSession.pages[1].angles[index].span - math.pi * 2 / 11) < 0.0001,
+        "empty Essentials must leave no placeholder or unused wedge")
+end
+emptyPlayer.inventory.values = { apple }
+local restored = Providers.build(emptyPlayer, 401)
+assert(#restored == 12 and byAction(restored, "essentials").enabled,
+    "available carried food must restore Essentials on the next build")
+emptyPlayer.foodEaten = 3
+assert(#Providers.build(emptyPlayer, 402) == 11,
+    "losing the last available action must release the sector on the next build")
+assert(next(F.hotbars[2].attachedItems) == nil,
+    "hiding and restoring Essentials must not change saved hotbar assignments")
 print("[RadialReach test] curated shortcuts, stable sectors and native action dispatch passed")
