@@ -52,7 +52,7 @@ function panel:drawPolygon(_, ...)
 end
 function panel:drawTextureScaledAspect(texture, x, y, width, height, alpha, red, green, blue)
     if texture.path == "media/textures/RadialReach/VehicleKey.png"
-        or texture.path == "media/textures/RadialReach/EssentialsPouch.png"
+        or texture.path == "media/textures/RadialReach/EssentialsMultitool.png"
         or texture.path == "media/textures/RadialReach/ZomBoyDevice.png" then
         draws[#draws + 1] = true
         assert(x == 79 and y == 79 and width == 42 and height == 42)

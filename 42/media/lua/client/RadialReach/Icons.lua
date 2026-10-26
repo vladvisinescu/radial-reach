@@ -3,15 +3,11 @@ local Icons = {}
 local LIST = getTexture("media/ui/craftingMenus/Icon_List.png")
 local PAINTED = {
     vehicle = getTexture("media/textures/RadialReach/VehicleKey.png"),
-    essentials = getTexture("media/textures/RadialReach/EssentialsPouch.png"),
+    essentials = getTexture("media/textures/RadialReach/EssentialsMultitool.png"),
     zomboy = getTexture("media/textures/RadialReach/ZomBoyDevice.png"),
 }
 
 function Icons.isPainted(kind) return PAINTED[kind] ~= nil end
-local POUCH_OUTER = { {5, 4}, {19, 4}, {21, 6}, {21, 18},
-    {19, 20}, {5, 20}, {3, 18}, {3, 6} }
-local POUCH_INNER = { {5.8, 6}, {18.2, 6}, {19, 6.8}, {19, 17.2},
-    {18.2, 18}, {5.8, 18}, {5, 17.2}, {5, 6.8} }
 
 function Icons.kind(entry)
     local kind = entry.category or (entry.action == "context" and "context")
@@ -45,16 +41,11 @@ function Icons.draw(panel, kind, x, y, size, color, alpha)
     elseif kind == "context" then
         for row = 0, 2 do rect(4, 5 + row * 6, 16, 2) end
     elseif kind == "essentials" then
-        -- A compact utility pouch: one chamfered outline, flap and clasp.
-        -- Match the 2px stroke weight of the other monochrome categories.
-        local outer, inner = POUCH_OUTER, POUCH_INNER
-        for index = 1, #outer do
-            local nextIndex = index % #outer + 1
-            polygon({ outer[index][1], outer[index][2], outer[nextIndex][1], outer[nextIndex][2],
-                inner[nextIndex][1], inner[nextIndex][2], inner[index][1], inner[index][2] })
-        end
-        rect(5, 10, 5, 1.5); rect(14, 10, 5, 1.5)
-        rect(10.5, 9, 3, 6)
+        -- Folded multitool handles and raised implements if the texture is missing.
+        rect(6, 11, 5, 11); rect(13, 11, 5, 11)
+        polygon({6, 11, 6, 2, 10, 6, 10, 11})
+        rect(14, 3, 2, 8); rect(13, 2, 4, 2)
+        rect(9, 8, 2, 3); rect(8, 7, 4, 2)
     elseif kind == "firstaid" then
         rect(9, 3, 6, 18); rect(3, 9, 18, 6)
     elseif kind == "reload" then

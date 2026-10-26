@@ -1,0 +1,10 @@
+Generated with the built-in image_gen tool by editing the approved pocket multitool option.
+Runtime export: transparent 128 x 128 RGBA PNG, downsampled with Lanczos.
+Runtime asset: 42/media/textures/RadialReach/EssentialsMultitool.png
+
+Use case: precise-object-edit.
+Input image: the existing pocket multitool icon is the edit target.
+Primary request: keep this exact pocket multitool design and add only TWO additional fold-out implements: a small recognizable pair of scissors, slightly open, and a short hooked can/bottle opener.
+Preserve the existing two charcoal handles, their shapes, insets, screws, worn nickel-silver edging, the existing knife blade, existing flat screwdriver, diagonal composition, three-quarter perspective, hand-painted survival-game inventory art style, restrained warm-gray metal palette and upper-left lighting.
+Place the two additional implements in the open space above/alongside the handles, mechanically attached to believable pivots. Fan them apart modestly so all four tools remain distinguishable; do not obscure or replace the knife or screwdriver. Keep the body as the dominant mass and the silhouette compact and readable at a 42-pixel display size. Only two extra implements, no loose tools, no plier head, no extra handles or decorative clutter.
+The whole object must remain fully visible with a small transparent margin. Genuine transparent alpha background. No text, branding, logos, UI frame, circles, ground shadow, glow, background or checkerboard.
