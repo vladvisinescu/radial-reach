@@ -8,6 +8,7 @@ local Options = require "RadialReach/Options"
 local Icons = require "RadialReach/Icons"
 local Motion = require "RadialReach/Motion"
 local Infinity = require "RadialReach/Infinity"
+local Breadcrumbs = require "RadialReach/Breadcrumbs"
 local Sidebar = require "RadialReach/Sidebar"
 local SidebarVisibility = require "RadialReach/SidebarVisibility"
 local Wheel = ISPanelJoypad:derive("RadialReachWheel")
@@ -338,7 +339,7 @@ function Wheel:enter()
     end
     if Session.enter(self.session) then
         if entry.action == "vehicle" then self.vehicleEntries = entry.children end
-        self.centerVisible = self.session.selected ~= nil or self:hasVehicleHints()
+        self.centerVisible = true
         if self.inputMode == "controller" then self:sampleStick() end
         self.notice = nil
         self:rebuildGeometry()
@@ -381,7 +382,7 @@ function Wheel:openVehiclePage()
             self.session.selected, self.session.restored = nil, nil
             self.session.needsCenter, self.session.latched = needsCenter, true
             self.vehicleEntries = entry.children
-            self.centerVisible = self:hasVehicleHints()
+            self.centerVisible = true
             return
         end
     end
@@ -402,7 +403,7 @@ function Wheel:switchWheel()
     end
     self.session.selected, self.session.restored = nil, nil
     self.session.needsCenter, self.session.latched = true, true
-    self.centerVisible, self.notice = self:hasVehicleHints(), nil
+    self.centerVisible, self.notice = #self.session.pages > 1 or self:hasVehicleHints(), nil
     self:rebuildGeometry()
     Motion.page(self.motion, getTimestampMs())
 end
@@ -411,6 +412,7 @@ function Wheel:back()
     self:noteActivity()
     if Session.back(self.session) then
         self.centerVisible = self.session.selected ~= nil
+            or #self.session.pages > 1
             or self:hasVehicleHints()
             or (not self.sidebarMode and #self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
         if self.inputMode == "mouse" then self.session.needsCenter = false end
@@ -459,7 +461,7 @@ function Wheel:confirmSuggestion(dismantle)
     if CenterAction.prepare(self.character, action) then
         if action.children then
             Session.push(self.session, action.children, action.label, "context")
-            self.centerVisible, self.notice = false, nil
+            self.centerVisible, self.notice = true, nil
             if self.inputMode == "mouse" then self.session.needsCenter = false end
             self:rebuildGeometry()
             Motion.page(self.motion, getTimestampMs())
@@ -487,6 +489,7 @@ function Wheel:sampleStick()
     local entry = Session.highlighted(self.session)
     if entry and entry.enabled == false then self.session.selected = nil end
     self.centerVisible = self.session.selected ~= nil
+        or #self.session.pages > 1
         or self:hasVehicleHints()
         or (not self.sidebarMode and #self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
     if self.session.selected ~= previous then
@@ -524,12 +527,13 @@ function Wheel:update()
     if self.firstFrameDrawn then self:gatherSuggestions() end
 end
 
--- Small category marks sit entirely inside the center's upper edge.
+-- Keep category identity in the narrow column to the left of the ancestry rail.
 function Wheel:drawCategory(category)
     if not self.open or not self.centerVisible or self.idleOpacity <= 0 then return end
     local c = self.layoutData.center
-    local y = c - self.layoutData.inner + 26
-    Icons.draw(self, category, c, y, 18, CATEGORY_COLOR, opacity(self, CATEGORY_OPACITY))
+    local radius = self.layoutData.inner - CENTER_RADIUS_INSET
+    Icons.draw(self, category, c - radius * 0.70, c - radius * 0.30,
+        18, CATEGORY_COLOR, opacity(self, CATEGORY_OPACITY))
 end
 
 function Wheel:prerender()
@@ -642,15 +646,18 @@ function Wheel:prerender()
             accent[1], accent[2], accent[3], opacity(self, 0.20))
     end
     if #self.session.pages > 1 then self:drawCategory(current.category) end
-    if self:hasVehicleHints() then
-        local contentRadius = radius - CENTER_BORDER_WIDTH - CENTER_CONTENT_PADDING
+    if #self.session.pages > 1 then
         local engine, hint = self:vehicleEngineEntry()
-        drawCenterText(self, self.notice or (highlighted and highlighted.label) or "Vehicle",
-            center, contentRadius, center - 38, TEXT, 0.94)
-        if engine then
-            drawShortcutHint(self, hint, center, contentRadius, center - 12, true, true)
-        end
-        drawShortcutHint(self, "B: Back", center, contentRadius, center + 24, false)
+        Breadcrumbs.draw(self, self.session.pages, {
+            center = center, radius = radius,
+            opacity = function(alpha) return opacity(self, alpha) end,
+            label = self.notice or (highlighted and (highlighted.displayLabel or highlighted.label)),
+            notice = self.notice,
+            status = not self.notice and selectedStatus or nil,
+            controller = self.inputMode == "controller",
+            canConfirm = highlighted ~= nil and highlighted.enabled ~= false and not self.session.needsCenter,
+            engineHint = engine and hint or nil,
+        })
         return
     end
     if not self.notice and highlighted and highlighted.action == "vehicle" then
@@ -720,6 +727,7 @@ function Wheel:selectMouse(x, y)
         if entry and entry.enabled == false then self.session.selected = nil end
     end
     self.centerVisible = self.session.selected ~= nil
+        or #self.session.pages > 1
         or (not self.sidebarMode and #self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
     if self.session.selected ~= previous then
         self.notice = nil

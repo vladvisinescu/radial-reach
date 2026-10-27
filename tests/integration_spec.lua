@@ -94,6 +94,10 @@ end
 function ISPanelJoypad:drawText(value, x, y, red, green, blue, alpha, font)
     recordText(self, value, x, y, red, green, blue, alpha, "left", font)
 end
+function ISPanelJoypad:drawTextZoomed(value, x, y, zoom, red, green, blue, alpha, font)
+    recordText(self, value, x, y, red, green, blue, alpha, "left", font)
+    self.textRecords[#self.textRecords].zoom = zoom
+end
 function ISPanelJoypad:drawTextRight(value, x, y, red, green, blue, alpha, font)
     recordText(self, value, x, y, red, green, blue, alpha, "right", font)
 end
@@ -542,8 +546,8 @@ controller:onPressButton(Joypad.AButton)
 assert(#wheel.session.pages == 3 and wheel.session.selected == 2,
     "another deliberate confirmation must keep right selected at the next depth")
 F.axisX = 0; wheel:update()
-assert(not wheel.session.selected and not wheel.centerVisible,
-    "letting go of the stick must clear the carried submenu highlight")
+assert(not wheel.session.selected and wheel.centerVisible,
+    "neutral must clear the carried highlight while retaining nested-page ancestry")
 controller:onPressButton(Joypad.AButton)
 assert(wheel.open and #wheel.session.pages == 3,
     "A at neutral must not confirm the previously carried selection")
@@ -953,9 +957,9 @@ for _, draw in ipairs(wheel.textureDraws) do
     if draw.texture == "native-B" then backBadge = draw end
 end
 assert(engineHint and backHint and engineBadge and backBadge
-    and engineHint.font == UIFont.Medium and backHint.font == UIFont.Small
-    and engineHint.alpha > backHint.alpha and engineBadge.width > backBadge.width
-    and engineHint.y < backHint.y, "engine toggle must be larger and brighter than the lower Back hint")
+    and engineHint.font == UIFont.Small and backHint.font == UIFont.Small
+    and engineHint.alpha > backHint.alpha and engineBadge.width == backBadge.width
+    and engineHint.y < backHint.y, "compact vehicle shortcuts must retain the brighter Y action above Back")
 local hintRadius = wheel.layoutData.inner - 4
 for _, draw in ipairs({ engineBadge, backBadge }) do
     for _, corner in ipairs({ { draw.x, draw.y }, { draw.x + draw.width, draw.y },
@@ -1540,8 +1544,9 @@ for _, draw in ipairs(wheel.textureDraws) do
     if draw.width == 18 and draw.height == 18 then categoryMark = draw end
 end
 assert(categoryMark and categoryMark.y < wheel.layoutData.center
-    and categoryMark.y > wheel.layoutData.center - wheel.layoutData.inner,
-    "the parent category mark must remain inside the center's upper edge")
+    and categoryMark.y > wheel.layoutData.center - wheel.layoutData.inner
+    and categoryMark.x + categoryMark.width < wheel.layoutData.center - (wheel.layoutData.inner - 2) * 0.44,
+    "the parent category mark must fit to the left of the ancestry rail")
 assert(categoryMark.red == Theme.gray[1] and categoryMark.green == Theme.gray[2] and categoryMark.blue == Theme.gray[3]
     and math.abs(categoryMark.alpha - 0.40) < 0.001,
     "category marks must use the same muted gray as menu symbols at a softer opacity")
@@ -1561,6 +1566,10 @@ for _, draw in ipairs(wheel.textureDraws) do
     assert(draw.width ~= 18, "neutral must hide category marks together with the center")
 end
 wheel.idleOpacity, wheel.centerVisible = 1, true
+wheel:selectMouse(wheel.layoutData.center, wheel.layoutData.center)
+assert(wheel.centerVisible and not wheel.session.selected,
+    "mouse neutral must retain submenu ancestry without a highlighted action")
+wheel.session.selected = 1
 local balancedAlpha
 for index = 1, 3 do
     options.Appearance:setValue(index)

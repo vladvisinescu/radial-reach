@@ -161,13 +161,24 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   (default) and High visibility. Presets change wheel contrast, warning prominence
   and side-status opacity live, while all individual indicator switches remain
   independent. Balanced uses the standard palette and contrast.
-- Submenus show a small muted warm-gray category mark at 40% opacity inside the upper edge of the center:
+- Submenus keep a compact vertical ancestry stack visible inside the center,
+  including at neutral. The last three page names align six pixels beside a
+  one-pixel vertical line shifted slightly right; both ends meet the center
+  circle. Older ancestors collapse to `…`; long or multiline native labels
+  become bounded single-line text. Ancestors use smaller, muted lettering and
+  the current page is larger and brighter, with two-pixel row gaps. Selected
+  actions and compact status values align below the stack. Controller pages
+  show native A/R2 confirmation glyphs (dimmed until confirmation is ready) and
+  B Back; mouse pages show LMB Confirm / RMB Back. These are informational
+  hints and do not change center-click behavior. Root Y/X suggestions retain
+  their existing layout; seated Vehicle pages also retain their Y engine action.
+- Submenus show a small muted warm-gray category mark at 40% opacity to the left of the ancestry line:
   a painted pocket multitool for Essentials, a cross for First aid, rounds for Reload, a bowl for Food,
   a cigarette for Smoke, a list for Nearby actions and a painted key for Vehicle. The Zom-Boy
   shortcut uses a matching painted wrist computer; all three item icons retain their
   native colors and share the vehicle icon's opacity. These three transparent PNGs
   are exported at 128×128 for the 42-pixel sector icons and 18-pixel center marks.
-  Nested pages inherit their category. The mark hides with the center at neutral, follows the
+  Nested pages inherit their category. The mark stays visible at neutral, follows the
   wheel's idle fade and disappears when the wheel closes. Returning restores the previous page and highlight;
   reopening a visited menu restores its last highlight during that wheel opening.
   A held right-stick direction selects immediately when entering a submenu;
@@ -561,7 +572,7 @@ confusing local development files with the downloaded release.
   away from the car before confirming a choice. Vehicle release must stay inert.
 - Use a controller at 1280×800. Test quick release, root hotbar release action,
   and a right stick already held when opening. Without a suggestion, check
-  that the center is hidden until a sector is selected, then disappears after
+  that the root center is hidden until a sector is selected, then disappears after
   recentering the stick. With a suggestion, check that it returns at neutral.
   Select Essentials, Actions or Vehicle,
   release D-pad left, and confirm the menu with R2. Check left-stick movement
@@ -609,7 +620,12 @@ confusing local development files with the downloaded release.
   wheel and side readout are visible. Check contrast and warning prominence over
   bright and dark scenery; confirm individual indicator switches stay unchanged.
 - Enter Essentials, Food, Nearby actions and Vehicle, including a nested or More actions
-  page. Check the small category icon stays inside the center, clear of labels.
+  page. Check the ancestry and category icon stay inside the center at neutral
+  and while selecting. Check three visible levels, `…` for deeper paths, small
+  ancestor labels, the brighter current page, tight spacing, and a thin line
+  meeting the circle at both ends. Try long/localized labels and item statuses;
+  confirmation/Back hints must fit without overlap. The category mark sits left
+  of the line. Dim confirmation until the existing recenter guard is satisfied.
   Hold the right stick through entry into multiple submenu levels: the same
   direction should select immediately, each level should need a fresh A/R2
   press, and letting go should clear the highlight.
@@ -617,8 +633,8 @@ confusing local development files with the downloaded release.
   keep the stick held during back, try confirming, then recenter and confirm;
   a held stick must not dispatch. Close and reopen to clear navigation memory.
 - While seated, open with D-pad left and V: both should start on Vehicle.
-  On the controller, check the large, bright Y engine hint and the smaller B
-  Back hint fit inside the center at neutral and while selecting a sector.
+  On the controller, check the compact Y engine hint is brighter than B Back
+  and that both fit beside the ancestry and A/R2 hint at neutral and while selecting.
   B should return to the main wheel. Test Y with the engine stopped and running,
   in a passenger seat, and without a usable native engine choice. Confirm that
   D-pad release does not dispatch and a stick held before opening must recenter.
