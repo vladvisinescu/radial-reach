@@ -168,7 +168,7 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   become bounded single-line text. Ancestors use smaller, muted lettering and
   the current page is larger and brighter, with two-pixel row gaps. Selected
   actions and compact status values align below the stack. Controller pages
-  show native A/R2 confirmation glyphs (dimmed until confirmation is ready) and
+  show a native R2 confirmation glyph (dimmed until confirmation is ready) and
   B Back; mouse pages show LMB Confirm / RMB Back. These are informational
   hints and do not change center-click behavior. Root Y/X suggestions retain
   their existing layout; seated Vehicle pages also retain their Y engine action.
@@ -634,7 +634,7 @@ confusing local development files with the downloaded release.
   a held stick must not dispatch. Close and reopen to clear navigation memory.
 - While seated, open with D-pad left and V: both should start on Vehicle.
   On the controller, check the compact Y engine hint is brighter than B Back
-  and that both fit beside the ancestry and A/R2 hint at neutral and while selecting.
+  and that both fit beside the ancestry and R2 hint at neutral and while selecting.
   B should return to the main wheel. Test Y with the engine stopped and running,
   in a passenger seat, and without a usable native engine choice. Confirm that
   D-pad release does not dispatch and a stick held before opening must recenter.

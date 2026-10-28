@@ -97,7 +97,7 @@ function Breadcrumbs.draw(panel, pages, spec)
         end
     end
     if spec.controller then
-        hint({ "AButton", "RTrigger" }, "Confirm", y, spec.canConfirm and 0.82 or 0.25)
+        hint({ "RTrigger" }, "Confirm", y, spec.canConfirm and 0.82 or 0.25)
         y = y + 17
         if spec.engineHint then
             hint({ "YButton" }, spec.engineHint:gsub("^Y:%s*", ""), y, 0.85)

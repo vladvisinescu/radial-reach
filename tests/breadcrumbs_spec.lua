@@ -46,7 +46,9 @@ assert(ancestor.height == 11 and current.height == 14 and current.alpha > ancest
 assert(ancestor.x == current.x and current.x == action.x
     and math.abs(current.x - panel.lines[1].x - 6) < 0.001,
     "all rows must align six pixels from the vertical rail")
-assert(find("/") and find("Confirm") and find("Back") and #panel.icons == 3)
+assert(not find("/") and find("Confirm") and find("Back") and #panel.icons == 2
+    and panel.icons[1].texture == "R2" and panel.icons[2].texture == "B",
+    "confirmation must show only the R2 glyph, with no A badge or separator")
 local line = panel.lines[1]
 assert(math.abs((line.x - center) ^ 2 + (line.y - center) ^ 2 - radius ^ 2) < 0.001
     and math.abs(line.y + line.height / 2 - center) < 0.001,
@@ -68,7 +70,7 @@ for _, height in ipairs({ 14, 20, 28 }) do
     spec.label, spec.canConfirm, spec.engineHint = string.rep("Déverrouiller", 15), true, "Y: Start engine"
     spec.status = { first = { label = "Ammo", value = "12/30" }, second = { label = "Cond", value = "85%" } }
     Breadcrumbs.draw(panel, longPages, spec)
-    assert(#panel.icons == 4 and find("Back"), "status rows must leave room for A/R2, Y and Back")
+    assert(#panel.icons == 3 and find("Back"), "status rows must leave room for R2, Y and Back")
     assert(panel.texts[1].value:sub(-3) == "…" and utf8.len(panel.texts[1].value))
     for index, a in ipairs(panel.texts) do
         for other = index + 1, #panel.texts do
