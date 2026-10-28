@@ -5,6 +5,12 @@ local Motion = require "RadialReach/Motion"
 local function settleOpening(wheel)
     F.now = math.max(F.now, wheel.motion.openStarted + Motion.OPEN_MS)
 end
+local function pressR2(wheel)
+    F.rt = false; wheel:update()
+    F.rt = true; wheel:update()
+    F.rt = false; wheel:update()
+    require("RadialReach/Input").update()
+end
 local rifle = F.item("Base.Rifle", "HandWeapon")
 rifle.ranged, rifle.ammo, rifle.maxAmmo = true, 7, 15
 rifle.chamber, rifle.chambered = true, true
@@ -505,13 +511,13 @@ assert(wheel.open and #wheel.session.pages == 1 and not F.eatCalls,
 controller:onPressButton(Joypad.RBumper)
 assert(#wheel.session.pages == 2 and wheel.session.selected == 3 and wheel.centerVisible
     and not F.eatCalls, "entering must select Food in the held direction without dispatching it")
-controller:onPressButton(Joypad.AButton)
+pressR2(wheel)
 assert(#wheel.session.pages == 3 and not F.eatCalls, "Food opens its carried-item page")
-controller:onPressButton(Joypad.AButton)
+pressR2(wheel)
 assert(#wheel.session.pages == 4 and not F.eatCalls, "a food item opens portion choices")
 F.axisX, F.axisY = 0, -1
 wheel:update()
-controller:onPressButton(Joypad.AButton)
+pressR2(wheel)
 assert(not wheel.open and F.eatCalls == 1 and F.buttonsActive,
     "only a fresh confirmation on a portion may eat and close the wheel")
 
@@ -543,6 +549,9 @@ controller:onReleaseLeft()
 assert(#wheel.session.pages == 2 and wheel.open,
     "D-pad release must not confirm a carried submenu selection")
 controller:onPressButton(Joypad.AButton)
+assert(#wheel.session.pages == 2 and wheel.session.selected == 3,
+    "A must not enter a highlighted submenu even with a carried selection")
+pressR2(wheel)
 assert(#wheel.session.pages == 3 and wheel.session.selected == 2,
     "another deliberate confirmation must keep right selected at the next depth")
 F.axisX = 0; wheel:update()
@@ -783,10 +792,17 @@ controller:onPressLeft()
 wheel = F.joypad.focus
 F.axisY = -1; wheel:update()
 controller:onPressButton(Joypad.AButton)
+assert(wheel.open and F.joypad.focus == wheel and F.hotbars[0].equips == equips + 3,
+    "A must not equip a highlighted root item or release wheel focus")
+local ignoredAReleases = nativeButtonReleases
+controller:onReleaseButton(Joypad.AButton)
+assert(nativeButtonReleases == ignoredAReleases,
+    "an ignored wheel A press must still consume its gameplay release")
+pressR2(wheel)
 controller:onReleaseLeft()
 assert(not wheel.open and F.hotbars[0].equips == equips + 4 and F.hotbars[0].equipped == crowbar
     and not F.joypad.focus and F.buttonsActive,
-    "A must equip the selected hotbar item directly and return focus to gameplay")
+    "R2 must equip the selected hotbar item directly and return focus to gameplay")
 
 local contextCalls, contextBuilds, lastNativeMenu = 0, 0, nil
 local contextObject = {}
@@ -838,6 +854,9 @@ assert(contextCalls == 1, "inherited stick input must not activate a context opt
 F.axisY = 0; wheel:update()
 F.axisY = -1; wheel:update()
 controller:onPressButton(Joypad.AButton)
+assert(wheel.open and contextCalls == 1 and F.joypad.focus == wheel,
+    "A must not execute a highlighted native context action")
+pressR2(wheel)
 assert(contextCalls == 2 and not F.joypad.focus and F.buttonsActive,
     "explicit controller confirmation must dispatch the native context action and restore gameplay")
 
@@ -905,8 +924,11 @@ assert(#wheel.session.pages == 2 and F.joypad.focus == wheel,
 F.axisX, F.axisY = 0, 0; wheel:update()
 F.axisY = -1; wheel:update()
 controller:onPressButton(Joypad.AButton)
+assert(wheel.open and vehicleCalls == 1,
+    "A must not execute a highlighted native vehicle action")
+pressR2(wheel)
 assert(vehicleCalls == 2 and not wheel.open and not F.joypad.focus,
-    "A must explicitly confirm a native vehicle action")
+    "R2 must explicitly confirm a native vehicle action")
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
 assert(wheel.open and wheel.vehicleAtOpen == vehicle and #wheel.session.pages == 2
@@ -1105,7 +1127,7 @@ assert(wheel.open and centerCalls == 1, "R1 with no sector selected must leave t
 F.rt = false; wheel:update()
 F.rt = true; wheel:update()
 assert(wheel.open and centerCalls == 1,
-    "R2 with no sector selected must leave the center action to neutral-stick A")
+    "R2 with no sector selected must leave the center action to its Y shortcut")
 F.rt = false; wheel:update()
 controller:onPressButton(Joypad.AButton)
 assert(wheel.open and centerCalls == 1,
@@ -1672,6 +1694,9 @@ F.axisX, F.axisY = 0, 0
 wheel:sampleStick()
 F.axisX, F.axisY = 0, -1
 releaseController:onPressButton(Joypad.AButton)
+assert(sidebarCalls == 0 and wheel.open and F.joypad.focus == wheel,
+    "A must not activate a highlighted sidebar action after recentering")
+pressR2(wheel)
 assert(sidebarCalls == 1 and not wheel.open and F.joypad.focus == nativeWindow
     and F.buttonsActive, "sidebar confirmation must close first and preserve native window focus")
 releaseController:onReleaseButton(Joypad.AButton)

@@ -19,8 +19,9 @@ For controller input, use only the right stick for selection; preserve deliberat
 confirmation, release/latch behavior, back/cancel, gameplay focus and 1280x800
 readability. Plain V opens the mouse wheel: click to enter/confirm, right-click
 to return and Escape to cancel. Keep the wheel free of text and controls outside
-the ring. A suggested action may fill the center; mouse click or neutral-stick
-A confirms it, while selected sectors keep their normal A action. Recheck the
+the ring. A suggested action may fill the center; mouse click confirms it.
+Controller suggestions use Y/X; R2 confirms selected sectors. A must not confirm
+while the wheel is open. Recheck the
 suggestion before dispatch and keep optional mod actions optional. Shift+V passes
 to vanilla. Keep native Vehicle choices inside the wheel when available. Do not
 add other deferred contextual gameplay systems without a product decision.

@@ -790,9 +790,6 @@ function Wheel:onJoypadDown(button)
     elseif button == Joypad.RBumper then
         if SidebarVisibility.active(self.playerNum) then self:switchWheel()
         else self:sampleStick(); self:confirm() end
-    elseif button == Joypad.AButton then
-        self:sampleStick()
-        if self.session.selected then self:confirm() end
     elseif button == Joypad.BButton or button == Joypad.LBumper then
         self:back()
     elseif button == Joypad.XButton then self:confirmSuggestion(true) end

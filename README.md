@@ -313,7 +313,7 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   controls use More pages. Native visibility and disabled states determine the
   choices, and actions are rechecked on confirmation. Opening a native window
   closes the wheel first and preserves the window's controller focus.
-  The sidebar wheel latches open on D-pad release and uses explicit A/R2
+  The sidebar wheel latches open on D-pad release and uses explicit R2
   confirmation. B backs out of submenus, then returns from the sidebar root to
   equipment; another B closes the equipment root. Each wheel switch requires
   the right stick to recenter. Y/X suggestions belong to the equipment wheel.
@@ -369,13 +369,13 @@ Controller input:
    left to use it immediately. A stick already held when the wheel opens must
    return to center before it can select anything.
 3. Selecting a menu sector keeps the wheel open on D-pad release. Press R2 to
-   enter the menu or confirm a highlighted item inside it. A also confirms.
+   enter the menu or confirm a highlighted item inside it. A is ignored while the wheel is open.
    With the sidebar wheel enabled, R1 switches wheels; otherwise R1 confirms. Y (or the console's equivalent face button)
    uses an available suggested action, including with the stick at neutral.
 4. B returns one level, or closes at the root. X at the root dismantles an
    eligible electrical/carpentry object, or opens a filtered chooser when several qualify.
 5. Keep the right stick held to select in the same direction through submenus;
-   press A/R2 again to enter or confirm each choice. Letting go clears that
+   press R2 again to enter or confirm each choice. Letting go clears that
    selection. Recenter after returning to a parent menu. Moving the left stick
    closes the wheel and restores movement. Start
    and Back continue to their normal game behavior.
@@ -396,7 +396,7 @@ Mac keyboard/mouse input:
    closes it at any depth.
 
 R1/R2 bindings remain prototype controls for Deck testing. Check sidebar wheel
-switching, stick recentering, D-pad release without activation, A/R2 confirmation,
+switching, stick recentering, D-pad release without activation, R2 confirmation,
 B navigation, native window focus, furniture modes, Map/Minimap, and restoring
 the sidebar when the option is disabled. At 1280×800, check the bottom-left
 weapon card, ammo changes while firing/reloading, two-handed and off-hand items,
@@ -627,7 +627,7 @@ confusing local development files with the downloaded release.
   confirmation/Back hints must fit without overlap. The category mark sits left
   of the line. Dim confirmation until the existing recenter guard is satisfied.
   Hold the right stick through entry into multiple submenu levels: the same
-  direction should select immediately, each level should need a fresh A/R2
+  direction should select immediately, each level should need a fresh R2
   press, and letting go should clear the highlight.
   Return and reenter: the page and last highlight should return. With a controller,
   keep the stick held during back, try confirming, then recenter and confirm;

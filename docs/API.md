@@ -36,7 +36,8 @@ provider/action and never break other registrations.
 Leaf `suggestionPriority` is optional and finite. Highest available extension
 priority wins, deterministic by action ordering/ID on ties. RV entry/exit keeps
 its existing priority; extension suggestions precede remaining built-in hints.
-Neutral-stick A or mouse center confirmation uses existing focus and dispatch.
+Controller suggestions use the existing Y/X shortcuts and focus/dispatch path.
+A does not confirm wheel entries; R2 confirms the selected sector.
 
 Extensions share one root gateway: borrow one unassigned hotbar sector or append
 exactly one sector when all slots are assigned. No assigned item is replaced.
