@@ -4,9 +4,9 @@ local Motion = require "RadialReach/Motion"
 local motion = {}
 assert(Motion.openOpacity(motion, 0) == 1)
 Motion.open(motion, 0)
-assert(Motion.openOpacity(motion, 0) == 0.65,
-    "opening must begin at 65% opacity")
-assert(Motion.openOpacity(motion, 150) == 0.825,
+assert(Motion.openOpacity(motion, 0) == 0.40,
+    "opening must begin at 40% opacity")
+assert(Motion.openOpacity(motion, 150) == 0.70,
     "opening must retain its smoothstep midpoint")
 assert(Motion.openOpacity(motion, 300) == 1 and Motion.openOpacity(motion, 10000) == 1,
     "opening must settle completely in 300ms")

@@ -239,7 +239,7 @@ assert(wheel and wheel.isRadialReachWheel and not F.buttonsActive)
 assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
     and wheel.y + wheel.height <= 800, "the wheel must fit the entire Steam Deck viewport")
 wheel:prerender()
-assert(math.abs(wheel.drawing[1].alpha - 0.92 * 0.65) < 0.001,
+assert(math.abs(wheel.drawing[1].alpha - 0.92 * 0.40) < 0.001,
     "opening must fade the rendered wheel without hiding its first frame")
 local openingIcon = wheel.textureDraws[1]
 local openingX, openingY = openingIcon.x, openingIcon.y

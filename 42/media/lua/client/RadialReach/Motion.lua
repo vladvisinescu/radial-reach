@@ -10,7 +10,7 @@ function Motion.open(state, now)
 end
 
 function Motion.openOpacity(state, now)
-    return state.openStarted and 0.65 + 0.35 * progress(now, state.openStarted, Motion.OPEN_MS) or 1
+    return state.openStarted and 0.40 + 0.60 * progress(now, state.openStarted, Motion.OPEN_MS) or 1
 end
 
 return Motion
