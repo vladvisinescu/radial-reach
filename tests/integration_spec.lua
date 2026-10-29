@@ -248,9 +248,9 @@ settleOpening(wheel)
 wheel.drawing, wheel.textureDraws, wheel.drawnTexts, wheel.textRecords = {}, {}, {}, {}
 wheel:prerender()
 local settledIcon = wheel.textureDraws[1]
-assert(math.abs((openingX - settledIcon.x) ^ 2 + (openingY - settledIcon.y) ^ 2 - 9) < 0.001
+assert(openingX == settledIcon.x and openingY == settledIcon.y
     and wheel.geometry == geometry,
-    "opening must settle sector content by three pixels without moving cached hit geometry")
+    "opening must keep sector content and cached hit geometry fixed")
 local sectorDrawCount = #wheel.drawing
 assert(#wheel.drawing <= 200, "cached radial and center geometry must keep active draw calls bounded")
 assert(wheel.drawing[1].alpha == 0.92
@@ -288,23 +288,19 @@ do
     end
     wheel.session.selected = 1
     wheel:prerender()
-    F.now = F.now + Motion.SELECTION_MS
-    wheel:prerender()
     wheel.session.selected = second
-    wheel:prerender()
-    F.now = F.now + Motion.SELECTION_MS / 2
     wheel.drawing = {}
     wheel:prerender()
     local rimFaces = 0
     for _, draw in ipairs(wheel.drawing) do
         if draw.red == Theme.green[1] and draw.green == Theme.green[2] then
-            assert(math.abs(draw.alpha - 0.475) < 0.001,
-                "both selection rims must crossfade with the sector tint")
+            assert(draw.alpha == 0.95,
+                "the selected rim must appear at full opacity immediately")
             rimFaces = rimFaces + 1
         end
     end
-    assert(rimFaces == #wheel.geometry[1].selectionRimFaces + #wheel.geometry[second].selectionRimFaces
-        and wheel.session.selected == second, "visual blending must not delay the actual selection")
+    assert(rimFaces == #wheel.geometry[second].selectionRimFaces
+        and wheel.session.selected == second, "only the current sector must have a selection rim")
     wheel.session.selected = nil
     wheel.drawing = {}
     wheel:prerender()
@@ -323,19 +319,11 @@ F.now = idleOpenedMs + 5000
 wheel:update()
 assert(wheel.open and wheel.idleOpacity == 1,
     "the wheel must remain fully visible through five seconds of inactivity")
-F.now = idleOpenedMs + 5350
-wheel:update()
-assert(wheel.open and math.abs(wheel.idleOpacity - 0.5) < 0.001,
-    "the idle fade must take longer than an instant close")
-wheel.drawing = {}
-wheel:prerender()
-assert(math.abs(wheel.drawing[1].alpha - 0.46) < 0.001,
-    "the whole wheel must fade together")
 F.axisY = -1
-F.now = idleOpenedMs + 5360
+F.now = idleOpenedMs + 5000
 wheel:update()
 assert(wheel.open and wheel.idleOpacity == 1 and wheel.session.selected
-    and wheel.centerVisible, "right-stick selection must show the center and cancel the fade")
+    and wheel.centerVisible, "right-stick selection must show the center and reset the idle timeout")
 wheel.drawing = {}
 wheel:prerender()
 local centerStart = #wheel.drawing - #wheel.centerFaces * 2 + 1
@@ -344,7 +332,7 @@ assert(wheel.drawing[centerStart].alpha == 0.97
     and wheel.drawing[centerStart + 1].alpha == 0.20,
     "selection must reveal the dark center with a subtle green border")
 F.axisY = 0
-F.now = idleOpenedMs + 5370
+F.now = idleOpenedMs + 5010
 wheel:update()
 assert(not wheel.centerVisible and not wheel.session.selected,
     "the center must disappear when the right stick returns to neutral")
@@ -354,7 +342,7 @@ assert(#wheel.drawing == sectorDrawCount, "neutral input must leave only the whe
 F.now = idleOpenedMs + 11071
 wheel:update()
 assert(not wheel.open and not F.joypad.focus and F.buttonsActive,
-    "inactivity must close the wheel after the fade and restore gameplay focus")
+    "inactivity must close the wheel without a fade and restore gameplay focus")
 controller:onReleaseLeft()
 F.axisY = 0
 

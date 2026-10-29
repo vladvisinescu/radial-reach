@@ -2,37 +2,14 @@ local root = (... and ... ~= "") and ... or "."
 assert(loadfile(root .. "/tests/support.lua"))(root)
 local Motion = require "RadialReach/Motion"
 local motion = {}
-assert(Motion.openOpacity(motion, 0) == 1 and Motion.iconOffset(motion, 0) == 0)
+assert(Motion.openOpacity(motion, 0) == 1)
 Motion.open(motion, 0)
-assert(Motion.openOpacity(motion, 0) == 0.65 and Motion.iconOffset(motion, 0) == 3,
-    "opening must begin readable with only a tiny content offset")
-assert(Motion.openOpacity(motion, 60) > 0.65 and Motion.openOpacity(motion, 60) < 1
-    and Motion.iconOffset(motion, 60) == 1.5)
-assert(Motion.openOpacity(motion, 120) == 1 and Motion.iconOffset(motion, 120) == 0
-    and Motion.iconOffset(motion, 10000) == 0,
-    "opening must settle completely without ongoing motion")
-assert(Motion.pageOpacity(motion, 0) == 1)
-Motion.page(motion, 100)
-assert(Motion.iconOffset(motion, 100) == 3 and Motion.iconOffset(motion, 150) == 1.5
-    and Motion.iconOffset(motion, 200) == 0,
-    "navigation during opening must stay within three pixels and settle on time")
-assert(Motion.pageOpacity(motion, 100) == 0.75
-    and Motion.pageOpacity(motion, 150) > 0.75
-    and Motion.pageOpacity(motion, 200) == 1,
-    "page fades must finish in 100ms with no ongoing animation")
-assert(next(Motion.selection(motion, 1, 200)) == nil)
-assert(math.abs(Motion.selection(motion, 1, 240)[1] - 0.5) < 0.001)
-assert(Motion.selection(motion, 1, 280)[1] == 1)
-local previous = Motion.selection(motion, 2, 280)
-assert(previous[1] == 1 and not previous[2])
-local middle = Motion.selection(motion, 2, 320)
-assert(middle[1] == 0.5 and middle[2] == 0.5,
-    "selection tint must transfer smoothly without changing selection state")
-assert(Motion.selection(motion, 2, 360)[2] == 1)
-assert(next(Motion.selection(motion, nil, 361)) == nil,
-    "neutral must clear selection visuals immediately")
-Motion.page(motion, 400)
-assert(motion.selected == nil and motion.from == nil)
+assert(Motion.openOpacity(motion, 0) == 0.65,
+    "opening must begin at 65% opacity")
+assert(Motion.openOpacity(motion, 150) == 0.825,
+    "opening must retain its smoothstep midpoint")
+assert(Motion.openOpacity(motion, 300) == 1 and Motion.openOpacity(motion, 10000) == 1,
+    "opening must settle completely in 300ms")
 
 getTexture = function(path) return { path = path } end
 local Icons = require "RadialReach/Icons"

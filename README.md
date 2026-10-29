@@ -69,7 +69,7 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   sharing a generic arrow; actual items keep their native textures.
   Narrow gaps separate darker, more opaque charcoal sectors. The selected or
   hovered sector has a subtle sage tint and a three-pixel sage outer rim; the
-  tint settles over 80 ms without changing icon size or delaying input.
+  tint updates immediately without changing icon size or delaying input.
   A small sage diamond near the inner rim marks a hotbar item held in either
   hand. A faint amber arc just outside the sector's full outer edge flags low
   loaded ammo (25% or less, including a chambered round), low drainable or radio
@@ -85,15 +85,12 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   the inner curve with 18 pixels of padding inside the border; the condition
   bar shares that inset. The palette uses warm charcoal (#282828), ivory
   (#EBDBB2), warm gray (#928374), sage (#A6AD76), amber (#E5A04B) and soft red
-  (#E06C5F). Opening uses a 120 ms fade from 65% to full opacity. Menu entry
-  and back use a 100 ms fade from 75% to full opacity. Sector icons and labels
-  settle inward by three pixels during those fades; the ring and hit targets
-  stay fixed. Selection tint and its sage rim blend over 80 ms.
-  These transitions affect presentation only; native actions and confirmation
-  never wait for them.
+  (#E06C5F). Opening uses a 300 ms fade from 65% to full opacity.
+  This is the only wheel animation. Icons and labels stay fixed; submenu changes,
+  selection tint and the sage rim update immediately. Native actions and
+  confirmation never wait for the opening fade.
   After five seconds without pointer or right-stick movement or a menu action,
-  the wheel fades out over 0.7 seconds and closes. Moving the pointer or right
-  stick during the fade brings it back to full opacity.
+  the wheel closes immediately.
   The center shows selected-sector details while an active sector is selected.
   At neutral, it shows a suggested action when one is available; otherwise it
   disappears.
@@ -179,7 +176,7 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   native colors and share the vehicle icon's opacity. These three transparent PNGs
   are exported at 128×128 for the 42-pixel sector icons and 18-pixel center marks.
   Nested pages inherit their category. The mark stays visible at neutral, follows the
-  wheel's idle fade and disappears when the wheel closes. Returning restores the previous page and highlight;
+  wheel's opacity and disappears when the wheel closes. Returning restores the previous page and highlight;
   reopening a visited menu restores its last highlight during that wheel opening.
   A held right-stick direction selects immediately when entering a submenu;
   each level still needs a fresh confirmation. Returning to a parent waits for
@@ -600,8 +597,8 @@ confusing local development files with the downloaded release.
   Compare the muted idle sectors with the selected sector and check that the
   center's item name, larger ammo values and faint sage border remain
   legible at 1280×800. Leave the wheel idle for five seconds and check that it
-  fades out smoothly; move the pointer or right stick during the fade and
-  check that it remains open at full opacity.
+  closes immediately. Move the pointer or right stick before the timeout and
+  check that it resets the five-second delay.
   Hold a slotted weapon, then put it away: its sage diamond should appear and
   disappear. Check that an almost empty gun, a badly worn weapon and a
   nearly drained flashlight or radio gain a faint curved amber mark along the
@@ -610,9 +607,9 @@ confusing local development files with the downloaded release.
 - Check the darker wheel over bright grass, snow and dark interiors. Compare
   the shared Essentials, First aid, Reload, Food, Smoke, Actions, Vehicle and nested-menu symbols with actual item
   textures. Icons should keep their 42-pixel size when selected. Move quickly
-  between sectors: the sage rim must respond immediately while the tint settles.
-  Enter and return through menus: the brief page fade must never delay input,
-  restart the idle timer on its own or leave a category mark after closing.
+  between sectors: the sage rim and tint must both respond immediately.
+  Enter and return through menus: contents must switch immediately without
+  fading or moving, or leaving a category mark after closing.
   Check ammo in the center against supporting condition values. Compare ordinary,
   low and empty ammo; verify matching ivory/amber/red side text and icons on both
   sides of the character, and amber low health versus red critical health.

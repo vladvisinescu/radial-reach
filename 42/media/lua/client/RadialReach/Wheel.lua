@@ -21,7 +21,6 @@ local SELECTION_RIM_WIDTH = 3
 local SECTOR_ICON_SIZE = 42
 local WARNING_ARC_FACETS = 6
 local IDLE_TIMEOUT_MS = 5000
-local IDLE_FADE_MS = 700
 local GREEN, ORANGE = Theme.green, Theme.orange
 local TEXT, DETAIL = Theme.light1, Theme.light3
 local CATEGORY_COLOR = Theme.gray
@@ -29,7 +28,7 @@ local CATEGORY_OPACITY = 0.40
 
 local function opacity(wheel, alpha)
     return math.min(1, alpha * Options.visual().contrast) * wheel.idleOpacity
-        * (wheel.openOpacity or 1) * (wheel.pageOpacity or 1)
+        * (wheel.openOpacity or 1)
 end
 
 local function centerSpan(center, radius, y)
@@ -311,13 +310,8 @@ end
 
 function Wheel:updateIdleFade()
     if not self.open then return end
-    local fadeElapsed = getTimestampMs() - self.lastActivityMs - IDLE_TIMEOUT_MS
-    if fadeElapsed <= 0 then
-        self.idleOpacity = 1
-    elseif fadeElapsed >= IDLE_FADE_MS then
+    if getTimestampMs() - self.lastActivityMs > IDLE_TIMEOUT_MS then
         self:close()
-    else
-        self.idleOpacity = 1 - fadeElapsed / IDLE_FADE_MS
     end
 end
 
@@ -343,7 +337,6 @@ function Wheel:enter()
         if self.inputMode == "controller" then self:sampleStick() end
         self.notice = nil
         self:rebuildGeometry()
-        Motion.page(self.motion, getTimestampMs())
     end
 end
 
@@ -405,7 +398,6 @@ function Wheel:switchWheel()
     self.session.needsCenter, self.session.latched = true, true
     self.centerVisible, self.notice = #self.session.pages > 1 or self:hasVehicleHints(), nil
     self:rebuildGeometry()
-    Motion.page(self.motion, getTimestampMs())
 end
 
 function Wheel:back()
@@ -418,7 +410,6 @@ function Wheel:back()
         if self.inputMode == "mouse" then self.session.needsCenter = false end
         self.notice = nil
         self:rebuildGeometry()
-        Motion.page(self.motion, getTimestampMs())
     elseif self.sidebarMode then
         self:switchWheel()
     else
@@ -464,7 +455,6 @@ function Wheel:confirmSuggestion(dismantle)
             self.centerVisible, self.notice = true, nil
             if self.inputMode == "mouse" then self.session.needsCenter = false end
             self:rebuildGeometry()
-            Motion.page(self.motion, getTimestampMs())
             return
         end
         self:close()
@@ -540,16 +530,13 @@ function Wheel:prerender()
     if not self.open or self.idleOpacity <= 0 then return end
     local now = getTimestampMs()
     self.openOpacity = Motion.openOpacity(self.motion, now)
-    self.pageOpacity = Motion.pageOpacity(self.motion, now)
-    local iconOffset = Motion.iconOffset(self.motion, now)
-    local weights = Motion.selection(self.motion, self.session.selected, now)
     local layout = self.layoutData
     local entries = Session.page(self.session).entries
     local selectedStatus
     for index, entry in ipairs(entries) do
         local enabled = entry.enabled ~= false
         local selected = enabled and index == self.session.selected
-        local weight = weights[index] or 0
+        local weight = selected and 1 or 0
         local fill = {}
         for channel = 1, 3 do
             fill[channel] = Theme.dark1[channel]
@@ -567,10 +554,7 @@ function Wheel:prerender()
                     face[7], face[8], GREEN[1], GREEN[2], GREEN[3], opacity(self, 0.95 * weight))
             end
         end
-        -- Move only sector content by three pixels; cached ring geometry and
-        -- hit targets stay fixed throughout opening and page changes.
-        local iconX = point.x + point.radialX * iconOffset
-        local iconY = point.y + point.radialY * iconOffset
+        local iconX, iconY = point.x, point.y
         if not enabled and entry.placeholder then
             self:drawTextCentre(entry.placeholder, iconX, iconY - 8,
                 Theme.gray[1], Theme.gray[2], Theme.gray[3],
