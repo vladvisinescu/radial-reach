@@ -89,7 +89,7 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   This is the only wheel animation. Icons and labels stay fixed; submenu changes,
   selection tint and the sage rim update immediately. Native actions and
   confirmation never wait for the opening fade.
-  After five seconds without pointer or right-stick movement or a menu action,
+  After ten seconds without pointer or right-stick movement or a menu action,
   the wheel closes immediately.
   The center shows selected-sector details while an active sector is selected.
   At neutral, it shows a suggested action when one is available; otherwise it
@@ -596,9 +596,9 @@ confusing local development files with the downloaded release.
   center disk against a bright scene and verify the text is readable without glow.
   Compare the muted idle sectors with the selected sector and check that the
   center's item name, larger ammo values and faint sage border remain
-  legible at 1280×800. Leave the wheel idle for five seconds and check that it
+  legible at 1280×800. Leave the wheel idle for ten seconds and check that it
   closes immediately. Move the pointer or right stick before the timeout and
-  check that it resets the five-second delay.
+  check that it resets the ten-second delay.
   Hold a slotted weapon, then put it away: its sage diamond should appear and
   disappear. Check that an almost empty gun, a badly worn weapon and a
   nearly drained flashlight or radio gain a faint curved amber mark along the

@@ -315,12 +315,12 @@ assert(not wheel.open and not F.joypad.focus and F.buttonsActive and F.hotbars[0
 controller:onPressLeft()
 wheel = F.joypad.focus
 local idleOpenedMs = F.now
-F.now = idleOpenedMs + 5000
+F.now = idleOpenedMs + 10000
 wheel:update()
 assert(wheel.open and wheel.idleOpacity == 1,
-    "the wheel must remain fully visible through five seconds of inactivity")
+    "the wheel must remain fully visible through ten seconds of inactivity")
 F.axisY = -1
-F.now = idleOpenedMs + 5000
+F.now = idleOpenedMs + 10000
 wheel:update()
 assert(wheel.open and wheel.idleOpacity == 1 and wheel.session.selected
     and wheel.centerVisible, "right-stick selection must show the center and reset the idle timeout")
@@ -332,14 +332,14 @@ assert(wheel.drawing[centerStart].alpha == 0.97
     and wheel.drawing[centerStart + 1].alpha == 0.20,
     "selection must reveal the dark center with a subtle green border")
 F.axisY = 0
-F.now = idleOpenedMs + 5010
+F.now = idleOpenedMs + 10010
 wheel:update()
 assert(not wheel.centerVisible and not wheel.session.selected,
     "the center must disappear when the right stick returns to neutral")
 wheel.drawing = {}
 wheel:prerender()
 assert(#wheel.drawing == sectorDrawCount, "neutral input must leave only the wheel sectors visible")
-F.now = idleOpenedMs + 11071
+F.now = idleOpenedMs + 20011
 wheel:update()
 assert(not wheel.open and not F.joypad.focus and F.buttonsActive,
     "inactivity must close the wheel without a fade and restore gameplay focus")
