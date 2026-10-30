@@ -48,7 +48,7 @@ local function pages(entries)
     local first, rest = {}, {}
     for index = 1, 7 do first[index] = entries[index] end
     for index = 8, #entries do rest[#rest + 1] = entries[index] end
-    first[8] = { label = "More vehicle actions", children = pages(rest) }
+    first[8] = { label = "More vehicle actions", navigation = "more", children = pages(rest) }
     return first
 end
 

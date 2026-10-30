@@ -21,8 +21,12 @@ for _, entry in ipairs({
     {action = "foodMenu"}, {action = "foodPortions"}, {action = "reload"},
     {action = "firstaid"}, {action = "extensionRoot"}, {action = "extensionMenu"},
 }) do
-    assert(Providers.opensMenu(entry) and Icons.kind(entry, Providers.opensMenu(entry)) == "more",
-        "static, dynamic and optional provider menus must share ellipsis styling")
+    assert(Providers.opensMenu(entry) and Icons.kind(entry) ~= "more",
+        "opening a submenu must not imply overflow styling")
+end
+for _, label in ipairs({"More vehicle actions", "More actions", "More items", "More extensions"}) do
+    assert(Icons.kind({label = label, navigation = "more", category = "vehicle", texture = {}}) == "more",
+        "explicit overflow must take priority over category artwork and textures")
 end
 for _, entry in ipairs({{action = "equipment"}, {action = "food"}, {action = "smoke"},
     {action = "sidebar"}, {enabled = false, slot = 1}}) do

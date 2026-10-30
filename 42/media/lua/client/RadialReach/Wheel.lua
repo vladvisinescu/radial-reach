@@ -533,13 +533,13 @@ function Wheel:prerender()
     local entries = Session.page(self.session).entries
     local selectedStatus
     for index, entry in ipairs(entries) do
-        local submenu = Providers.opensMenu(entry)
-        local kind = Icons.kind(entry, submenu)
+        local overflow = entry.navigation == "more"
+        local kind = Icons.kind(entry)
         local enabled = entry.enabled ~= false
         local selected = enabled and index == self.session.selected
         local weight = selected and 1 or 0
         local fill = {}
-        local base = submenu and Theme.dark0 or Theme.dark1
+        local base = overflow and Theme.dark0 or Theme.dark1
         for channel = 1, 3 do
             fill[channel] = base[channel]
                 + (Theme.selection[channel] - base[channel]) * weight

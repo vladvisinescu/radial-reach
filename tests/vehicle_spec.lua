@@ -28,7 +28,7 @@ ISVehicleMenu = {
         menu:clear()
         if F.failBuild then error("native build failed") end
         if F.many then
-            for index = 1, 10 do menu:addSlice("Vehicle " .. index, nil, action, vehicle, index) end
+            for index = 1, F.manyCount or 10 do menu:addSlice("Vehicle " .. index, nil, action, vehicle, index) end
         else
             menu:addSlice(F.label or "Start engine", nil, F.callback or action,
                 vehicle, "fresh", nil, F.argument or "first")
@@ -81,6 +81,27 @@ assert(#entries == 8 and entries[8].label == "More vehicle actions"
 assert(Vehicle.prepare(player, entries[8].children[1]))
 Vehicle.execute(entries[8].children[1])
 assert(received.first == 8, "pagination must retain the original native slice index")
+for _, count in ipairs({8, 9, 15, 16}) do
+    F.manyCount = count
+    local page, seen = Vehicle.entries(player), 0
+    while page do
+        assert(#page <= 8, "vehicle page limits must remain unchanged")
+        local more
+        for _, entry in ipairs(page) do
+            if entry.children then
+                assert(entry.navigation == "more", "every generated vehicle overflow must be explicitly marked")
+                more = entry.children
+            else
+                seen = seen + 1
+                assert(entry.vehicleIndex == seen, "overflow preserves the order and identity of native actions")
+            end
+        end
+        if seen < count then assert(more, "overflow is required above the page limit") end
+        page = more
+    end
+    assert(seen == count, "pagination must preserve every native choice at each boundary")
+end
+F.manyCount = nil
 local exitCalls = 0
 ISVehicleMenu.onExit = function(current) assert(current == player); exitCalls = exitCalls + 1 end
 F.includeExit = true

@@ -9,13 +9,13 @@ local PAINTED = {
 
 function Icons.isPainted(kind) return PAINTED[kind] ~= nil end
 
-function Icons.kind(entry, submenu)
-    if submenu then return "more" end
+function Icons.kind(entry)
+    if entry.navigation == "more" then return "more" end
     local kind = entry.category or (entry.action == "context" and "context")
         or (entry.action == "zomboy" and "zomboy")
     if kind == "food" or kind == "context" or kind == "vehicle" or kind == "essentials"
         or kind == "firstaid" or kind == "reload" or kind == "smoke" or kind == "zomboy" then return kind end
-    return entry.navigation == "more" and "more" or nil
+    return nil
 end
 
 function Icons.draw(panel, kind, x, y, size, color, alpha)

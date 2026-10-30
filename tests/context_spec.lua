@@ -78,7 +78,8 @@ F.options = function()
     return result
 end
 entries = Context.entries(player)
-assert(#entries == 8 and entries[8].label == "More actions" and #entries[8].children == 3,
+assert(#entries == 8 and entries[8].label == "More actions" and entries[8].navigation == "more"
+    and #entries[8].children == 3,
     "large native menus must remain reachable through compact radial pages")
 assert(Context.prepare(player, entries[8].children[1]))
 Context.execute(player, entries[8].children[1])

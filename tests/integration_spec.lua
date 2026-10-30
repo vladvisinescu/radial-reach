@@ -242,13 +242,13 @@ assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
 wheel:prerender()
 assert(math.abs(wheel.drawing[1].alpha - 0.92 * 0.40) < 0.001,
     "opening must fade the rendered wheel without hiding its first frame")
-local openingIcon = wheel.rects[1]
+local openingIcon = wheel.textureDraws[1]
 local openingX, openingY = openingIcon.x, openingIcon.y
 local geometry = wheel.geometry
 settleOpening(wheel)
 wheel.drawing, wheel.textureDraws, wheel.drawnTexts, wheel.textRecords, wheel.rects = {}, {}, {}, {}, {}
 wheel:prerender()
-local settledIcon = wheel.rects[1]
+local settledIcon = wheel.textureDraws[1]
 assert(openingX == settledIcon.x and openingY == settledIcon.y
     and wheel.geometry == geometry,
     "opening must keep sector content and cached hit geometry fixed")
@@ -257,8 +257,15 @@ assert(#wheel.drawing <= 200, "cached radial and center geometry must keep activ
 assert(wheel.drawing[1].alpha == 0.92
     and wheel.drawing[5].alpha == 0.12 and not wheel.centerVisible,
     "controller opening must show sectors without the center before stick selection")
-assert(#wheel.rects >= 3 and wheel.rects[1].alpha == 0.55,
-    "root submenu slots must use the quiet ellipsis symbol")
+local contextIcon, vehicleIcon, essentialsIcon
+for _, draw in ipairs(wheel.textureDraws) do
+    if draw.texture == "media/ui/craftingMenus/Icon_List.png" then contextIcon = draw end
+    if draw.texture == "media/textures/RadialReach/VehicleKey.png" then vehicleIcon = draw end
+    if draw.texture == "media/textures/RadialReach/EssentialsMultitool.png" then essentialsIcon = draw end
+end
+assert(contextIcon and contextIcon.alpha == 0.55 and contextIcon.width == 30
+    and contextIcon.red == Theme.gray[1] and vehicleIcon and essentialsIcon,
+    "ordinary root submenus retain their category artwork and icon treatment")
 assert(wheel.centerFaces[1].outline[3] - wheel.centerFaces[1].outline[1] == 2
     and wheel.centerFaces[1].outline[3] == wheel.layoutData.center + wheel.layoutData.inner - 2,
     "the green center border must stay thin at two pixels wide")
@@ -1523,28 +1530,38 @@ for _, held in ipairs({
     wheel:close()
 end
 
--- All submenu categories share navigation styling; actions keep native artwork.
+-- Only generated overflow slots use ellipses and darker backgrounds.
 local iconSession = require "RadialReach/Session"
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
 wheel.session = iconSession.new({
     { label = "Gardening", children = { { label = "Dig" } } },
     { label = "Craft", children = { { label = "Make" } }, texture = { path = "test/craft" } },
-    { label = "More actions", navigation = "more", children = { { label = "Next" } } },
+    { label = "More actions", navigation = "more", children = {
+        { label = "More actions", navigation = "more", children = { {label = "Next"} } },
+    } },
 }, 0, 0)
 wheel:rebuildGeometry()
 wheel.drawnTexts, wheel.textureDraws, wheel.rects, wheel.drawing = {}, {}, {}, {}
 wheel:prerender()
 local visibleLabels = table.concat(wheel.drawnTexts, "|")
-assert(visibleLabels:find("More actions", 1, true), "pagination retains its label")
+assert(visibleLabels:find("Gardening", 1, true) and visibleLabels:find("More actions", 1, true),
+    "ordinary text submenus and overflow slots retain identifying labels")
 local nativeIcon
 for _, draw in ipairs(wheel.textureDraws) do
     if draw.texture == "test/craft" then nativeIcon = draw end
 end
-assert(not nativeIcon and #wheel.rects == 9, "three submenu slots must each draw a three-dot icon")
-for _, face in ipairs(wheel.drawing) do
-    assert(face.red == Theme.dark0[1] and face.green == Theme.dark0[2]
-        and face.blue == Theme.dark0[3], "unselected submenu faces must be slightly darker")
+assert(nativeIcon and nativeIcon.width == 42 and #wheel.rects == 3,
+    "native submenu artwork is preserved and only overflow draws three dots")
+local faceIndex = 0
+for index, geometry in ipairs(wheel.geometry) do
+    local color = index == 3 and Theme.dark0 or Theme.dark1
+    for _ in ipairs(geometry.faces) do
+        faceIndex = faceIndex + 1
+        local face = wheel.drawing[faceIndex]
+        assert(face.red == color[1] and face.green == color[2] and face.blue == color[3],
+            "only overflow slots receive the darker base fill")
+    end
 end
 wheel.session.selected = 1
 wheel.centerVisible = true
@@ -1552,6 +1569,20 @@ wheel.drawnTexts = {}
 wheel:prerender()
 assert(table.concat(wheel.drawnTexts, "|"):find("Gardening", 1, true),
     "submenu identity remains visible in the selected center")
+wheel.session.selected = 3
+wheel:enter()
+wheel.drawing, wheel.rects = {}, {}
+wheel:prerender()
+local overflowDots = 0
+for _, rect in ipairs(wheel.rects) do
+    if rect.width == 42 / 24 * 3 and rect.height == 42 / 24 * 3 then overflowDots = overflowDots + 1 end
+end
+assert(overflowDots == 3 and wheel.drawing[1].red == Theme.dark0[1],
+    "subsequent overflow pages retain the ellipsis and darker fill")
+wheel.session.selected = 1
+wheel.drawing = {}
+wheel:prerender()
+assert(wheel.drawing[1].red == Theme.selection[1], "selected overflow retains the normal sage highlight")
 wheel:close()
 
 -- Menu identity and category marks survive nested navigation during one opening.

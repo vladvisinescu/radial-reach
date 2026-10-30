@@ -296,10 +296,11 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   **Camper Van UI** also appears directly on the first Vehicle actions page
   when accessible, including while seated; select it and confirm with R2 or
   a mouse click. Vehicle-page Y retains its engine shortcut.
-- Slots that open another menu use a three-dot icon and a slightly darker
-  background (32/255 rather than 40/255). This includes root categories, native
-  submenus and **More vehicle actions**. Highlighting keeps the sage selection
-  color and shows the menu name in the center. Action slots retain their icons.
+- Generated overflow slots such as **More vehicle actions**, **More actions**,
+  and **More items** use a three-dot icon and a slightly darker background
+  (32/255 rather than 40/255). Ordinary submenus retain category artwork, native
+  icons or identifying text and the normal background. Highlighting keeps the
+  sage selection color and shows the menu name in the center.
 - These shortcuts read enabled native callbacks, never localized label guesses.
   Targets, toggle intent, required tools and selected containers are rechecked
   on confirmation. Water filling includes only the game's Water/WaterContainer
