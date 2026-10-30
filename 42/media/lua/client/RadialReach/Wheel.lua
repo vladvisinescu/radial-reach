@@ -733,6 +733,9 @@ function Wheel:onMouseDown(x, y)
         self:close()
     elseif dx * dx + dy * dy > centerRadius * centerRadius then
         self:confirm()
+    else
+        self:gatherSuggestions()
+        self:confirmSuggestion(self.centerAction == nil)
     end
     return true
 end

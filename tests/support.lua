@@ -189,4 +189,6 @@ function F.player(index, items, worn)
     return player
 end
 MoodleType = { FOOD_EATEN = "FOOD_EATEN" }
+F.cell = { getDrag = function(_, playerNum) return F.drag and F.drag[playerNum] end }
+getCell = function() return F.cell end
 return F

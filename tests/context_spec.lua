@@ -33,6 +33,8 @@ ISContextManager = { getInstance = function() return {
     createWorldMenu = function(playerNum, object, objects, x, y)
         assert(playerNum == 0 and object == nil and objects[1] == worldObject and x == 10 and y == 20)
         builds = builds + 1
+        -- The real B42 builder clears placement state; capture must avoid it.
+        if F.drag then F.drag[playerNum] = nil end
         local current = F.options and F.options() or options()
         local child = menu({ { name = "Move", onSelect = nativeAction, target = worldObject } })
         local value = menu(current, { child })
@@ -66,6 +68,53 @@ assert(not Context.prepare(player, entries[3].children[1]),
     "a newly disabled ancestor must block an old nested selection")
 F.parentDisabled = false
 local before = builds
+local cursor, otherCursor = {}, {}
+F.drag = { [0] = cursor, [1] = otherCursor }
+assert(#Context.entries(player) == 0 and not Context.prepare(player, entries[1])
+    and builds == before and F.drag[0] == cursor and F.drag[1] == otherCursor,
+    "collection and confirmation must preserve active placement cursors without building a native menu")
+F.drag[0] = nil
+assert(#Context.entries(player) > 0 and F.drag[1] == otherCursor,
+    "another local player's cursor must not block collection or be cleared")
+F.drag = nil
+local replacementCalls = 0
+F.options = function()
+    local current = options()
+    current[1].onSelect = function() replacementCalls = replacementCalls + 1 end
+    return current
+end
+assert(not Context.prepare(player, entries[1]), "same-label callback substitution must fail")
+Context.execute(player, entries[1])
+assert(replacementCalls == 0, "failed revalidation must discard any prepared callback")
+F.options = function()
+    local current = options(); current[1].target = {}; return current
+end
+assert(not Context.prepare(player, entries[1]), "same-label receiver substitution must fail")
+local objectArgument = {}
+F.options = function()
+    local current = options(); current[1].param1 = objectArgument; return current
+end
+local objectEntry = Context.entries(player)[1]
+objectArgument = {}
+assert(not Context.prepare(player, objectEntry), "same-label object-argument substitution must fail")
+F.options = nil
+-- Preserve native stand-up dispatch while checking the wrapped action itself.
+ISContextMenu.onGetUpAndThen = function(who, callback, receiver, ...)
+    assert(who == player); return callback(receiver, ...)
+end
+local wrappedCommand, wrappedTarget = nativeAction, worldObject
+F.options = function() return { { name = "Wrapped", onSelect = ISContextMenu.onGetUpAndThen,
+    target = player, param1 = wrappedCommand, param2 = wrappedTarget, param3 = "wrapped" } } end
+local wrapped = Context.entries(player)[1]
+assert(Context.prepare(player, wrapped))
+Context.execute(player, wrapped)
+assert(dispatch.target == worldObject and dispatch.args[1] == "wrapped")
+wrappedCommand = function() replacementCalls = replacementCalls + 1 end
+assert(not Context.prepare(player, wrapped), "wrapped callback substitution must fail")
+wrappedCommand, wrappedTarget = nativeAction, {}
+assert(not Context.prepare(player, wrapped), "wrapped receiver substitution must fail")
+F.options = nil
+before = builds
 F.prompts[0].objects = { {} }
 assert(not Context.prepare(player, entries[1]) and builds == before,
     "changing the nearby target must reject the old action before building or dispatching it")

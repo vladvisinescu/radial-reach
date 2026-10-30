@@ -93,7 +93,9 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   the wheel closes immediately.
   The center shows selected-sector details while an active sector is selected.
   At neutral, it shows a suggested action when one is available; otherwise it
-  disappears.
+  disappears. Clicking the root center confirms the displayed suggestion after
+  fresh validation (or opens its chooser); an empty center and submenu centers
+  do nothing. Controller suggestions remain on Y/X; A never confirms.
 
 - When enabled, Nearby actions reserves the sector centered at the bottom of
   the wheel. Essentials and Vehicle sit beside it when enabled. Vehicle appears only
@@ -123,6 +125,10 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   reopening the wheel refreshes disabled choices. A muted list icon
   opens vanilla's nearby-object actions inside the radial, including nested and
   mod-added actions.
+  While a building/furniture placement cursor is active, nearby world-menu
+  capture is skipped so opening the wheel cannot cancel placement. Reopen the
+  wheel after placement ends to gather those choices. Confirmation rejects
+  substituted callbacks, receivers and object arguments under an unchanged label.
   Vehicle opens the choices from Build 42's native vehicle radial inside this
   wheel, including disabled choices. Highlighting its root sector shows the
   current vehicle's localized name in bold inside the center; long names wrap
@@ -167,7 +173,7 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   actions and compact status values align below the stack. Controller pages
   show a native R2 confirmation glyph (dimmed until confirmation is ready) and
   B Back; mouse pages show LMB Confirm / RMB Back. These are informational
-  hints and do not change center-click behavior. Root Y/X suggestions retain
+  hints; submenu centers remain inert. Root Y/X suggestions retain
   their existing layout; seated Vehicle pages also retain their Y engine action.
 - Submenus show a small muted warm-gray category mark at 40% opacity to the left of the ancestry line:
   a painted pocket multitool for Essentials, a cross for First aid, rounds for Reload, a bowl for Food,
@@ -253,7 +259,8 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   a nearby powered oven, pry a locked door with optional ST Additions - Pry Open,
   attach/detach a trailer, enter a nearby car, or turn on an equipped portable
   light outdoors in darkness. A locked vehicle door may also offer the Pry Open
-  action. Suggestions are gathered when the wheel opens and rechecked on Y;
+  action. Suggestions are gathered when the wheel opens and rechecked on Y or
+  a root-center mouse click;
   if none qualifies, the center stays empty. At an available driver door,
   direct entry takes priority: the inner disk shows `Enter car` and
   `Y: Driver seat`. Passenger-door entry identifies the passenger seat instead.
@@ -400,7 +407,8 @@ Mac keyboard/mouse input:
    release and releasing V execute nothing.
    Press **Y** while the wheel is open to use an available suggested action.
    Press **X** for eligible electrical/carpentry dismantling.
-   Clicking the center does nothing.
+   Clicking the root center confirms its displayed suggestion or opens its
+   chooser. Empty centers and submenu centers do nothing.
 3. **Right-click** returns one level, closing at the root.
 4. A click outside the ring closes the wheel at any depth. **Escape** also
    closes it at any depth.

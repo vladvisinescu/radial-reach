@@ -37,6 +37,8 @@ Leaf `suggestionPriority` is optional and finite. Highest available extension
 priority wins, deterministic by action ordering/ID on ties. RV entry/exit keeps
 its existing priority; extension suggestions precede remaining built-in hints.
 Controller suggestions use the existing Y/X shortcuts and focus/dispatch path.
+Mouse users can click the root center to confirm the displayed suggestion;
+availability and target identity are rechecked before dispatch.
 A does not confirm wheel entries; R2 confirms the selected sector.
 
 Extensions share one root gateway: borrow one unassigned hotbar sector or append
@@ -58,4 +60,5 @@ See examples/KnoxDeckExample. Host validation covers callback failure, absent
 providers, stale targets/permissions, generation invalidation, full assigned
 hotbars, overflow and shared submenu navigation. Native SP/MP action authority,
 1280×800 readability, mouse/controller center/submenu focus and return to gameplay
-remain pending. Deck delivery is pending while the host is unreachable.
+remain pending. Delivery history is tracked in COD-45/COD-136; checksum sync
+confirms deployed files, while native acceptance requires a separate in-game test.

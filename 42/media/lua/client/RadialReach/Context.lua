@@ -41,6 +41,9 @@ local function buildMenu(player, objects)
     local square = player:getCurrentSquare()
     if not square then return nil end
     local playerNum = player:getPlayerNum()
+    -- Native world-menu construction clears this player's drag cursor. Do not
+    -- build it while placement/building owns that cursor, even for suggestions.
+    if getCell():getDrag(playerNum) then return nil end
     local x = isoToScreenX(playerNum, square:getX(), square:getY(), square:getZ())
     local y = isoToScreenY(playerNum, square:getX(), square:getY(), square:getZ())
     if getNumActivePlayers() > 1 then
@@ -140,7 +143,22 @@ function Context.prepare(player, entry)
             end
         end
         if not selected or not selected.onSelect or selected.notAvailable or selected.isDisabled then return nil end
-        if entry.contextValidate and not entry.contextValidate(Context.describe(selected)) then return nil end
+        if selected.onSelect ~= entry.contextRawCommand then return nil end
+        local fresh, original = Context.describe(selected), entry.contextDescription
+        if fresh.command ~= original.command then return nil end
+        if entry.contextValidate then
+            -- Curated providers can identify transient native receiver tables
+            -- semantically; ordinary imports must retain their captured objects.
+            if not entry.contextValidate(fresh) then return nil end
+        else
+            if fresh.receiver ~= original.receiver then return nil end
+            for index = 1, 10 do
+                local before, after = original.args[index], fresh.args[index]
+                local beforeType, afterType = type(before), type(after)
+                if (beforeType == "table" or beforeType == "userdata"
+                    or afterType == "table" or afterType == "userdata") and before ~= after then return nil end
+            end
+        end
         local copy = { onSelect = selected.onSelect, target = selected.target }
         for index = 1, 10 do copy["param" .. index] = selected["param" .. index] end
         return copy

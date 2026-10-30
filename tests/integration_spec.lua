@@ -795,6 +795,9 @@ assert(not wheel.open and F.hotbars[0].equips == equips + 4 and F.hotbars[0].equ
 
 local contextCalls, contextBuilds, lastNativeMenu = 0, 0, nil
 local contextObject = {}
+local function inspectContext(target)
+    assert(target == contextObject); contextCalls = contextCalls + 1
+end
 F.prompts[0].objects = { contextObject }
 ISContextMenu = {}
 ISContextManager = { getInstance = function() return {
@@ -802,9 +805,7 @@ ISContextManager = { getInstance = function() return {
         contextBuilds = contextBuilds + 1
         lastNativeMenu = {
             options = {
-                { name = "Inspect", target = contextObject, onSelect = function(target)
-                    assert(target == contextObject); contextCalls = contextCalls + 1
-                end },
+                { name = "Inspect", target = contextObject, onSelect = inspectContext },
                 { name = "Unavailable", isDisabled = true, onSelect = function() error("disabled") end },
             },
             visible = true,
@@ -1105,10 +1106,6 @@ for _, record in ipairs(wheel.textRecords or {}) do
 end
 assert(suggestionCentered, "center action titles must be centered in the disk")
 local middle = wheel.layoutData.center
-wheel:onMouseDown(middle, middle)
-wheel:onMouseUp(middle, middle)
-assert(wheel.open and centerCalls == 0,
-    "center clicking must not dispatch a Y-bound suggestion")
 wheel:selectMouse(wheel.geometry[1].x, wheel.geometry[1].y)
 assert(wheel.centerVisible, "mouse sector hover must show the center")
 wheel.drawnTexts = {}
@@ -1125,13 +1122,59 @@ wheel.drawnTexts = {}
 wheel:prerender()
 assert(table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
     "the suggestion must return at neutral")
-wheel:onMouseDown(middle, middle)
-wheel:onMouseUp(middle, middle)
-assert(wheel.open and centerCalls == 0,
-    "clicking the hidden center after a selection must remain inert")
 wheel:onKeyPress(Keyboard.KEY_Y)
 assert(centerCalls == 1 and not wheel.open and F.eatenKey == Keyboard.KEY_Y,
     "Y must execute one revalidated suggestion in mouse mode")
+-- Center clicks share the Y validation path, including before deferred collection.
+local mouseCalls, mousePrepares = 0, 0
+local savedMouseExecute, savedMouseOpening = centerProvider.execute, centerProvider.forOpening
+centerProvider.execute = function() mouseCalls = mouseCalls + 1 end
+centerProvider.prepare = function() mousePrepares = mousePrepares + 1; return true end
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+wheel:onMouseDown(middle, middle)
+wheel:onMouseUp(middle, middle)
+wheel:onMouseDoubleClick(middle, middle)
+assert(not wheel.open and mouseCalls == 1 and mousePrepares == 1,
+    "a fast center click must collect, revalidate and dispatch once; release/double click must not replay")
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+wheel:prerender(); wheel:update()
+wheel:selectMouse(wheel.geometry[1].x, wheel.geometry[1].y)
+wheel:onMouseDown(middle, middle)
+assert(not wheel.open and mouseCalls == 2,
+    "returning from a sector to click the center must dispatch its suggestion")
+centerProvider.prepare = function() mousePrepares = mousePrepares + 1; return false end
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+wheel:onMouseDown(middle, middle)
+assert(wheel.open and not wheel.centerAction and wheel.notice and mouseCalls == 2,
+    "stale center clicks must fail fresh validation without dispatch")
+wheel:close()
+centerProvider.forOpening = function() return nil end
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+wheel:onMouseDown(middle, middle)
+assert(wheel.open and mouseCalls == 2, "an empty center click must remain inert")
+require("RadialReach/Session").push(wheel.session, { { label = "Nested" } }, "Nested", "context")
+wheel.centerAction = { kind = "test" }
+wheel:onMouseDown(middle, middle)
+assert(wheel.open and #wheel.session.pages == 2 and mouseCalls == 2,
+    "submenu center clicks must not execute root suggestions")
+wheel:close()
+centerProvider.prepare = function() return true end
+centerProvider.forOpening = function()
+    return nil, { label = "Dismantle", children = { { label = "Radio", action = "contextOption" } } }
+end
+startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
+wheel = RadialReach.wheels[0]
+wheel:onMouseDown(middle, middle)
+assert(wheel.open and #wheel.session.pages == 2 and not wheel.session.needsCenter and mouseCalls == 2,
+    "an X-only displayed suggestion must open its chooser on center click without executing a leaf")
+wheel:onMouseUp(middle, middle)
+assert(#wheel.session.pages == 2 and mouseCalls == 2, "chooser-opening release must stay inert")
+wheel:close()
+centerProvider.execute, centerProvider.forOpening = savedMouseExecute, savedMouseOpening
 centerProvider.prepare = function() return false end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
