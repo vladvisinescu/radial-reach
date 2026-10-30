@@ -421,8 +421,7 @@ function Wheel:confirm()
     self:noteActivity()
     local entry = Session.highlighted(self.session)
     if not entry or entry.enabled == false or self.session.needsCenter then return end
-    if entry.action == "context" or entry.action == "vehicle" or Providers.isMenu(entry)
-        or (entry.children and not entry.action) then self:enter(); return end
+    if Providers.opensMenu(entry) then self:enter(); return end
     local sidebar = entry.action == "sidebar"
     if (sidebar and Sidebar.available(self.character, entry))
         or (not sidebar and Providers.available(self.character, entry, getTimestampMs())) then
@@ -534,13 +533,16 @@ function Wheel:prerender()
     local entries = Session.page(self.session).entries
     local selectedStatus
     for index, entry in ipairs(entries) do
+        local submenu = Providers.opensMenu(entry)
+        local kind = Icons.kind(entry, submenu)
         local enabled = entry.enabled ~= false
         local selected = enabled and index == self.session.selected
         local weight = selected and 1 or 0
         local fill = {}
+        local base = submenu and Theme.dark0 or Theme.dark1
         for channel = 1, 3 do
-            fill[channel] = Theme.dark1[channel]
-                + (Theme.selection[channel] - Theme.dark1[channel]) * weight
+            fill[channel] = base[channel]
+                + (Theme.selection[channel] - base[channel]) * weight
         end
         for _, face in ipairs(self.geometry[index].faces) do
             self:drawPolygon(nil, face[1], face[2], face[3], face[4], face[5], face[6],
@@ -559,8 +561,7 @@ function Wheel:prerender()
             self:drawTextCentre(entry.placeholder, iconX, iconY - 8,
                 Theme.gray[1], Theme.gray[2], Theme.gray[3],
                 opacity(self, 0.20), UIFont.Small)
-        elseif Icons.kind(entry) then
-            local kind = Icons.kind(entry)
+        elseif kind then
             local size = kind == "context" and 30 or SECTOR_ICON_SIZE
             -- Painted shortcuts share the vehicle key's native color and opacity.
             local tint = Theme.gray

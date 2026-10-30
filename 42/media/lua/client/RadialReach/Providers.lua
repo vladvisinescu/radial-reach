@@ -194,6 +194,12 @@ function Providers.vehicleEntries(player) return Vehicle.entries(player) end
 function Providers.vehicleEngineEntry(player, entries) return Vehicle.engineEntry(player, entries) end
 function Providers.vehicleDisplayName(player) return Vehicle.displayName(player) end
 function Providers.isMenu(entry) return entry.action == "extensionRoot" or entry.action == "extensionMenu" or Essentials.isMenu(entry) end
+
+-- Match confirmation semantics, including menus populated only after selection.
+function Providers.opensMenu(entry)
+    return entry ~= nil and (entry.action == "context" or entry.action == "vehicle"
+        or Providers.isMenu(entry) or (entry.children ~= nil and not entry.action)) or false
+end
 function Providers.menuEntries(player, entry, now)
     if entry.action == "extensionRoot" then return Extensions._entries(player) end
     if entry.action == "extensionMenu" then

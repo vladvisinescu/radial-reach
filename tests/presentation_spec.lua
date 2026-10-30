@@ -14,6 +14,20 @@ assert(Motion.openOpacity(motion, 300) == 1 and Motion.openOpacity(motion, 10000
 getTexture = function(path) return { path = path } end
 local Icons = require "RadialReach/Icons"
 local Theme = require "RadialReach/Theme"
+local Providers = require "RadialReach/Providers"
+for _, entry in ipairs({
+    {label = "More vehicle actions", children = {{}}},
+    {action = "vehicle"}, {action = "context"}, {action = "essentials"},
+    {action = "foodMenu"}, {action = "foodPortions"}, {action = "reload"},
+    {action = "firstaid"}, {action = "extensionRoot"}, {action = "extensionMenu"},
+}) do
+    assert(Providers.opensMenu(entry) and Icons.kind(entry, Providers.opensMenu(entry)) == "more",
+        "static, dynamic and optional provider menus must share ellipsis styling")
+end
+for _, entry in ipairs({{action = "equipment"}, {action = "food"}, {action = "smoke"},
+    {action = "sidebar"}, {enabled = false, slot = 1}}) do
+    assert(not Providers.opensMenu(entry), "direct actions and empty slots must retain their presentation")
+end
 local panel, draws = {}, {}
 function panel:drawRect(x, y, width, height, alpha, red, green, blue)
     draws[#draws + 1] = true

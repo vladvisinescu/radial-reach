@@ -293,6 +293,10 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   priority when both integrations are available. The optional public
   `dashboard.open` API owns access and window focus; confirmation rechecks the
   provider and exact vehicle. No CamperVanUI code or assets are bundled.
+- Slots that open another menu use a three-dot icon and a slightly darker
+  background (32/255 rather than 40/255). This includes root categories, native
+  submenus and **More vehicle actions**. Highlighting keeps the sage selection
+  color and shows the menu name in the center. Action slots retain their icons.
 - These shortcuts read enabled native callbacks, never localized label guesses.
   Targets, toggle intent, required tools and selected containers are rechecked
   on confirmation. Water filling includes only the game's Water/WaterContainer

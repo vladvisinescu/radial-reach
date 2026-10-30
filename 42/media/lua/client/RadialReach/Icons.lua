@@ -9,7 +9,8 @@ local PAINTED = {
 
 function Icons.isPainted(kind) return PAINTED[kind] ~= nil end
 
-function Icons.kind(entry)
+function Icons.kind(entry, submenu)
+    if submenu then return "more" end
     local kind = entry.category or (entry.action == "context" and "context")
         or (entry.action == "zomboy" and "zomboy")
     if kind == "food" or kind == "context" or kind == "vehicle" or kind == "essentials"

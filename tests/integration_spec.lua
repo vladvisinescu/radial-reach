@@ -66,7 +66,8 @@ function ISPanelJoypad:derive()
     return setmetatable(class, { __index = self })
 end
 function ISPanelJoypad.new(class, x, y, width, height)
-    return setmetatable({ x = x, y = y, width = width, height = height, drawing = {} }, class)
+    return setmetatable({ x = x, y = y, width = width, height = height,
+        drawing = {}, textureDraws = {} }, class)
 end
 function ISPanelJoypad:initialise() end
 function ISPanelJoypad:instantiate() end
@@ -241,13 +242,13 @@ assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
 wheel:prerender()
 assert(math.abs(wheel.drawing[1].alpha - 0.92 * 0.40) < 0.001,
     "opening must fade the rendered wheel without hiding its first frame")
-local openingIcon = wheel.textureDraws[1]
+local openingIcon = wheel.rects[1]
 local openingX, openingY = openingIcon.x, openingIcon.y
 local geometry = wheel.geometry
 settleOpening(wheel)
-wheel.drawing, wheel.textureDraws, wheel.drawnTexts, wheel.textRecords = {}, {}, {}, {}
+wheel.drawing, wheel.textureDraws, wheel.drawnTexts, wheel.textRecords, wheel.rects = {}, {}, {}, {}, {}
 wheel:prerender()
-local settledIcon = wheel.textureDraws[1]
+local settledIcon = wheel.rects[1]
 assert(openingX == settledIcon.x and openingY == settledIcon.y
     and wheel.geometry == geometry,
     "opening must keep sector content and cached hit geometry fixed")
@@ -256,15 +257,8 @@ assert(#wheel.drawing <= 200, "cached radial and center geometry must keep activ
 assert(wheel.drawing[1].alpha == 0.92
     and wheel.drawing[5].alpha == 0.12 and not wheel.centerVisible,
     "controller opening must show sectors without the center before stick selection")
-local contextIcon
-for _, draw in ipairs(wheel.textureDraws or {}) do
-    if draw.texture == "media/ui/craftingMenus/Icon_List.png" then contextIcon = draw end
-end
-assert(contextIcon and contextIcon.alpha == 0.55
-    and contextIcon.width == 30 and contextIcon.height == 30
-    and contextIcon.red == Theme.gray[1] and contextIcon.green == Theme.gray[2]
-    and contextIcon.blue == Theme.gray[3],
-    "the Context list icon must be smaller and use a low-contrast warm gray")
+assert(#wheel.rects >= 3 and wheel.rects[1].alpha == 0.55,
+    "root submenu slots must use the quiet ellipsis symbol")
 assert(wheel.centerFaces[1].outline[3] - wheel.centerFaces[1].outline[1] == 2
     and wheel.centerFaces[1].outline[3] == wheel.layoutData.center + wheel.layoutData.inner - 2,
     "the green center border must stay thin at two pixels wide")
@@ -1493,7 +1487,7 @@ for _, held in ipairs({
     wheel:close()
 end
 
--- Native submenu categories must remain distinguishable before selection.
+-- All submenu categories share navigation styling; actions keep native artwork.
 local iconSession = require "RadialReach/Session"
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
@@ -1503,16 +1497,25 @@ wheel.session = iconSession.new({
     { label = "More actions", navigation = "more", children = { { label = "Next" } } },
 }, 0, 0)
 wheel:rebuildGeometry()
-wheel.drawnTexts, wheel.textureDraws = {}, {}
+wheel.drawnTexts, wheel.textureDraws, wheel.rects, wheel.drawing = {}, {}, {}, {}
 wheel:prerender()
 local visibleLabels = table.concat(wheel.drawnTexts, "|")
-assert(visibleLabels:find("Gardening", 1, true) and visibleLabels:find("More actions", 1, true),
-    "native text-only categories and pagination must retain visible identifying labels")
+assert(visibleLabels:find("More actions", 1, true), "pagination retains its label")
 local nativeIcon
 for _, draw in ipairs(wheel.textureDraws) do
     if draw.texture == "test/craft" then nativeIcon = draw end
 end
-assert(nativeIcon and nativeIcon.width == 42, "native submenu artwork must be preserved")
+assert(not nativeIcon and #wheel.rects == 9, "three submenu slots must each draw a three-dot icon")
+for _, face in ipairs(wheel.drawing) do
+    assert(face.red == Theme.dark0[1] and face.green == Theme.dark0[2]
+        and face.blue == Theme.dark0[3], "unselected submenu faces must be slightly darker")
+end
+wheel.session.selected = 1
+wheel.centerVisible = true
+wheel.drawnTexts = {}
+wheel:prerender()
+assert(table.concat(wheel.drawnTexts, "|"):find("Gardening", 1, true),
+    "submenu identity remains visible in the selected center")
 wheel:close()
 
 -- Menu identity and category marks survive nested navigation during one opening.
