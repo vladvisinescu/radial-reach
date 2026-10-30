@@ -122,6 +122,29 @@ assert(entries[1].vehicleCommand == ISVehicleMenu.onExit
 assert(Vehicle.prepare(player, entries[3]))
 Vehicle.execute(entries[3])
 assert(headlightsCalls == 1, "pinned headlights must retain vanilla's toggle callback")
+CamperVanUIAPI = {
+    hasCapability = function(name) return name == "dashboard.open" end,
+    canOpenDashboard = function(current, target) return current == player and target == vehicle end,
+    openDashboard = function() return true end,
+}
+local camperPage = Vehicle.entries(player)
+assert(camperPage[4].action == "camperDashboard" and #camperPage == 8
+    and camperPage[1].vehicleCommand == ISVehicleMenu.onExit
+    and camperPage[2].vehicleCommand == ISVehicleMenu.onShutOff
+    and camperPage[3].vehicleCommand == ISVehicleMenu.onToggleHeadlights,
+    "dashboard must stay on page one after native anchors even with overflow")
+local nativeCount = 0
+local function checkNative(page)
+    for _, entry in ipairs(page) do
+        if entry.action == "vehicleOption" then
+            assert(Vehicle.prepare(player, entry), "inserting the dashboard must preserve native dispatch indices")
+            nativeCount = nativeCount + 1
+        elseif entry.children then checkNative(entry.children) end
+    end
+end
+checkNative(camperPage)
+assert(nativeCount == 13, "all native vehicle choices remain reachable across pages")
+CamperVanUIAPI = nil
 F.includeHeadlights = false
 assert(not Vehicle.prepare(player, entries[3]), "removed headlights must fail revalidation")
 F.includeShutOff = false

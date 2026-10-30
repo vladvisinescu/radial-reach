@@ -2,6 +2,11 @@ local Input = {}
 local guards = {}
 local watching = false
 
+function Input.ownsMovementBlock(player)
+    local guard = guards[player:getPlayerNum()]
+    return guard ~= nil and guard.character == player and guard.ownsBlock and guard.wheel.open
+end
+
 -- Build 42's CarController reads RT, LT, B and steering directly, without
 -- consulting setPlayerButtonsActive. BaseVehicle honors isBlockMovement for
 -- new input samples. CarController is not exposed to Lua, even via its getter;

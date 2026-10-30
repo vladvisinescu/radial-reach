@@ -1,4 +1,5 @@
 require "Vehicles/ISUI/ISVehicleMenu"
+local CamperActions = require "RadialReach/CamperVan"
 local Vehicle = {}
 
 local function targetFor(player)
@@ -153,6 +154,12 @@ function Vehicle.entries(player)
     if pin(ISVehicleMenu.onExit, 1) then
         pin(ISVehicleMenu.onShutOff, 2)
         pin(ISVehicleMenu.onToggleHeadlights, math.min(3, #entries))
+    end
+    local camper = CamperActions.forOpening(player, {})
+    if camper then
+        camper.action = "camperDashboard"
+        -- Keep the dashboard on the first page, after the three native anchors.
+        table.insert(entries, math.min(4, #entries + 1), camper)
     end
     return pages(entries)
 end

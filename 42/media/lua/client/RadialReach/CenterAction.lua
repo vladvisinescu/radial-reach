@@ -185,9 +185,9 @@ function CenterAction.forOpening(player)
 end
 
 function CenterAction.prepare(player, candidate)
-    if not candidate or not player or player:isDead()
-        or (player.isBlockMovement and player:isBlockMovement()) then return false end
+    if not candidate or not player or player:isDead() then return false end
     if candidate.camperVanAction then return CamperActions.prepare(player, candidate) end
+    if player.isBlockMovement and player:isBlockMovement() then return false end
     if player:getVehicle() then return false end
     if candidate.rvInteriorAction then return RVActions.prepare(player, candidate) end
     if candidate.shortcut then

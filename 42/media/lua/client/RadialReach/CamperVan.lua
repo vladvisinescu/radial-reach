@@ -1,5 +1,6 @@
 -- Optional dashboard integration; CamperVanUI owns access and window/focus behavior.
 require "Vehicles/ISUI/ISVehicleMenu"
+local Input = require "RadialReach/Input"
 local Actions = {}
 
 local function api()
@@ -10,7 +11,8 @@ end
 
 local function target(player)
     if not player or player:isDead()
-        or (player.isBlockMovement and player:isBlockMovement()) then return nil end
+        or (player.isBlockMovement and player:isBlockMovement()
+            and not Input.ownsMovementBlock(player)) then return nil end
     return ISVehicleMenu.getVehicleToInteractWith(player)
 end
 

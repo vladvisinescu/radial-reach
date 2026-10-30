@@ -293,6 +293,9 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   priority when both integrations are available. The optional public
   `dashboard.open` API owns access and window focus; confirmation rechecks the
   provider and exact vehicle. No CamperVanUI code or assets are bundled.
+  **Camper Van UI** also appears directly on the first Vehicle actions page
+  when accessible, including while seated; select it and confirm with R2 or
+  a mouse click. Vehicle-page Y retains its engine shortcut.
 - Slots that open another menu use a three-dot icon and a slightly darker
   background (32/255 rather than 40/255). This includes root categories, native
   submenus and **More vehicle actions**. Highlighting keeps the sage selection

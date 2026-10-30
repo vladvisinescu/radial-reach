@@ -938,6 +938,42 @@ ISVehicleMenu.showRadialMenu = function(current)
     end
 end
 vehicle.driver = true
+local camperOpened, camperAccessible = 0, true
+CamperVanUIAPI = {
+    hasCapability = function(name) return name == "dashboard.open" end,
+    canOpenDashboard = function(current, target)
+        return current == player and target == vehicle and camperAccessible
+    end,
+    openDashboard = function(current, target)
+        assert(current == player and target == vehicle and not player:isBlockMovement())
+        assert(not F.joypad.focus, "wheel focus must be released before the dashboard opens")
+        camperOpened = camperOpened + 1
+        return true
+    end,
+}
+controller:onReleaseLeft()
+F.axisX, F.axisY, F.rt = 0, 0, false
+controller:onPressLeft()
+wheel = F.joypad.focus
+controller:onReleaseLeft()
+assert(#wheel.session.pages == 2 and player:isBlockMovement())
+local camperIndex
+for index, entry in ipairs(wheel.session.pages[2].entries) do
+    if entry.action == "camperDashboard" then camperIndex = index end
+end
+assert(camperIndex and camperIndex <= 4, "camper dashboard must be on the first seated Vehicle page")
+local camperAngle = wheel.session.pages[2].angles[camperIndex].center
+F.axisX, F.axisY = math.cos(camperAngle), math.sin(camperAngle)
+wheel:update()
+controller:onPressButton(Joypad.AButton)
+assert(wheel.open and camperOpened == 0, "A must not open the dashboard")
+camperAccessible = false
+pressR2(wheel)
+assert(wheel.open and camperOpened == 0, "lost camper access must reject confirmation")
+camperAccessible = true
+pressR2(wheel)
+assert(not wheel.open and camperOpened == 1, "R2 must open the dashboard directly from the seated page")
+CamperVanUIAPI = nil
 local function seatedWheel(x, y)
     controller:onReleaseLeft()
     F.axisX, F.axisY, F.rt = x or 0, y or 0, false

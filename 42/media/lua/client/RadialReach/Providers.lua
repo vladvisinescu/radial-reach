@@ -3,6 +3,7 @@ local Inventory = require "RadialReach/Inventory"
 local Options = require "RadialReach/Options"
 local Context = require "RadialReach/Context"
 local Vehicle = require "RadialReach/Vehicle"
+local CamperActions = require "RadialReach/CamperVan"
 local ZomBoy = require "RadialReach/ZomBoy"
 local Essentials = require "RadialReach/Essentials"
 local Extensions = require "KnoxDeck_API"
@@ -173,6 +174,7 @@ function Providers.available(player, entry, now)
     if entry.action == "extension" then return Extensions._prepare(player, entry) end
     if entry.action == "vehicle" then return Vehicle.available(player) end
     if entry.action == "vehicleOption" then return Vehicle.prepare(player, entry) end
+    if entry.action == "camperDashboard" then return CamperActions.prepare(player, entry) end
     if entry.action == "zomboy" then return ZomBoy.available(player) end
     if player:getVehicle() then return false end
     if entry.action == "context" then
@@ -224,6 +226,8 @@ function Providers.execute(player, entry, inputMode)
         Context.execute(player, entry)
     elseif entry.action == "vehicleOption" then
         Vehicle.execute(entry)
+    elseif entry.action == "camperDashboard" then
+        return CamperActions.execute(player, entry)
     elseif entry.action == "food" or entry.action == "smoke" or entry.action == "essentialsOption" then
         Essentials.execute(player, entry)
     end
