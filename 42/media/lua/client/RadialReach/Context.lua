@@ -74,6 +74,25 @@ function Context.describe(option)
     return result
 end
 
+-- Native options can rebuild plain-Lua argument records/arrays each time.
+-- Compare their contents while keeping engine userdata identity exact. Bound
+-- traversal and handle cycles so an optional provider cannot stall confirmation.
+local function sameTarget(left, right, seen, budget, depth)
+    if left == right then return true end
+    if type(left) ~= "table" or type(right) ~= "table" or depth > 8 then return false end
+    if seen[left] then return seen[left] == right end
+    seen[left] = right
+    for key, value in pairs(left) do
+        budget.remaining = budget.remaining - 1
+        if budget.remaining < 0 or not sameTarget(value, right[key], seen, budget, depth + 1) then return false end
+    end
+    for key in pairs(right) do
+        budget.remaining = budget.remaining - 1
+        if budget.remaining < 0 or left[key] == nil then return false end
+    end
+    return true
+end
+
 local function convert(menu, objects, path, seen, surrounding)
     if seen[menu] then return {} end
     seen[menu] = true
@@ -148,15 +167,17 @@ function Context.prepare(player, entry)
         if fresh.command ~= original.command then return nil end
         if entry.contextValidate then
             -- Curated providers can identify transient native receiver tables
-            -- semantically; ordinary imports must retain their captured objects.
+            -- semantically; ordinary imports retain engine objects and record contents.
             if not entry.contextValidate(fresh) then return nil end
         else
-            if fresh.receiver ~= original.receiver then return nil end
+            local seen, budget = {}, { remaining = 256 }
+            if not sameTarget(original.receiver, fresh.receiver, seen, budget, 0) then return nil end
             for index = 1, 10 do
                 local before, after = original.args[index], fresh.args[index]
                 local beforeType, afterType = type(before), type(after)
                 if (beforeType == "table" or beforeType == "userdata"
-                    or afterType == "table" or afterType == "userdata") and before ~= after then return nil end
+                    or afterType == "table" or afterType == "userdata")
+                    and not sameTarget(before, after, seen, budget, 0) then return nil end
             end
         end
         local copy = { onSelect = selected.onSelect, target = selected.target }

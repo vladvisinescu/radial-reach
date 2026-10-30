@@ -87,16 +87,42 @@ assert(not Context.prepare(player, entries[1]), "same-label callback substitutio
 Context.execute(player, entries[1])
 assert(replacementCalls == 0, "failed revalidation must discard any prepared callback")
 F.options = function()
-    local current = options(); current[1].target = {}; return current
+    local current = options(); current[1].target = { identity = "replacement" }; return current
 end
 assert(not Context.prepare(player, entries[1]), "same-label receiver substitution must fail")
-local objectArgument = {}
+local objectArgument = assert(io.tmpfile()) -- actual Lua userdata, like an engine object
+local originalArgument = objectArgument
 F.options = function()
     local current = options(); current[1].param1 = objectArgument; return current
 end
 local objectEntry = Context.entries(player)[1]
-objectArgument = {}
+objectArgument = assert(io.tmpfile())
 assert(not Context.prepare(player, objectEntry), "same-label object-argument substitution must fail")
+objectArgument:close(); originalArgument:close()
+F.options = function()
+    local current = options(); current[1].target = { player = player }
+    current[1].param1 = { object = worldObject }; return current
+end
+local recordEntry = Context.entries(player)[1]
+assert(Context.prepare(player, recordEntry), "equivalent rebuilt native Lua receiver/argument records must remain usable")
+F.options = function()
+    local current = options(); current[1].target = { player = player }
+    current[1].param1 = { object = worldObject, replaced = true }; return current
+end
+assert(not Context.prepare(player, recordEntry), "changed Lua argument records must reject stale choices")
+F.options = function()
+    local current = options(); local record = { object = worldObject }; record.self = record
+    current[1].param1 = record; return current
+end
+local cyclicEntry = Context.entries(player)[1]
+assert(Context.prepare(player, cyclicEntry), "equivalent cyclic records must compare without recursing forever")
+F.options = function()
+    local current = options(); local record = {}; current[1].param1 = record
+    for _ = 1, 12 do record.child = {}; record = record.child end
+    return current
+end
+local deepEntry = Context.entries(player)[1]
+assert(not Context.prepare(player, deepEntry), "unbounded argument records must fail closed")
 F.options = nil
 -- Preserve native stand-up dispatch while checking the wrapped action itself.
 ISContextMenu.onGetUpAndThen = function(who, callback, receiver, ...)
@@ -111,7 +137,7 @@ Context.execute(player, wrapped)
 assert(dispatch.target == worldObject and dispatch.args[1] == "wrapped")
 wrappedCommand = function() replacementCalls = replacementCalls + 1 end
 assert(not Context.prepare(player, wrapped), "wrapped callback substitution must fail")
-wrappedCommand, wrappedTarget = nativeAction, {}
+wrappedCommand, wrappedTarget = nativeAction, { identity = "replacement" }
 assert(not Context.prepare(player, wrapped), "wrapped receiver substitution must fail")
 F.options = nil
 before = builds
