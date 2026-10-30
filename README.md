@@ -288,6 +288,11 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   PlayStation Triangle/Square and other equivalents. RV Interior remains
   optional; no RV code or assets are bundled with Knox Deck. The RV Interior
   integration has been confirmed working in user gameplay.
+- With CamperVanUI enabled, **Y: Open camper** opens its dashboard for the
+  currently accessible vehicle, including while seated. RV entry/exit keeps
+  priority when both integrations are available. The optional public
+  `dashboard.open` API owns access and window focus; confirmation rechecks the
+  provider and exact vehicle. No CamperVanUI code or assets are bundled.
 - These shortcuts read enabled native callbacks, never localized label guesses.
   Targets, toggle intent, required tools and selected containers are rechecked
   on confirmation. Water filling includes only the game's Water/WaterContainer

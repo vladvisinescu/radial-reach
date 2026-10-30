@@ -4,6 +4,7 @@ local Providers = require "RadialReach/Providers"
 local Shortcuts = require "RadialReach/Shortcuts"
 local Inventory = require "RadialReach/Inventory"
 local RVActions = require "RadialReach/RVInterior"
+local CamperActions = require "RadialReach/CamperVan"
 local Extensions = require "KnoxDeck_API"
 local CenterAction = {}
 
@@ -86,10 +87,13 @@ local function pryChoice(entries, kind)
 end
 
 function CenterAction.pick(player, opening)
-    if not player or player:isDead() or player:getVehicle() then return nil end
+    if not player or player:isDead() then return nil end
     opening = opening or {}
     local rvAction = RVActions.forOpening(player, opening)
     if rvAction then return rvAction end
+    local camperAction = CamperActions.forOpening(player, opening)
+    if camperAction then return camperAction end
+    if player:getVehicle() then return nil end
     local extension = Extensions._suggestion(player)
     if extension then return extension end
     local inVehicle = player:getVehicle() ~= nil
@@ -181,8 +185,10 @@ function CenterAction.forOpening(player)
 end
 
 function CenterAction.prepare(player, candidate)
-    if not candidate or not player or player:isDead() or player:getVehicle()
+    if not candidate or not player or player:isDead()
         or (player.isBlockMovement and player:isBlockMovement()) then return false end
+    if candidate.camperVanAction then return CamperActions.prepare(player, candidate) end
+    if player:getVehicle() then return false end
     if candidate.rvInteriorAction then return RVActions.prepare(player, candidate) end
     if candidate.shortcut then
         -- Lists need fresh membership. A single option already carries its
@@ -216,7 +222,9 @@ function CenterAction.prepare(player, candidate)
 end
 
 function CenterAction.execute(player, candidate)
-    if candidate.rvInteriorAction then
+    if candidate.camperVanAction then
+        CamperActions.execute(player, candidate)
+    elseif candidate.rvInteriorAction then
         RVActions.execute(player, candidate)
     elseif candidate.entry then
         Providers.execute(player, candidate.entry)
