@@ -164,6 +164,30 @@ for _, rect in ipairs(panel.rects) do
 end
 local openIconWidth = panel.rects[1].width
 local openTextX, openTextY = panel.texts[2].x, panel.texts[2].y
+-- Viewpoint's next-view label is a read-only proxy for its active camera.
+local viewpointPanel = SideStatus:new(0)
+F.aiming = true
+viewpointPanel:update()
+assert(#viewpointPanel.rows > 0 and #viewpointPanel.aimPanel.rows > 0)
+for _, nextView in ipairs({ "isometric", "third", "first", "third", "first" }) do
+    Viewpoint = { View = { next = function() return nextView end } }
+    viewpointPanel:update()
+    if nextView == "first" then
+        assert(#viewpointPanel.rows > 0 and #viewpointPanel.aimPanel.rows > 0,
+            "classic isometric must restore both readouts while Viewpoint stays loaded")
+    else
+        assert(#viewpointPanel.rows == 0 and #viewpointPanel.aimPanel.rows == 0,
+            "both perspective cameras must clear character-side and aiming readouts")
+    end
+end
+for _, api in ipairs({ {}, { View = {} }, { View = { next = function() error("unavailable") end } },
+    { View = { next = function() return "unknown" end } } }) do
+    Viewpoint = api
+    viewpointPanel:update()
+    assert(#viewpointPanel.rows > 0,
+        "missing, incompatible or unavailable optional Viewpoint APIs must preserve normal status")
+end
+Viewpoint, F.aiming = nil, false
 F.forwardX, F.forwardY = 0, 1
 panel.texts = nil
 panel.rects = nil

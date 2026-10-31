@@ -21,6 +21,15 @@ local function clamp(value, low, high)
     return math.max(low, math.min(high, value))
 end
 
+local function viewpointActive()
+    local view = Viewpoint and Viewpoint.View
+    if not view or type(view.next) ~= "function" then return false end
+    -- Installed Viewpoint's read-only query returns "first" in isometric,
+    -- "third" in first person, and "isometric" in third person.
+    local ok, nextView = pcall(view.next)
+    return ok and (nextView == "third" or nextView == "isometric")
+end
+
 local function canUseAimCursor(playerNum)
     if playerNum ~= 0 or isSteamRunningOnSteamDeck()
         or not (isSystemMacOS() or isSystemWindows() or isSystemLinux()) then
@@ -148,7 +157,7 @@ function SideStatus:update()
     if self.aimPanel then self.aimPanel.rows = {} end
     local player = getSpecificPlayer(self.playerNum)
     local wheel = RadialReach and RadialReach.wheels and RadialReach.wheels[self.playerNum]
-    if not Options.enabled("sideStatus") or not player or player:isDead()
+    if viewpointActive() or not Options.enabled("sideStatus") or not player or player:isDead()
         or player:getVehicle() or isGamePaused() or (wheel and wheel.open) then
         self.rows = {}
         self.fade = nil
