@@ -1,16 +1,5 @@
 local root = (... and ... ~= "") and ... or "."
 assert(loadfile(root .. "/tests/support.lua"))(root)
-local Motion = require "RadialReach/Motion"
-local motion = {}
-assert(Motion.openOpacity(motion, 0) == 1)
-Motion.open(motion, 0)
-assert(Motion.openOpacity(motion, 0) == 0.40,
-    "opening must begin at 40% opacity")
-assert(Motion.openOpacity(motion, 150) == 0.70,
-    "opening must retain its smoothstep midpoint")
-assert(Motion.openOpacity(motion, 300) == 1 and Motion.openOpacity(motion, 10000) == 1,
-    "opening must settle completely in 300ms")
-
 getTexture = function(path) return { path = path } end
 local Icons = require "RadialReach/Icons"
 local Theme = require "RadialReach/Theme"
@@ -87,4 +76,4 @@ for _, kind in ipairs({ "vehicle", "essentials", "zomboy" }) do
         and #draws > 0, "missing textures must preserve readable bounded category fallbacks")
 end
 getTexture = normalGetTexture
-print("[RadialReach test] finite presentation transitions and shared category icons passed")
+print("[RadialReach test] shared category icons passed")

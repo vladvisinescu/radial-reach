@@ -6,7 +6,6 @@ local CenterAction = require "RadialReach/CenterAction"
 local Theme = require "RadialReach/Theme"
 local Options = require "RadialReach/Options"
 local Icons = require "RadialReach/Icons"
-local Motion = require "RadialReach/Motion"
 local Infinity = require "RadialReach/Infinity"
 local Breadcrumbs = require "RadialReach/Breadcrumbs"
 local Sidebar = require "RadialReach/Sidebar"
@@ -28,7 +27,6 @@ local CATEGORY_OPACITY = 0.40
 
 local function opacity(wheel, alpha)
     return math.min(1, alpha * Options.visual().contrast) * wheel.idleOpacity
-        * (wheel.openOpacity or 1)
 end
 
 local function centerSpan(center, radius, y)
@@ -527,8 +525,6 @@ end
 
 function Wheel:prerender()
     if not self.open or self.idleOpacity <= 0 then return end
-    local now = getTimestampMs()
-    self.openOpacity = Motion.openOpacity(self.motion, now)
     local layout = self.layoutData
     local entries = Session.page(self.session).entries
     local selectedStatus
@@ -822,7 +818,6 @@ function Wheel:new(player, data)
     object.disableJoypadNavigation, object.ignoreAim = true, true
     object.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
     object.borderColor = { r = 0, g = 0, b = 0, a = 0 }
-    object.motion = {}
     object.session = Session.new(Providers.build(player, getTimestampMs()),
         data and getJoypadAimingAxisX(data.id) or 0, data and getJoypadAimingAxisY(data.id) or 0)
     object.suggestionsPending, object.centerVisible = true, false
@@ -838,7 +833,6 @@ function Wheel:new(player, data)
     object.open = true
     object:openVehiclePage()
     object:rebuildGeometry()
-    Motion.open(object.motion, getTimestampMs())
     Input.capture(object)
     return object
 end

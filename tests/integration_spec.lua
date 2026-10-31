@@ -1,10 +1,6 @@
 local root = (... and ... ~= "") and ... or "."
 local F = assert(loadfile(root .. "/tests/support.lua"))(root)
 local Theme = require "RadialReach/Theme"
-local Motion = require "RadialReach/Motion"
-local function settleOpening(wheel)
-    F.now = math.max(F.now, wheel.motion.openStarted + Motion.OPEN_MS)
-end
 local function pressR2(wheel)
     F.rt = false; wheel:update()
     F.rt = true; wheel:update()
@@ -240,12 +236,12 @@ assert(wheel and wheel.isRadialReachWheel and not F.buttonsActive)
 assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
     and wheel.y + wheel.height <= 800, "the wheel must fit the entire Steam Deck viewport")
 wheel:prerender()
-assert(math.abs(wheel.drawing[1].alpha - 0.92 * 0.40) < 0.001,
-    "opening must fade the rendered wheel without hiding its first frame")
+assert(wheel.drawing[1].alpha == 0.92,
+    "opening must render the wheel at its normal opacity immediately")
 local openingIcon = wheel.textureDraws[1]
 local openingX, openingY = openingIcon.x, openingIcon.y
 local geometry = wheel.geometry
-settleOpening(wheel)
+
 wheel.drawing, wheel.textureDraws, wheel.drawnTexts, wheel.textRecords, wheel.rects = {}, {}, {}, {}, {}
 wheel:prerender()
 local settledIcon = wheel.textureDraws[1]
@@ -364,7 +360,7 @@ wheel = F.joypad.focus
 F.axisY = -1
 wheel:update()
 wheel.drawnTexts, wheel.textRecords, wheel.rects = {}, {}, {}
-settleOpening(wheel)
+
 wheel:prerender()
 local titleX, ammoX, conditionX, ammoValueX, conditionValueX
 for _, record in ipairs(wheel.textRecords) do
@@ -1308,7 +1304,7 @@ for _, style in ipairs({"Xbox", "PlayStation", "Nintendo"}) do
     controller:onPressLeft()
     wheel = F.joypad.focus
     wheel:prerender(); wheel:update()
-    settleOpening(wheel)
+
     wheel.textureDraws, wheel.textRecords = {}, {}
     wheel:prerender()
     local badges = {}
@@ -1362,7 +1358,7 @@ local function checkCenterResource(item, expectedLabel, expectedValue, expectWar
     local preview = RadialReach.wheels[0]
     local point = preview.geometry[2]
     preview:selectMouse(point.x, point.y)
-    settleOpening(preview)
+
     preview:prerender()
     local labelRow, valueRow
     for _, record in ipairs(preview.textRecords or {}) do
@@ -1397,7 +1393,7 @@ end
 assert(ammoIndex, "test gun must be available in the wheel")
 local ammoPoint = ammoPreview.geometry[ammoIndex]
 ammoPreview:selectMouse(ammoPoint.x, ammoPoint.y)
-settleOpening(ammoPreview)
+
 for _, unlimited in ipairs({ false, true, false }) do
     player.unlimitedAmmo = unlimited
     ammoPreview.textRecords, ammoPreview.drawing = {}, {}
@@ -1645,7 +1641,7 @@ wheel:enter()
 assert(Session.page(wheel.session).category == "context")
 F.now = F.now + 100
 wheel.textureDraws = {}
-settleOpening(wheel)
+
 wheel:prerender()
 local submenuIcon
 for _, draw in ipairs(wheel.textureDraws) do

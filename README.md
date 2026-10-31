@@ -85,10 +85,9 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   the inner curve with 18 pixels of padding inside the border; the condition
   bar shares that inset. The palette uses warm charcoal (#282828), ivory
   (#EBDBB2), warm gray (#928374), sage (#A6AD76), amber (#E5A04B) and soft red
-  (#E06C5F). Opening uses a 300 ms fade from 40% to full opacity.
-  This is the only wheel animation. Icons and labels stay fixed; submenu changes,
-  selection tint and the sage rim update immediately. Native actions and
-  confirmation never wait for the opening fade.
+  (#E06C5F). The wheel opens immediately at its normal opacity, with no
+  animation. Icons and labels stay fixed; submenu changes, selection tint and
+  the sage rim update immediately.
   After ten seconds without pointer or right-stick movement or a menu action,
   the wheel closes immediately.
   The center shows selected-sector details while an active sector is selected.
