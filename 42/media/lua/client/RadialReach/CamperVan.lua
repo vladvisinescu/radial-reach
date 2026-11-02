@@ -22,6 +22,7 @@ function Actions.forOpening(player, opening)
     local provider, vehicle = api(), target(player)
     if provider and vehicle and provider.canOpenDashboard(player, vehicle) then
         opening.camperAction = { kind = "camperDashboard", camperVanAction = true,
+            texture = getTexture("media/textures/CamperVanUI/Menu/camper.png"),
             label = "Camper Van UI", hint = "Y: Open camper", provider = provider, target = vehicle }
     end
     return opening.camperAction

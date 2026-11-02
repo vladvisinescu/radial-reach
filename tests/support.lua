@@ -1,6 +1,7 @@
 local root = (... and ... ~= "") and ... or "."
 package.path = root .. "/42/media/lua/client/?.lua;" .. package.path
 isSteamRunningOnSteamDeck = function() return false end
+getTexture = function(path) return { path = path } end
 ISEquippedItem = { prerender = function() end }
 local F = { now = 100, scans = 0, players = {}, data = {}, hotbars = {}, prompts = {} }
 for _, name in ipairs({ "ISUI/ISInventoryPaneContextMenu", "ISUI/ISInventoryPane",

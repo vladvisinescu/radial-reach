@@ -13,7 +13,7 @@ local SUGGESTION_TEXTURES = {
     rvExit = "media/textures/rvInteriorExit.png",
     rvEnter = "media/textures/rvInteriorEnter.png",
     enterVehicle = "media/ui/vehicles/vehicle_changeseats.png",
-    camperDashboard = "media/textures/RadialReach/VehicleKey.png",
+    camperDashboard = "media/textures/CamperVanUI/Menu/camper.png",
     rvRoomLight = "Item_LightBulb", toggleLight = "Item_LightBulb", lightOn = "Item_LightBulb",
     ovenOn = "media/ui/vehicles/vehicle_temperatureHOT.png",
     ovenOff = "media/ui/vehicles/vehicle_temperatureHOT.png",

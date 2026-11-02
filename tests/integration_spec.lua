@@ -54,6 +54,7 @@ getTexture = function(path)
         or path == "media/textures/RadialReach/VehicleKey.png"
         or path == "media/textures/RadialReach/EssentialsMultitool.png"
         or path == "media/textures/RadialReach/ZomBoyDevice.png"
+        or path == "media/textures/CamperVanUI/Menu/camper.png"
         or path == "media/textures/rvInteriorExit.png" or path == "Item_LightBulb"
         or path == "media/ui/vehicles/vehicle_changeseats.png"
         or path == "media/textures/rvInteriorEnter.png")
