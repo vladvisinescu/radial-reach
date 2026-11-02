@@ -10,8 +10,8 @@ local PAINTED = {
 -- Suggestions can come from native menus or optional providers. Prefer their
 -- own artwork, then a semantic native icon; unknown actions keep a list symbol.
 local SUGGESTION_TEXTURES = {
-    rvExit = "media/ui/vehicles/vehicle_exit.png",
-    rvEnter = "media/ui/vehicles/vehicle_changeseats.png",
+    rvExit = "media/textures/rvInteriorExit.png",
+    rvEnter = "media/textures/rvInteriorEnter.png",
     enterVehicle = "media/ui/vehicles/vehicle_changeseats.png",
     camperDashboard = "media/textures/RadialReach/VehicleKey.png",
     rvRoomLight = "Item_LightBulb", toggleLight = "Item_LightBulb", lightOn = "Item_LightBulb",
@@ -26,6 +26,10 @@ local SUGGESTION_TEXTURES = {
     refuelPump = "media/ui/vehicles/vehicle_refuel_from_pump.png",
     fillWater = "Item_WaterBottle",
 }
+local SUGGESTION_FALLBACKS = {
+    rvExit = "media/ui/vehicles/vehicle_exit.png",
+    rvEnter = "media/ui/vehicles/vehicle_changeseats.png",
+}
 local suggestionTextures = {}
 function Icons.suggestionTexture(candidate)
     if not candidate then return nil end
@@ -39,7 +43,12 @@ function Icons.suggestionTexture(candidate)
     end
     local path = SUGGESTION_TEXTURES[candidate.kind]
     if not path then return nil end
-    if suggestionTextures[path] == nil then suggestionTextures[path] = getTexture(path) or false end
+    if suggestionTextures[path] == nil then
+        local texture = getTexture(path)
+        local fallback = SUGGESTION_FALLBACKS[candidate.kind]
+        if not texture and fallback then texture = getTexture(fallback) end
+        suggestionTextures[path] = texture or false
+    end
     return suggestionTextures[path] or nil
 end
 

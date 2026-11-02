@@ -69,7 +69,8 @@ assert(Icons.kind({category = "optionalModCategory", texture = {}}) == nil,
 local native = { path = "provider-native" }
 assert(Icons.suggestionTexture({kind = "extension", entry = {texture = native}}) == native,
     "suggestions must preserve provider-supplied action artwork")
-assert(Icons.suggestionTexture({kind = "rvExit"}).path == "media/ui/vehicles/vehicle_exit.png")
+assert(Icons.suggestionTexture({kind = "rvExit"}).path == "media/textures/rvInteriorExit.png")
+assert(Icons.suggestionTexture({kind = "rvEnter"}).path == "media/textures/rvInteriorEnter.png")
 assert(Icons.suggestionTexture({kind = "rvRoomLight"}).path == "Item_LightBulb")
 assert(Icons.suggestionTexture({kind = "shortcutChoices", choices = {{kind = "dismantle"}}}).path == "Item_Hammer")
 assert(not Icons.suggestionTexture({kind = "shortcutChoices", choices = {
@@ -85,5 +86,13 @@ for _, kind in ipairs({ "vehicle", "essentials", "zomboy" }) do
         and #draws > 0, "missing textures must preserve readable bounded category fallbacks")
 end
 assert(not fallback.suggestionTexture({kind = "rvExit"}), "missing native artwork must allow the list fallback")
+getTexture = function(path)
+    if path == "media/textures/rvInteriorExit.png" or path == "media/textures/rvInteriorEnter.png" then return nil end
+    return normalGetTexture(path)
+end
+package.loaded["RadialReach/Icons"] = nil
+local olderRV = require "RadialReach/Icons"
+assert(olderRV.suggestionTexture({kind = "rvExit"}).path == "media/ui/vehicles/vehicle_exit.png")
+assert(olderRV.suggestionTexture({kind = "rvEnter"}).path == "media/ui/vehicles/vehicle_changeseats.png")
 getTexture = normalGetTexture
 print("[RadialReach test] shared category icons passed")

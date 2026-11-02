@@ -54,8 +54,9 @@ getTexture = function(path)
         or path == "media/textures/RadialReach/VehicleKey.png"
         or path == "media/textures/RadialReach/EssentialsMultitool.png"
         or path == "media/textures/RadialReach/ZomBoyDevice.png"
-        or path == "media/ui/vehicles/vehicle_exit.png" or path == "Item_LightBulb"
-        or path == "media/ui/vehicles/vehicle_changeseats.png")
+        or path == "media/textures/rvInteriorExit.png" or path == "Item_LightBulb"
+        or path == "media/ui/vehicles/vehicle_changeseats.png"
+        or path == "media/textures/rvInteriorEnter.png")
     return { path = path }
 end
 ISPanelJoypad = {}
@@ -1311,7 +1312,7 @@ for _, style in ipairs({"Xbox", "PlayStation", "Nintendo"}) do
     wheel:prerender()
     local badges, actionIcons = {}, {}
     for _, draw in ipairs(wheel.textureDraws) do
-        if draw.texture == "media/ui/vehicles/vehicle_exit.png" or draw.texture == "Item_LightBulb" then
+        if draw.texture == "media/textures/rvInteriorExit.png" or draw.texture == "Item_LightBulb" then
             actionIcons[#actionIcons + 1] = draw
             assert(draw.width == 24 and draw.height == 24 and draw.alpha == 0.55)
         end

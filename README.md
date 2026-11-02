@@ -289,7 +289,8 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
 - With the private RV Interior Repair preview enabled, the root wheel offers
   **Y: Enter RV** when its native entry action is available. Inside an RV,
   **Y: Exit RV** and **X: Light on/off** share the center using larger, dimmed
-  controls. Light uses the nearest switch in the current loaded room and the
+  controls. Entry/exit use RV Interior’s own action artwork when available,
+  with vanilla icons as a fallback for older versions. Light uses the nearest switch in the current loaded room and the
   game's normal walk/toggle action. Entry rechecks native access/danger rules;
   all actions reject stale targets. The game's controller glyph style supplies
   PlayStation Triangle/Square and other equivalents. RV Interior remains
