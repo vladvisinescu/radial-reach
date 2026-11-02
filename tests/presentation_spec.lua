@@ -66,6 +66,15 @@ assert(Icons.kind({action = "food", item = {}, texture = {}}) == nil,
     "actual food and equipment entries must retain their native item textures")
 assert(Icons.kind({category = "optionalModCategory", texture = {}}) == nil,
     "unknown categories must fall back to the native icon or label")
+local native = { path = "provider-native" }
+assert(Icons.suggestionTexture({kind = "extension", entry = {texture = native}}) == native,
+    "suggestions must preserve provider-supplied action artwork")
+assert(Icons.suggestionTexture({kind = "rvExit"}).path == "media/ui/vehicles/vehicle_exit.png")
+assert(Icons.suggestionTexture({kind = "rvRoomLight"}).path == "Item_LightBulb")
+assert(Icons.suggestionTexture({kind = "shortcutChoices", choices = {{kind = "dismantle"}}}).path == "Item_Hammer")
+assert(not Icons.suggestionTexture({kind = "shortcutChoices", choices = {
+    {kind = "dismantle"}, {kind = "toggleLight"}}}), "mixed choosers must use the generic list symbol")
+assert(not Icons.suggestionTexture({kind = "unknown"}), "unknown suggestions must use the list fallback")
 local normalGetTexture = getTexture
 getTexture = function() return nil end
 package.loaded["RadialReach/Icons"] = nil
@@ -75,5 +84,6 @@ for _, kind in ipairs({ "vehicle", "essentials", "zomboy" }) do
     assert(not fallback.isPainted(kind) and fallback.draw(panel, kind, 100, 100, 42, Theme.light1, 0.65)
         and #draws > 0, "missing textures must preserve readable bounded category fallbacks")
 end
+assert(not fallback.suggestionTexture({kind = "rvExit"}), "missing native artwork must allow the list fallback")
 getTexture = normalGetTexture
 print("[RadialReach test] shared category icons passed")

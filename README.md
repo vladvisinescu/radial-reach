@@ -92,7 +92,8 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   the wheel closes immediately.
   The center shows selected-sector details while an active sector is selected.
   At neutral, it shows a suggested action when one is available; otherwise it
-  disappears. Clicking the root center confirms the displayed suggestion after
+  disappears. Each suggestion shows an action icon beside its controller button
+  and wording, using provider/native artwork or a list fallback. Clicking the root center confirms the displayed suggestion after
   fresh validation (or opens its chooser); an empty center and submenu centers
   do nothing. Controller suggestions remain on Y/X; A never confirms.
 

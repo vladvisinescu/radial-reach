@@ -53,7 +53,9 @@ getTexture = function(path)
         or path == "media/textures/RadialReach/HeldItemCircle.png"
         or path == "media/textures/RadialReach/VehicleKey.png"
         or path == "media/textures/RadialReach/EssentialsMultitool.png"
-        or path == "media/textures/RadialReach/ZomBoyDevice.png")
+        or path == "media/textures/RadialReach/ZomBoyDevice.png"
+        or path == "media/ui/vehicles/vehicle_exit.png" or path == "Item_LightBulb"
+        or path == "media/ui/vehicles/vehicle_changeseats.png")
     return { path = path }
 end
 ISPanelJoypad = {}
@@ -1307,8 +1309,12 @@ for _, style in ipairs({"Xbox", "PlayStation", "Nintendo"}) do
 
     wheel.textureDraws, wheel.textRecords = {}, {}
     wheel:prerender()
-    local badges = {}
+    local badges, actionIcons = {}, {}
     for _, draw in ipairs(wheel.textureDraws) do
+        if draw.texture == "media/ui/vehicles/vehicle_exit.png" or draw.texture == "Item_LightBulb" then
+            actionIcons[#actionIcons + 1] = draw
+            assert(draw.width == 24 and draw.height == 24 and draw.alpha == 0.55)
+        end
         if draw.texture == style .. "-top" or draw.texture == style .. "-left" then
             badges[#badges + 1] = draw
             assert(draw.width == 32 and draw.height == 32 and draw.alpha == 0.55,
@@ -1321,6 +1327,7 @@ for _, style in ipairs({"Xbox", "PlayStation", "Nintendo"}) do
             end
         end
     end
+    assert(#actionIcons == 2, "both RV suggestions must display their own action icon")
     assert(#badges == 2 and badges[1].y + badges[1].height < badges[2].y,
         "both controller-specific RV glyphs must be visible without overlap")
     local textCount = 0

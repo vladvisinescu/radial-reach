@@ -7,6 +7,42 @@ local PAINTED = {
     zomboy = getTexture("media/textures/RadialReach/ZomBoyDevice.png"),
 }
 
+-- Suggestions can come from native menus or optional providers. Prefer their
+-- own artwork, then a semantic native icon; unknown actions keep a list symbol.
+local SUGGESTION_TEXTURES = {
+    rvExit = "media/ui/vehicles/vehicle_exit.png",
+    rvEnter = "media/ui/vehicles/vehicle_changeseats.png",
+    enterVehicle = "media/ui/vehicles/vehicle_changeseats.png",
+    camperDashboard = "media/textures/RadialReach/VehicleKey.png",
+    rvRoomLight = "Item_LightBulb", toggleLight = "Item_LightBulb", lightOn = "Item_LightBulb",
+    ovenOn = "media/ui/vehicles/vehicle_temperatureHOT.png",
+    ovenOff = "media/ui/vehicles/vehicle_temperatureHOT.png",
+    toggleGenerator = "media/ui/vehicles/vehicle_ignitionON.png",
+    dismantle = "Item_Hammer", unbarricade = "Item_Hammer",
+    pry = "Item_Crowbar", pryDoor = "Item_Crowbar", pryVehicleDoor = "Item_Crowbar",
+    climbWindow = "media/ui/vehicles/vehicle_exit.png",
+    attachTrailer = "media/ui/ZoomIn.png", detachTrailer = "media/ui/ZoomOut.png",
+    siphonGas = "media/ui/vehicles/gas_siphon.png",
+    refuelPump = "media/ui/vehicles/vehicle_refuel_from_pump.png",
+    fillWater = "Item_WaterBottle",
+}
+local suggestionTextures = {}
+function Icons.suggestionTexture(candidate)
+    if not candidate then return nil end
+    if candidate.entry and candidate.entry.texture then return candidate.entry.texture end
+    if candidate.choices and candidate.choices[1] then
+        local first = candidate.choices[1]
+        for _, choice in ipairs(candidate.choices) do
+            if choice.kind ~= first.kind then return nil end
+        end
+        return Icons.suggestionTexture(first)
+    end
+    local path = SUGGESTION_TEXTURES[candidate.kind]
+    if not path then return nil end
+    if suggestionTextures[path] == nil then suggestionTextures[path] = getTexture(path) or false end
+    return suggestionTextures[path] or nil
+end
+
 function Icons.isPainted(kind) return PAINTED[kind] ~= nil end
 
 function Icons.kind(entry)

@@ -84,26 +84,38 @@ end
 
 -- Use the same controller glyphs as vanilla prompts, including the active
 -- controller's symbols. Keep action wording beside the badge, not inside it.
-local function drawShortcutHint(wheel, hint, center, radius, y, primary, prominent, muted)
+local function drawShortcutHint(wheel, hint, center, radius, y, primary, prominent, muted, candidate)
     local button, text = hint:match("^([BXY]):%s*(.*)$")
     local texture = button and Joypad.Texture and Joypad.Texture[button .. "Button"]
-    if not texture then
-        drawCenterText(wheel, hint, center, radius, y, DETAIL, primary and 0.90 or 0.42)
-        return
-    end
+    text = texture and text or hint
     local size, gap = prominent and 32 or primary and 28 or 20, 7
+    local iconSize = prominent and 24 or 20
+    local actionTexture = Icons.suggestionTexture(candidate)
     local font = (primary or prominent) and UIFont.Medium or UIFont.Small
     local manager = getTextManager()
     local height = math.max(size, manager:getFontHeight(font))
     local left, available = centerSpan(center, radius, y + height / 2)
-    local width = math.min(available, size + gap + manager:MeasureStringX(font, text))
+    local badgeWidth = texture and size + gap or 0
+    local iconWidth = candidate and iconSize + gap or 0
+    local width = math.min(available, badgeWidth + iconWidth + manager:MeasureStringX(font, text))
     local x = center - width / 2
     local alpha = opacity(wheel, muted and 0.55 or prominent and 0.98 or primary and 0.90 or 0.42)
     local color = not muted and primary and TEXT or DETAIL
     wheel:setStencilRect(left, y, available, height)
-    wheel:drawTextureScaledAspect(texture, x, y + (height - size) / 2,
-        size, size, alpha, 1, 1, 1)
-    wheel:drawText(text, x + size + gap, y + (height - manager:getFontHeight(font)) / 2,
+    if texture then
+        wheel:drawTextureScaledAspect(texture, x, y + (height - size) / 2,
+            size, size, alpha, 1, 1, 1)
+    end
+    x = x + badgeWidth
+    if candidate then
+        if actionTexture then
+            wheel:drawTextureScaledAspect(actionTexture, x, y + (height - iconSize) / 2,
+                iconSize, iconSize, alpha, 1, 1, 1)
+        else
+            Icons.draw(wheel, "context", x + iconSize / 2, y + height / 2, iconSize, color, alpha)
+        end
+    end
+    wheel:drawText(text, x + iconWidth, y + (height - manager:getFontHeight(font)) / 2,
         color[1], color[2], color[3], alpha, font)
     wheel:clearStencilRect()
 end
@@ -657,15 +669,15 @@ function Wheel:prerender()
             and selectedStatus or nil
         local hasStatus = status and (status.first or status.second)
         local twoDetails = hasStatus and status.first and status.second
-        local hint = primary and not self.notice and primary.hint
+        local hint = primary and not self.notice and (primary.hint or "Y: Confirm")
         drawCenterText(self, label, center, contentRadius,
             center + (rvPair and -54 or twoDetails and -44 or hasStatus and -31 or hint and -20 or -8), TEXT, 0.94)
         if hint then
             drawShortcutHint(self, hint, center, contentRadius,
-                center + (rvPair and -22 or dismantleHint and -1 or 8), self.centerAction ~= nil, rvPair, rvPair)
+                center + (rvPair and -22 or dismantleHint and -1 or 8), self.centerAction ~= nil, rvPair, rvPair, primary)
         end
         if dismantleHint and not self.notice then
-            drawShortcutHint(self, dismantleHint, center, contentRadius, center + (rvPair and 20 or 33), false, rvPair, rvPair)
+            drawShortcutHint(self, dismantleHint, center, contentRadius, center + (rvPair and 20 or 33), false, rvPair, rvPair, self.dismantleAction)
         end
         if hasStatus then
             if status.first then
