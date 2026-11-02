@@ -49,6 +49,9 @@ assert(ancestor.x == current.x and current.x == action.x
 assert(not find("/") and find("Confirm") and find("Back") and #panel.icons == 2
     and panel.icons[1].texture == "R2" and panel.icons[2].texture == "B",
     "confirmation must show only the R2 glyph, with no A badge or separator")
+assert(find("Confirm").height >= 16 and find("Back").height >= 16
+    and find("Confirm").y >= center + 25 and find("Back").y >= center + 50,
+    "nested controls must use larger text in the lower part of the center disk")
 local line = panel.lines[1]
 assert(math.abs((line.x - center) ^ 2 + (line.y - center) ^ 2 - radius ^ 2) < 0.001
     and math.abs(line.y + line.height / 2 - center) < 0.001,
@@ -87,6 +90,8 @@ spec.controller, spec.engineHint, spec.status = false, nil, nil
 Breadcrumbs.draw(panel, pages, spec)
 assert(find("LMB: Confirm") and find("RMB: Back") and #panel.icons == 0,
     "mouse pages must use mouse hints rather than controller badges")
+assert(find("LMB: Confirm").height >= 16 and find("LMB: Confirm").y >= center + 25,
+    "mouse controls must share the larger, lowered hint layout")
 panel.texts, panel.icons = {}, {}
 Breadcrumbs.draw(panel, { { title = "ROOT" } }, spec)
 assert(#panel.texts == 0 and #panel.icons == 0, "root suggestions retain their existing presentation")

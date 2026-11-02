@@ -22,6 +22,8 @@ function Breadcrumbs.draw(panel, pages, spec)
     local manager, font = getTextManager(), UIFont.Small
     local nativeHeight = manager:getFontHeight(font)
     local smallHeight, currentHeight = 11, 14
+    local hintTextHeight, hintHeight, hintStep = 16, 22, 26
+    local hintY = center + radius * 0.30 - (spec.controller and spec.engineHint and hintStep or 0)
     local lineX = center - radius * 0.44
     local halfLine = math.sqrt(radius * radius - (lineX - center) ^ 2)
     panel:drawRect(lineX, center - halfLine, 1, halfLine * 2,
@@ -52,31 +54,46 @@ function Breadcrumbs.draw(panel, pages, spec)
         end
     end
     local function hint(keys, label, y, alpha)
-        local height, gap = 15, 4
+        local height, gap = hintHeight, 5
+        local textY = y + (height - hintTextHeight) / 2
         local x, available = rowBounds(y, height)
         local right = x + available
         for index, key in ipairs(keys) do
             local texture = Joypad.Texture and Joypad.Texture[key]
             local fallback = key == "RTrigger" and "R2" or key:sub(1, 1)
-            local width = texture and height or manager:MeasureStringX(font, fallback) * smallHeight / nativeHeight
+            local width = texture and height or manager:MeasureStringX(font, fallback) * hintTextHeight / nativeHeight
             if x + width > right then return end
             if texture then
                 panel:drawTextureScaledAspect(texture, x, y, height, height,
                     spec.opacity(alpha), 1, 1, 1)
             else
-                text(fallback, y + 2, smallHeight, Theme.light3, alpha, x, width)
+                text(fallback, textY, hintTextHeight, Theme.light3, alpha, x, width)
             end
             x = x + width + gap
             if index < #keys then
-                text("/", y + 2, smallHeight, Theme.light3, alpha, x, 8)
+                text("/", textY, hintTextHeight, Theme.light3, alpha, x, 8)
                 x = x + 12
             end
         end
-        text(label, y + 2, smallHeight, Theme.light3, alpha, x, right - x)
+        text(label, textY, hintTextHeight, Theme.light3, alpha, x, right - x)
     end
 
     local y = center - radius * 0.70
     local first = math.max(2, #pages - 2) -- The equipment/sidebar root is implicit.
+    local detailHeight = currentHeight + 4
+    if spec.status then
+        if spec.status.first then detailHeight = detailHeight + smallHeight + 2 end
+        if spec.status.second then detailHeight = detailHeight + smallHeight + 2 end
+    end
+    -- Anchor the controls low in the disk. Collapse older ancestors before
+    -- letting status-heavy pages crowd the larger, consistently spaced hints.
+    local function titleHeight()
+        return (#pages - first) * (smallHeight + 2) + currentHeight + 2
+    end
+    while first < #pages and y + titleHeight() + 4 + detailHeight > hintY - 6 do
+        first = first + 1
+    end
+    y = math.min(y, hintY - 6 - titleHeight() - 4 - detailHeight)
     for index = first, #pages do
         local current = index == #pages
         local title = tostring(pages[index].title or "")
@@ -85,7 +102,7 @@ function Breadcrumbs.draw(panel, pages, spec)
         text(title, y, height, current and Theme.light1 or Theme.light3, current and 0.94 or 0.58)
         y = y + height + 2
     end
-    y = math.max(y + 4, center - 18)
+    y = math.min(math.max(y + 4, center - 18), hintY - 6 - detailHeight)
     text(spec.label, y, currentHeight, spec.notice and Theme.orange or Theme.light1, 0.94)
     y = y + currentHeight + 4
     if spec.status then
@@ -96,17 +113,18 @@ function Breadcrumbs.draw(panel, pages, spec)
             end
         end
     end
+    y = hintY
     if spec.controller then
         hint({ "RTrigger" }, "Confirm", y, spec.canConfirm and 0.82 or 0.25)
-        y = y + 17
+        y = y + hintStep
         if spec.engineHint then
             hint({ "YButton" }, spec.engineHint:gsub("^Y:%s*", ""), y, 0.85)
-            y = y + 17
+            y = y + hintStep
         end
         hint({ "BButton" }, "Back", y, 0.55)
     else
-        text("LMB: Confirm", y + 2, smallHeight, Theme.light3, spec.canConfirm and 0.72 or 0.25)
-        text("RMB: Back", y + 19, smallHeight, Theme.light3, 0.55)
+        text("LMB: Confirm", y + 3, hintTextHeight, Theme.light3, spec.canConfirm and 0.72 or 0.25)
+        text("RMB: Back", y + hintStep + 3, hintTextHeight, Theme.light3, 0.55)
     end
 end
 

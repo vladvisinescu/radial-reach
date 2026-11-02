@@ -997,7 +997,7 @@ for _ = 1, 5 do wheel:update(); wheel:prerender() end
 assert(vehicleBuilds == buildsAtOpen, "engine hints must not rebuild native menus while rendering or idle")
 local engineHint, backHint, engineBadge, backBadge
 for _, record in ipairs(wheel.textRecords) do
-    if record.value == "Start engine" then engineHint = record end
+    if record.zoom and record.value:match("^Start") then engineHint = record end
     if record.value == "Back" then backHint = record end
 end
 for _, draw in ipairs(wheel.textureDraws) do
@@ -1006,8 +1006,10 @@ for _, draw in ipairs(wheel.textureDraws) do
 end
 assert(engineHint and backHint and engineBadge and backBadge
     and engineHint.font == UIFont.Small and backHint.font == UIFont.Small
+    and engineHint.zoom > 1 and backHint.zoom > 1
     and engineHint.alpha > backHint.alpha and engineBadge.width == backBadge.width
-    and engineHint.y < backHint.y, "compact vehicle shortcuts must retain the brighter Y action above Back")
+    and engineBadge.width == 22 and backHint.y > wheel.layoutData.center + 50
+    and engineHint.y < backHint.y, "larger vehicle shortcuts must retain the brighter Y action above the lowered Back hint")
 local hintRadius = wheel.layoutData.inner - 4
 for _, draw in ipairs({ engineBadge, backBadge }) do
     for _, corner in ipairs({ { draw.x, draw.y }, { draw.x + draw.width, draw.y },
