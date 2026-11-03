@@ -94,7 +94,7 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   The center disk always appears with the outer sectors. At neutral, it shows a
   suggested action when one is available; otherwise it shows live health,
   energy, hunger and thirst. The health value leads the typography, with the
-  three needs in a smaller row below. Nearby suggestions are gathered after the
+  three needs in smaller measured rows below. Nearby suggestions are gathered after the
   first frame so their native menu scan does not delay the wheel opening.
   Each suggestion shows an action icon beside its controller button and wording,
   using provider/native artwork or a list fallback. Clicking the root center

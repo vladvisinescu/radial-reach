@@ -262,6 +262,27 @@ assert(openingStats:find("VITALS", 1, true) and openingStats:find("86%", 1, true
     and openingStats:find("HUNGER", 1, true) and openingStats:find("12%", 1, true)
     and openingStats:find("THIRST", 1, true) and openingStats:find("43%", 1, true),
     "the first frame must show live quick stats in the persistent center")
+local metricText = { ENERGY = true, ["68%"] = true, HUNGER = true,
+    ["12%"] = true, THIRST = true, ["43%"] = true }
+local metricBounds = {}
+for _, record in ipairs(wheel.textRecords) do
+    if metricText[record.value] then
+        local zoom = record.zoom or 1
+        local width = getTextManager():MeasureStringX(record.font, record.value) * zoom
+        local left = record.alignment == "center" and record.x - width / 2
+            or record.alignment == "right" and record.x - width or record.x
+        metricBounds[#metricBounds + 1] = { left = left, right = left + width,
+            top = record.y, bottom = record.y + getTextManager():getFontHeight(record.font) * zoom }
+    end
+end
+assert(#metricBounds == 6, "all three quick stats need distinct labels and values")
+for index = 1, #metricBounds do
+    for other = index + 1, #metricBounds do
+        local a, b = metricBounds[index], metricBounds[other]
+        assert(a.right <= b.left or b.right <= a.left or a.bottom <= b.top or b.bottom <= a.top,
+            "quick stat text must not overlap at 1280x800")
+    end
+end
 local healthType
 local statText = { VITALS = true, HEALTH = true, ["86%"] = true,
     ENERGY = true, ["68%"] = true, HUNGER = true, ["12%"] = true,
@@ -269,10 +290,13 @@ local statText = { VITALS = true, HEALTH = true, ["86%"] = true,
 for _, record in ipairs(wheel.textRecords) do
     if record.value == "86%" then healthType = record.font end
     if statText[record.value] then
-        local halfWidth = getTextManager():MeasureStringX(record.font, record.value) / 2
+        local zoom = record.zoom or 1
+        local width = getTextManager():MeasureStringX(record.font, record.value) * zoom
+        local left = record.alignment == "center" and record.x - width / 2
+            or record.alignment == "right" and record.x - width or record.x
         local radius = wheel.layoutData.inner - 22
-        for _, x in ipairs({ record.x - halfWidth, record.x + halfWidth }) do
-            for _, y in ipairs({ record.y, record.y + getTextManager():getFontHeight(record.font) }) do
+        for _, x in ipairs({ left, left + width }) do
+            for _, y in ipairs({ record.y, record.y + getTextManager():getFontHeight(record.font) * zoom }) do
                 assert((x - wheel.layoutData.center) ^ 2 + (y - wheel.layoutData.center) ^ 2
                     < radius * radius, "quick stats must fit inside the 1280x800 center inset")
             end

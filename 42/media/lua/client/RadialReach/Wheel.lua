@@ -144,6 +144,8 @@ end
 local function drawQuickStats(wheel, center, radius)
     local values = CenterStats.read(wheel.character)
     local contentRadius = radius - CENTER_BORDER_WIDTH - CENTER_CONTENT_PADDING
+    if contentRadius <= 20 then return end
+    local scale = math.min(1, contentRadius / 72)
     local function color(value, lowIsBad)
         if value == nil then return DETAIL end
         if lowIsBad then
@@ -152,25 +154,48 @@ local function drawQuickStats(wheel, center, radius)
         return value >= 90 and Theme.red or value >= 70 and ORANGE or TEXT
     end
     local function label(value, x, y, tint, alpha, font)
-        wheel:drawTextCentre(value, x, y, tint[1], tint[2], tint[3],
-            opacity(wheel, alpha), font)
+        if scale == 1 then
+            wheel:drawTextCentre(value, x, y, tint[1], tint[2], tint[3],
+                opacity(wheel, alpha), font)
+        else
+            local width = getTextManager():MeasureStringX(font, value) * scale
+            wheel:drawTextZoomed(value, x - width / 2, y, scale,
+                tint[1], tint[2], tint[3], opacity(wheel, alpha), font)
+        end
     end
-    label("VITALS", center, center - 61, DETAIL, 0.55, UIFont.Small)
+    local function metric(name, value, y, lowIsBad)
+        local manager, font = getTextManager(), UIFont.Small
+        local height = 12 * scale
+        local zoom = height / manager:getFontHeight(font)
+        local offset = math.max(math.abs(y - center), math.abs(y + height - center))
+        local halfWidth = math.sqrt(contentRadius * contentRadius - offset * offset)
+        local left, right = center - halfWidth + 4 * scale, center + halfWidth - 4 * scale
+        local display = value and tostring(value) .. "%" or "--"
+        local nameWidth = manager:MeasureStringX(font, name) * zoom
+        local valueWidth = manager:MeasureStringX(font, display) * zoom
+        local available = right - left - 8 * scale
+        if nameWidth + valueWidth > available then
+            zoom = zoom * available / (nameWidth + valueWidth)
+            valueWidth = manager:MeasureStringX(font, display) * zoom
+        end
+        wheel:setStencilRect(left, y, right - left, height)
+        wheel:drawTextZoomed(name, left, y, zoom,
+            DETAIL[1], DETAIL[2], DETAIL[3], opacity(wheel, 0.62), font)
+        local tint = color(value, lowIsBad)
+        wheel:drawTextZoomed(display, right - valueWidth, y, zoom,
+            tint[1], tint[2], tint[3], opacity(wheel, 0.90), font)
+        wheel:clearStencilRect()
+    end
+    label("VITALS", center, center - 61 * scale, DETAIL, 0.55, UIFont.Small)
     label(values.health and tostring(values.health) .. "%" or "--",
-        center, center - 41, color(values.health, true), 0.98, UIFont.Large)
-    label("HEALTH", center, center - 9, DETAIL, 0.70, UIFont.Small)
-    local dividerY = center + 13
+        center, center - 41 * scale, color(values.health, true), 0.98, UIFont.Large)
+    label("HEALTH", center, center - 9 * scale, DETAIL, 0.70, UIFont.Small)
+    local dividerY = center + 13 * scale
     wheel:drawRect(center - contentRadius * 0.57, dividerY, contentRadius * 1.14, 1,
         opacity(wheel, 0.75), Theme.dark2[1], Theme.dark2[2], Theme.dark2[3])
-    for _, metric in ipairs({
-        { "ENERGY", values.stamina, center - 34, true },
-        { "HUNGER", values.hunger, center, false },
-        { "THIRST", values.thirst, center + 34, false },
-    }) do
-        label(metric[1], metric[3], center + 23, DETAIL, 0.58, UIFont.Small)
-        label(metric[2] and tostring(metric[2]) .. "%" or "--", metric[3], center + 39,
-            color(metric[2], metric[4]), 0.90, UIFont.Small)
-    end
+    metric("ENERGY", values.stamina, center + 18 * scale, true)
+    metric("HUNGER", values.hunger, center + 33 * scale, false)
+    metric("THIRST", values.thirst, center + 48 * scale, false)
 end
 
 local function equipmentStatus(item, player)
