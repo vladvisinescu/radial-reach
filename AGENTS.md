@@ -7,9 +7,11 @@ Knox Deck is the player-facing name; keep the RadialReach repository and interna
 namespace unchanged.
 Track new mod work under the Knox Deck epic COD-27; COD-24 is the original
 prototype milestone. COD-28 records the completed Essentials action page.
-This succeeds the old RadialReach and DeckHotbarTouch mod IDs. Leave the
-DeckHotbarTouch repository and payload unchanged; never enable legacy IDs
-alongside KnoxDeck. Keep the Lua namespace and ModOptions key RadialReach so
+This succeeds the old RadialReach and DeckHotbarTouch mod IDs. The obsolete
+DeckHotbarTouch repository and Mac/Deck payloads were deleted at the user's
+request on 2026-11-03, without backups. Do not recreate them; retain legacy-ID
+migration support and never enable legacy IDs alongside KnoxDeck.
+Keep the Lua namespace and ModOptions key RadialReach so
 existing settings remain compatible.
 Do not couple this mod to Zom-Boy internals or add Java/framework dependencies.
 
