@@ -1075,26 +1075,29 @@ centerProvider.forOpening = function(current)
 end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 local cancelledPreview = RadialReach.wheels[0]
+assert(suggestionBuilds == 1 and cancelledPreview.centerVisible,
+    "opening must resolve nearby suggestions alongside the outer sectors")
 cancelledPreview:close()
 cancelledPreview:prerender()
 cancelledPreview:update()
-assert(suggestionBuilds == 0, "closing before the first frame must discard pending collection")
+assert(suggestionBuilds == 1, "closing before the first frame must not recollect suggestions")
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
-assert(suggestionBuilds == 0 and not wheel.centerVisible,
-    "opening must not build nearby suggestions")
+assert(suggestionBuilds == 2 and wheel.centerVisible,
+    "each opening must show its own nearby suggestions immediately")
 F.mouseX, F.mouseY = wheel.layoutData.center, wheel.layoutData.center
 wheel:update()
-assert(suggestionBuilds == 0, "updates before the first render must leave collection deferred")
+assert(suggestionBuilds == 2, "updates must not repeat opening collection")
 wheel:prerender()
-assert(suggestionBuilds == 0 and not wheel.centerVisible and #wheel.drawing > 0,
-    "the first frame must draw root sectors without collecting suggestions")
+assert(suggestionBuilds == 2 and wheel.centerVisible and #wheel.drawing > 0
+    and table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
+    "the first frame must draw both root sectors and the nearby suggestion")
 wheel.drawing = {}
 wheel:update()
-assert(suggestionBuilds == 1 and wheel.centerVisible,
-    "the update after the first frame must collect suggestions")
+assert(suggestionBuilds == 2 and wheel.centerVisible,
+    "the update after the first frame must keep the suggestion")
 wheel:update()
-assert(suggestionBuilds == 1, "idle updates must not repeat suggestion collection")
+assert(suggestionBuilds == 2, "idle updates must not repeat suggestion collection")
 wheel:prerender()
 assert(#wheel.drawing <= 200 and wheel.centerVisible
     and table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),

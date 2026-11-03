@@ -303,7 +303,7 @@ function Wheel:close()
     self.equipmentSession, self.sidebarSession = nil, nil
     self.vehicleEntries = nil
     self.centerAction, self.dismantleAction = nil, nil
-    self.suggestionsPending, self.firstFrameDrawn = false, false
+    self.suggestionsPending = false
     self.geometry = {}
     self.centerFaces = {}
     if getJoypadFocus(self.playerNum) == self then
@@ -507,7 +507,7 @@ function Wheel:update()
     if self.inputMode == "mouse" then
         self:selectMouse(self:getMouseX(), self:getMouseY())
         self:updateIdleFade()
-        if self.firstFrameDrawn then self:gatherSuggestions() end
+        self:gatherSuggestions()
         return
     end
     local data = getJoypadData(self.playerNum)
@@ -523,7 +523,7 @@ function Wheel:update()
     if pressed and not self.rtPressed then self:confirm() end
     self.rtPressed = pressed
     self:updateIdleFade()
-    if self.firstFrameDrawn then self:gatherSuggestions() end
+    self:gatherSuggestions()
 end
 
 -- Keep category identity in the narrow column to the left of the ancestry rail.
@@ -616,9 +616,6 @@ function Wheel:prerender()
         end
     end
     local current = Session.page(self.session)
-    -- Only mark readiness here; native menu collection belongs in a later
-    -- update, after the root sectors have had a chance to reach the screen.
-    self.firstFrameDrawn = true
     if not self.centerVisible then return end
     local center = layout.center
     local highlighted = Session.highlighted(self.session)
@@ -845,6 +842,9 @@ function Wheel:new(player, data)
     object.open = true
     object:openVehiclePage()
     object:rebuildGeometry()
+    -- Resolve the native nearby menu once before the first visible frame so
+    -- the center and equipment sectors appear together.
+    object:gatherSuggestions()
     Input.capture(object)
     return object
 end
