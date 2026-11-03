@@ -14,6 +14,18 @@ rifle.condition, rifle.maxCondition = 4, 10
 local nails = F.item("Base.Nails")
 local apple = F.item("Base.Apple", "Food")
 local player = F.player(0, { rifle, nails, apple })
+CharacterStat = { ENDURANCE = "endurance", HUNGER = "hunger", THIRST = "thirst" }
+player.bodyHealth = 86
+player.statValues = { endurance = 0.68, hunger = 0.12, thirst = 0.43 }
+local baseBodyDamage = player.getBodyDamage
+function player:getBodyDamage()
+    local body = baseBodyDamage(self)
+    body.getOverallBodyHealth = function() return self.bodyHealth end
+    return body
+end
+function player:getStats()
+    return { get = function(_, stat) return self.statValues[stat] end }
+end
 player.nearVehicle = {} -- Keep all category anchors present for input/layout checks.
 F.hotbars[0].attachedItems[1] = rifle
 F.prompts[0].available = true
@@ -44,10 +56,12 @@ getPlayerRadialMenu = function() return { slices = {}, clear = function() end,
 ISVehicleMenu = { getVehicleToInteractWith = function(current)
     return current:getVehicle() or current.nearVehicle
 end, showRadialMenu = function() end }
-UIFont = { Small = "Small", Medium = "Medium", Code = "Code" }
+UIFont = { Small = "Small", Medium = "Medium", Large = "Large", Code = "Code" }
 getTextManager = function() return { getFontHeight = function(_, font)
-    return font == UIFont.Medium and 20 or 14
-end, MeasureStringX = function(_, font, text) return #text * (font == UIFont.Medium and 8 or 6) end } end
+    return font == UIFont.Large and 28 or font == UIFont.Medium and 20 or 14
+end, MeasureStringX = function(_, font, text)
+    return #text * (font == UIFont.Large and 11 or font == UIFont.Medium and 8 or 6)
+end } end
 getTexture = function(path)
     assert(path == "media/ui/craftingMenus/Icon_List.png"
         or path == "media/textures/RadialReach/HeldItemCircle.png"
@@ -242,6 +256,37 @@ assert(wheel.x >= 0 and wheel.y >= 0 and wheel.x + wheel.width <= 1280
 wheel:prerender()
 assert(wheel.drawing[1].alpha == 0.92,
     "opening must render the wheel at its normal opacity immediately")
+local openingStats = table.concat(wheel.drawnTexts, "|")
+assert(openingStats:find("VITALS", 1, true) and openingStats:find("86%", 1, true)
+    and openingStats:find("ENERGY", 1, true) and openingStats:find("68%", 1, true)
+    and openingStats:find("HUNGER", 1, true) and openingStats:find("12%", 1, true)
+    and openingStats:find("THIRST", 1, true) and openingStats:find("43%", 1, true),
+    "the first frame must show live quick stats in the persistent center")
+local healthType
+local statText = { VITALS = true, HEALTH = true, ["86%"] = true,
+    ENERGY = true, ["68%"] = true, HUNGER = true, ["12%"] = true,
+    THIRST = true, ["43%"] = true }
+for _, record in ipairs(wheel.textRecords) do
+    if record.value == "86%" then healthType = record.font end
+    if statText[record.value] then
+        local halfWidth = getTextManager():MeasureStringX(record.font, record.value) / 2
+        local radius = wheel.layoutData.inner - 22
+        for _, x in ipairs({ record.x - halfWidth, record.x + halfWidth }) do
+            for _, y in ipairs({ record.y, record.y + getTextManager():getFontHeight(record.font) }) do
+                assert((x - wheel.layoutData.center) ^ 2 + (y - wheel.layoutData.center) ^ 2
+                    < radius * radius, "quick stats must fit inside the 1280x800 center inset")
+            end
+        end
+    end
+end
+assert(healthType == UIFont.Large, "health must lead the center typography hierarchy")
+player.bodyHealth, player.statValues.endurance = 54, 0.31
+wheel.drawnTexts = {}
+wheel:prerender()
+assert(table.concat(wheel.drawnTexts, "|"):find("54%", 1, true)
+    and table.concat(wheel.drawnTexts, "|"):find("31%", 1, true),
+    "neutral center stats must reflect live character changes")
+player.bodyHealth, player.statValues.endurance = 86, 0.68
 local openingIcon = wheel.textureDraws[1]
 local openingX, openingY = openingIcon.x, openingIcon.y
 local geometry = wheel.geometry
@@ -255,8 +300,8 @@ assert(openingX == settledIcon.x and openingY == settledIcon.y
 local sectorDrawCount = #wheel.drawing
 assert(#wheel.drawing <= 200, "cached radial and center geometry must keep active draw calls bounded")
 assert(wheel.drawing[1].alpha == 0.92
-    and wheel.drawing[5].alpha == 0.12 and not wheel.centerVisible,
-    "controller opening must show sectors without the center before stick selection")
+    and wheel.drawing[5].alpha == 0.12 and wheel.centerVisible,
+    "controller opening must show the center with the outer sectors")
 local contextIcon, vehicleIcon, essentialsIcon
 for _, draw in ipairs(wheel.textureDraws) do
     if draw.texture == "media/ui/craftingMenus/Icon_List.png" then contextIcon = draw end
@@ -294,9 +339,8 @@ do
     wheel:prerender()
     local rimFaces = 0
     for _, draw in ipairs(wheel.drawing) do
-        if draw.red == Theme.green[1] and draw.green == Theme.green[2] then
-            assert(draw.alpha == 0.95,
-                "the selected rim must appear at full opacity immediately")
+        if draw.red == Theme.green[1] and draw.green == Theme.green[2]
+            and draw.alpha == 0.95 then
             rimFaces = rimFaces + 1
         end
     end
@@ -335,11 +379,11 @@ assert(wheel.drawing[centerStart].alpha == 0.97
 F.axisY = 0
 F.now = idleOpenedMs + 10010
 wheel:update()
-assert(not wheel.centerVisible and not wheel.session.selected,
-    "the center must disappear when the right stick returns to neutral")
+assert(wheel.centerVisible and not wheel.session.selected,
+    "the center must remain visible when the right stick returns to neutral")
 wheel.drawing = {}
 wheel:prerender()
-assert(#wheel.drawing == sectorDrawCount, "neutral input must leave only the wheel sectors visible")
+assert(#wheel.drawing == sectorDrawCount, "neutral input must leave the center and sectors stable")
 F.now = idleOpenedMs + 20011
 wheel:update()
 assert(not wheel.open and not F.joypad.focus and F.buttonsActive,
@@ -1075,33 +1119,38 @@ centerProvider.forOpening = function(current)
 end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 local cancelledPreview = RadialReach.wheels[0]
-assert(suggestionBuilds == 1 and cancelledPreview.centerVisible,
-    "opening must resolve nearby suggestions alongside the outer sectors")
+assert(suggestionBuilds == 0 and cancelledPreview.centerVisible,
+    "opening must show the center without blocking on nearby suggestions")
 cancelledPreview:close()
 cancelledPreview:prerender()
 cancelledPreview:update()
-assert(suggestionBuilds == 1, "closing before the first frame must not recollect suggestions")
+assert(suggestionBuilds == 0, "closing before the first frame must discard pending collection")
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
-assert(suggestionBuilds == 2 and wheel.centerVisible,
-    "each opening must show its own nearby suggestions immediately")
+assert(suggestionBuilds == 0 and wheel.centerVisible,
+    "each opening must show the center before the native menu scan")
 F.mouseX, F.mouseY = wheel.layoutData.center, wheel.layoutData.center
 wheel:update()
-assert(suggestionBuilds == 2, "updates must not repeat opening collection")
+assert(suggestionBuilds == 0, "updates before the first render must leave collection deferred")
+wheel.drawnTexts = {}
 wheel:prerender()
-assert(suggestionBuilds == 2 and wheel.centerVisible and #wheel.drawing > 0
-    and table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
-    "the first frame must draw both root sectors and the nearby suggestion")
+assert(suggestionBuilds == 0 and wheel.centerVisible and #wheel.drawing > 0
+    and table.concat(wheel.drawnTexts, "|"):find("VITALS", 1, true)
+    and not table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
+    "the first frame must draw the root sectors and stats before native collection")
 wheel.drawing = {}
 wheel:update()
-assert(suggestionBuilds == 2 and wheel.centerVisible,
-    "the update after the first frame must keep the suggestion")
+assert(suggestionBuilds == 1 and wheel.centerVisible,
+    "the update after the first frame must collect suggestions")
 wheel:update()
-assert(suggestionBuilds == 2, "idle updates must not repeat suggestion collection")
+assert(suggestionBuilds == 1, "idle updates must not repeat suggestion collection")
+wheel.drawnTexts = {}
 wheel:prerender()
 assert(#wheel.drawing <= 200 and wheel.centerVisible
     and table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
     "an available suggestion must appear in the center before any selection")
+assert(not table.concat(wheel.drawnTexts, "|"):find("VITALS", 1, true),
+    "nearby action text must replace quick stats while it is available")
 assert(table.concat(wheel.drawnTexts, "|"):find("Driver seat", 1, true),
     "an available entry suggestion must advertise Y inside the center")
 local suggestionCentered = false
@@ -1130,7 +1179,7 @@ assert(table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
 wheel:onKeyPress(Keyboard.KEY_Y)
 assert(centerCalls == 1 and not wheel.open and F.eatenKey == Keyboard.KEY_Y,
     "Y must execute one revalidated suggestion in mouse mode")
--- Center clicks share the Y validation path, including before deferred collection.
+-- Mouse clicks only confirm a suggestion already shown in the center.
 local mouseCalls, mousePrepares = 0, 0
 local savedMouseExecute, savedMouseOpening = centerProvider.execute, centerProvider.forOpening
 centerProvider.execute = function() mouseCalls = mouseCalls + 1 end
@@ -1140,8 +1189,13 @@ wheel = RadialReach.wheels[0]
 wheel:onMouseDown(middle, middle)
 wheel:onMouseUp(middle, middle)
 wheel:onMouseDoubleClick(middle, middle)
+assert(wheel.open and mouseCalls == 0 and mousePrepares == 0,
+    "a quick click on pending stats must not reveal and dispatch an unseen action")
+wheel:prerender(); wheel:update()
+wheel:onMouseDown(middle, middle)
+wheel:onMouseUp(middle, middle)
 assert(not wheel.open and mouseCalls == 1 and mousePrepares == 1,
-    "a fast center click must collect, revalidate and dispatch once; release/double click must not replay")
+    "a displayed center suggestion must revalidate and dispatch once")
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
 wheel:prerender(); wheel:update()
@@ -1152,6 +1206,7 @@ assert(not wheel.open and mouseCalls == 2,
 centerProvider.prepare = function() mousePrepares = mousePrepares + 1; return false end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
+wheel:prerender(); wheel:update()
 wheel:onMouseDown(middle, middle)
 assert(wheel.open and not wheel.centerAction and wheel.notice and mouseCalls == 2,
     "stale center clicks must fail fresh validation without dispatch")
@@ -1159,6 +1214,7 @@ wheel:close()
 centerProvider.forOpening = function() return nil end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
+wheel:prerender(); wheel:update()
 wheel:onMouseDown(middle, middle)
 assert(wheel.open and mouseCalls == 2, "an empty center click must remain inert")
 require("RadialReach/Session").push(wheel.session, { { label = "Nested" } }, "Nested", "context")
@@ -1173,6 +1229,7 @@ centerProvider.forOpening = function()
 end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
+wheel:prerender(); wheel:update()
 wheel:onMouseDown(middle, middle)
 assert(wheel.open and #wheel.session.pages == 2 and not wheel.session.needsCenter and mouseCalls == 2,
     "an X-only displayed suggestion must open its chooser on center click without executing a leaf")
@@ -1184,7 +1241,7 @@ centerProvider.prepare = function() return false end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
 wheel:onKeyPress(Keyboard.KEY_Y)
-assert(wheel.open and not wheel.centerVisible and not wheel.centerAction
+assert(wheel.open and wheel.centerVisible and not wheel.centerAction
     and wheel.notice and centerCalls == 1,
     "a stale suggested action must stay open and execute nothing")
 wheel:close()
@@ -1604,7 +1661,11 @@ local nativeIcon
 for _, draw in ipairs(wheel.textureDraws) do
     if draw.texture == "test/craft" then nativeIcon = draw end
 end
-assert(nativeIcon and nativeIcon.width == 42 and #wheel.rects == 3,
+local overflowDots = 0
+for _, rect in ipairs(wheel.rects) do
+    if rect.width < 10 and rect.height > 1 then overflowDots = overflowDots + 1 end
+end
+assert(nativeIcon and nativeIcon.width == 42 and overflowDots == 3,
     "native submenu artwork is preserved and only overflow draws three dots")
 local faceIndex = 0
 for index, geometry in ipairs(wheel.geometry) do
@@ -1692,14 +1753,15 @@ for _, draw in ipairs(wheel.textureDraws) do
             "category marks must fade at the same rate as the wheel")
     end
 end
-wheel.centerVisible = false
+wheel.idleOpacity = 1
+wheel:selectMouse(wheel.layoutData.center, wheel.layoutData.center)
 wheel.textureDraws = {}
 wheel:prerender()
+local neutralCategory
 for _, draw in ipairs(wheel.textureDraws) do
-    assert(draw.width ~= 18, "neutral must hide category marks together with the center")
+    if draw.width == 18 then neutralCategory = draw end
 end
-wheel.idleOpacity, wheel.centerVisible = 1, true
-wheel:selectMouse(wheel.layoutData.center, wheel.layoutData.center)
+assert(neutralCategory, "neutral must retain the submenu category mark with the center")
 assert(wheel.centerVisible and not wheel.session.selected,
     "mouse neutral must retain submenu ancestry without a highlighted action")
 wheel.session.selected = 1

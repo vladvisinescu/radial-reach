@@ -91,11 +91,16 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   After ten seconds without pointer or right-stick movement or a menu action,
   the wheel closes immediately.
   The center shows selected-sector details while an active sector is selected.
-  At neutral, it shows a suggested action when one is available; otherwise it
-  disappears. Each suggestion shows an action icon beside its controller button
-  and wording, using provider/native artwork or a list fallback. Clicking the root center confirms the displayed suggestion after
-  fresh validation (or opens its chooser); an empty center and submenu centers
-  do nothing. Controller suggestions remain on Y/X; A never confirms.
+  The center disk always appears with the outer sectors. At neutral, it shows a
+  suggested action when one is available; otherwise it shows live health,
+  energy, hunger and thirst. The health value leads the typography, with the
+  three needs in a smaller row below. Nearby suggestions are gathered after the
+  first frame so their native menu scan does not delay the wheel opening.
+  Each suggestion shows an action icon beside its controller button and wording,
+  using provider/native artwork or a list fallback. Clicking the root center
+  confirms a displayed suggestion after fresh validation (or opens its chooser);
+  clicks on the stats view and submenu centers do nothing. Controller
+  suggestions remain on Y/X; A never confirms.
 
 - When enabled, Nearby actions reserves the sector centered at the bottom of
   the wheel. Essentials and Vehicle sit beside it when enabled. Vehicle appears only
@@ -536,7 +541,7 @@ confusing local development files with the downloaded release.
 - On this Mac, test V, left-click submenus and explicit action confirmation,
   right-click, clicking outside the ring, Escape, and Shift+V pass-through near a vehicle or animal. Check
   that the wheel has no title, hints or buttons around the ring. The center
-  should stay hidden at neutral unless a suggested action is available.
+  should show quick stats at neutral when no suggested action is available.
 - Turn each Knox Deck Mod Option off while in game, reopen the wheel and
   check that its sector is gone and the others fill the ring. Turn all three
   off to check the equipment-only wheel, then restore the desired settings.
@@ -591,8 +596,9 @@ confusing local development files with the downloaded release.
   away from the car before confirming a choice. Vehicle release must stay inert.
 - Use a controller at 1280×800. Test quick release, root hotbar release action,
   and a right stick already held when opening. Without a suggestion, check
-  that the root center is hidden until a sector is selected, then disappears after
-  recentering the stick. With a suggestion, check that it returns at neutral.
+  that the root center shows stats immediately, gives selected-sector details
+  while selected, then returns to stats after recentering the stick. With a
+  suggestion, check that its text replaces stats at neutral.
   Select Essentials, Actions or Vehicle,
   release D-pad left, and confirm the menu with R2. Check left-stick movement
   to dismiss, held-trigger suppression, back at each depth, cancel while still

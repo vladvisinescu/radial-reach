@@ -7,6 +7,7 @@ local Theme = require "RadialReach/Theme"
 local Options = require "RadialReach/Options"
 local Icons = require "RadialReach/Icons"
 local Infinity = require "RadialReach/Infinity"
+local CenterStats = require "RadialReach/CenterStats"
 local Breadcrumbs = require "RadialReach/Breadcrumbs"
 local Sidebar = require "RadialReach/Sidebar"
 local SidebarVisibility = require "RadialReach/SidebarVisibility"
@@ -138,6 +139,38 @@ local function drawCenterStatus(wheel, status, center, radius, y, primary)
             color[1], color[2], color[3], opacity(wheel, primary and 0.98 or 0.78), font)
     end
     wheel:clearStencilRect()
+end
+
+local function drawQuickStats(wheel, center, radius)
+    local values = CenterStats.read(wheel.character)
+    local contentRadius = radius - CENTER_BORDER_WIDTH - CENTER_CONTENT_PADDING
+    local function color(value, lowIsBad)
+        if value == nil then return DETAIL end
+        if lowIsBad then
+            return value <= 20 and Theme.red or value <= 40 and ORANGE or TEXT
+        end
+        return value >= 90 and Theme.red or value >= 70 and ORANGE or TEXT
+    end
+    local function label(value, x, y, tint, alpha, font)
+        wheel:drawTextCentre(value, x, y, tint[1], tint[2], tint[3],
+            opacity(wheel, alpha), font)
+    end
+    label("VITALS", center, center - 61, DETAIL, 0.55, UIFont.Small)
+    label(values.health and tostring(values.health) .. "%" or "--",
+        center, center - 41, color(values.health, true), 0.98, UIFont.Large)
+    label("HEALTH", center, center - 9, DETAIL, 0.70, UIFont.Small)
+    local dividerY = center + 13
+    wheel:drawRect(center - contentRadius * 0.57, dividerY, contentRadius * 1.14, 1,
+        opacity(wheel, 0.75), Theme.dark2[1], Theme.dark2[2], Theme.dark2[3])
+    for _, metric in ipairs({
+        { "ENERGY", values.stamina, center - 34, true },
+        { "HUNGER", values.hunger, center, false },
+        { "THIRST", values.thirst, center + 34, false },
+    }) do
+        label(metric[1], metric[3], center + 23, DETAIL, 0.58, UIFont.Small)
+        label(metric[2] and tostring(metric[2]) .. "%" or "--", metric[3], center + 39,
+            color(metric[2], metric[4]), 0.90, UIFont.Small)
+    end
 end
 
 local function equipmentStatus(item, player)
@@ -303,7 +336,7 @@ function Wheel:close()
     self.equipmentSession, self.sidebarSession = nil, nil
     self.vehicleEntries = nil
     self.centerAction, self.dismantleAction = nil, nil
-    self.suggestionsPending = false
+    self.suggestionsPending, self.firstFrameDrawn = false, false
     self.geometry = {}
     self.centerFaces = {}
     if getJoypadFocus(self.playerNum) == self then
@@ -406,17 +439,13 @@ function Wheel:switchWheel()
     end
     self.session.selected, self.session.restored = nil, nil
     self.session.needsCenter, self.session.latched = true, true
-    self.centerVisible, self.notice = #self.session.pages > 1 or self:hasVehicleHints(), nil
+    self.centerVisible, self.notice = true, nil
     self:rebuildGeometry()
 end
 
 function Wheel:back()
     self:noteActivity()
     if Session.back(self.session) then
-        self.centerVisible = self.session.selected ~= nil
-            or #self.session.pages > 1
-            or self:hasVehicleHints()
-            or (not self.sidebarMode and #self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
         if self.inputMode == "mouse" then self.session.needsCenter = false end
         self.notice = nil
         self:rebuildGeometry()
@@ -447,8 +476,6 @@ function Wheel:gatherSuggestions()
     if not self.open or self.sidebarMode or not self.suggestionsPending or #self.session.pages ~= 1 then return end
     self.suggestionsPending = false
     self.centerAction, self.dismantleAction = CenterAction.forOpening(self.character)
-    self.centerVisible = self.session.selected ~= nil
-        or self.centerAction ~= nil or self.dismantleAction ~= nil
 end
 
 function Wheel:confirmSuggestion(dismantle)
@@ -471,7 +498,6 @@ function Wheel:confirmSuggestion(dismantle)
     else
         self.notice = "Unavailable right now"
         if dismantle then self.dismantleAction = nil else self.centerAction = nil end
-        self.centerVisible = self.session.selected ~= nil or self.centerAction ~= nil or self.dismantleAction ~= nil
     end
 end
 
@@ -487,10 +513,6 @@ function Wheel:sampleStick()
     Session.sample(self.session, x, y)
     local entry = Session.highlighted(self.session)
     if entry and entry.enabled == false then self.session.selected = nil end
-    self.centerVisible = self.session.selected ~= nil
-        or #self.session.pages > 1
-        or self:hasVehicleHints()
-        or (not self.sidebarMode and #self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
     if self.session.selected ~= previous then
         self.notice = nil
         self:noteActivity()
@@ -507,7 +529,7 @@ function Wheel:update()
     if self.inputMode == "mouse" then
         self:selectMouse(self:getMouseX(), self:getMouseY())
         self:updateIdleFade()
-        self:gatherSuggestions()
+        if self.firstFrameDrawn then self:gatherSuggestions() end
         return
     end
     local data = getJoypadData(self.playerNum)
@@ -523,7 +545,7 @@ function Wheel:update()
     if pressed and not self.rtPressed then self:confirm() end
     self.rtPressed = pressed
     self:updateIdleFade()
-    self:gatherSuggestions()
+    if self.firstFrameDrawn then self:gatherSuggestions() end
 end
 
 -- Keep category identity in the narrow column to the left of the ancestry rail.
@@ -616,6 +638,8 @@ function Wheel:prerender()
         end
     end
     local current = Session.page(self.session)
+    -- Let the complete ring and neutral center render before native menu work.
+    self.firstFrameDrawn = true
     if not self.centerVisible then return end
     local center = layout.center
     local highlighted = Session.highlighted(self.session)
@@ -695,6 +719,8 @@ function Wheel:prerender()
                     color[1], color[2], color[3])
             end
         end
+    else
+        drawQuickStats(self, center, radius)
     end
 end
 
@@ -716,9 +742,6 @@ function Wheel:selectMouse(x, y)
         local entry = Session.highlighted(self.session)
         if entry and entry.enabled == false then self.session.selected = nil end
     end
-    self.centerVisible = self.session.selected ~= nil
-        or #self.session.pages > 1
-        or (not self.sidebarMode and #self.session.pages == 1 and (self.centerAction ~= nil or self.dismantleAction ~= nil))
     if self.session.selected ~= previous then
         self.notice = nil
         self:noteActivity()
@@ -739,8 +762,10 @@ function Wheel:onMouseDown(x, y)
     elseif dx * dx + dy * dy > centerRadius * centerRadius then
         self:confirm()
     else
-        self:gatherSuggestions()
-        self:confirmSuggestion(self.centerAction == nil)
+        -- A stats-only center must not confirm an action that has not appeared.
+        if self.centerAction or self.dismantleAction then
+            self:confirmSuggestion(self.centerAction == nil)
+        end
     end
     return true
 end
@@ -829,7 +854,7 @@ function Wheel:new(player, data)
     object.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     object.session = Session.new(Providers.build(player, getTimestampMs()),
         data and getJoypadAimingAxisX(data.id) or 0, data and getJoypadAimingAxisY(data.id) or 0)
-    object.suggestionsPending, object.centerVisible = true, false
+    object.suggestionsPending, object.centerVisible = true, true
     object.lastActivityMs, object.idleOpacity = getTimestampMs(), 1
     object.lastStickX = data and getJoypadAimingAxisX(data.id) or 0
     object.lastStickY = data and getJoypadAimingAxisY(data.id) or 0
@@ -842,9 +867,6 @@ function Wheel:new(player, data)
     object.open = true
     object:openVehiclePage()
     object:rebuildGeometry()
-    -- Resolve the native nearby menu once before the first visible frame so
-    -- the center and equipment sectors appear together.
-    object:gatherSuggestions()
     Input.capture(object)
     return object
 end
