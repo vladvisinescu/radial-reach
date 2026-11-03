@@ -94,7 +94,9 @@ function HUD:update()
     local lines = self.state.loaded ~= nil and (self.state.jammed and 3 or 2) or 1
     self.textHeight = lines * self.smallHeight + (lines - 1) * LINE_GAP
     self.mainHeight = math.max(ICON + 8, self.textHeight + 8)
+    self.mainY = self.state.attachedLight and ROW_GAP + math.max(SECONDARY_ICON, self.smallHeight) + 4 or 0
     local height = self.mainHeight
+        + self.mainY
         + (self.state.offhand and ROW_GAP + math.max(SECONDARY_ICON, self.smallHeight) + 4 or 0)
     self:setHeight(height)
     self:setX(getPlayerScreenLeft(self.playerNum) + 22)
@@ -105,11 +107,12 @@ function HUD:prerender()
     local state = self.state
     if not state then return end
     local alpha, x = self.opacity, INSET + ICON + 8
-    local nameY = math.floor((self.mainHeight - self.textHeight) / 2)
+    local mainY = self.mainY
+    local nameY = mainY + math.floor((self.mainHeight - self.textHeight) / 2)
     local ammoY = nameY + self.smallHeight + LINE_GAP
     if state.texture then
-        iconCircle(self, INSET - 4, 0, ICON + 8, alpha, state.item)
-        itemIcon(self, state.texture, INSET - 4, 0, ICON + 8, alpha * 0.88, Theme.light1)
+        iconCircle(self, INSET - 4, mainY, ICON + 8, alpha, state.item)
+        itemIcon(self, state.texture, INSET - 4, mainY, ICON + 8, alpha * 0.88, Theme.light1)
     end
     local condition, conditionWidth = nil, 0
     local value = state.battery ~= nil and state.battery or state.condition
@@ -148,28 +151,30 @@ function HUD:prerender()
             text(self, "JAMMED", x, ammoY + self.smallHeight + LINE_GAP, Theme.red, alpha * 0.85, UIFont.Small)
         end
     end
-    if state.offhand then
-        local y, texture = self.mainHeight + ROW_GAP, state.offhand:getTex()
+    local function smallRow(item, charge, y, prefix)
+        local texture = item:getTex()
         if texture then
             iconCircle(self, SECONDARY_X,
-                y - 2, SECONDARY_ICON + 4, alpha * 0.8, state.offhand)
+                y - 2, SECONDARY_ICON + 4, alpha * 0.8, item)
             itemIcon(self, texture, SECONDARY_X,
                 y - 2, SECONDARY_ICON + 4, alpha * 0.88, Theme.light1)
         end
         local textY = y + math.max(0, math.floor((SECONDARY_ICON - self.smallHeight) / 2))
         local battery, batteryWidth = nil, 0
-        if state.offhandBattery ~= nil then
-            battery, batteryWidth = self:fitLabel("offhandBattery",
-                tostring(math.floor(state.offhandBattery * 100 + 0.5)) .. "%", WIDTH)
+        if charge ~= nil then
+            battery, batteryWidth = self:fitLabel(prefix .. "Battery",
+                tostring(math.floor(charge * 100 + 0.5)) .. "%", WIDTH)
             batteryWidth = batteryWidth + TEXT_GAP
         end
-        local label, labelWidth = self:fitLabel("offhand", state.offhand:getDisplayName(), WIDTH - x - INSET - batteryWidth)
+        local label, labelWidth = self:fitLabel(prefix, item:getDisplayName(), WIDTH - x - INSET - batteryWidth)
         text(self, label, x, textY,
             TEXT_COLOR, alpha, UIFont.Small)
         if battery then
             text(self, battery, x + labelWidth + TEXT_GAP, textY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
         end
     end
+    if state.attachedLight then smallRow(state.attachedLight, state.attachedBattery, 2, "attached") end
+    if state.offhand then smallRow(state.offhand, state.offhandBattery, mainY + self.mainHeight + ROW_GAP, "offhand") end
 end
 
 local function inCircle(x, y, left, top, diameter)
@@ -185,12 +190,16 @@ function HUD:lightAt(x, y)
         or player:isDead() or isGamePaused() or (wheel and wheel.open) then return nil end
     local primary, secondary = player:getPrimaryHandItem(), player:getSecondaryHandItem()
     local item, offhand = primary or secondary, primary and secondary ~= primary and secondary or nil
+    local attached = self.state.attachedLight
+    if attached and Light.isAttached(player, attached) and attached ~= primary and attached ~= secondary
+        and attached:getTex() and Light.canToggle(attached)
+        and inCircle(x, y, SECONDARY_X, 0, SECONDARY_ICON + 4) then return attached end
     -- Reject a stale rendered item if the hands changed between frames.
     if item == self.state.item and self.state.texture and Light.canToggle(item)
-        and inCircle(x, y, INSET - 4, 0, ICON + 8) then return item end
+        and inCircle(x, y, INSET - 4, self.mainY, ICON + 8) then return item end
     if offhand and offhand == self.state.offhand and offhand:getTex() and Light.canToggle(offhand)
         and inCircle(x, y, SECONDARY_X,
-            self.mainHeight + ROW_GAP - 2, SECONDARY_ICON + 4) then return offhand end
+            self.mainY + self.mainHeight + ROW_GAP - 2, SECONDARY_ICON + 4) then return offhand end
 end
 
 function HUD:onMouseDown(x, y)

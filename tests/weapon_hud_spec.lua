@@ -205,6 +205,26 @@ assert(panel.state.offhandBattery == 0 and not panel:onMouseDown(32, panel.mainH
 light.charge = 0.4
 panel:update()
 assert(panel.state.offhandBattery == 0.4, "battery replacement must update without an inventory scan")
+local attached = {}
+function player:getAttachedItems()
+    return { size = function() return #attached end, getItemByIndex = function(_, i) return attached[i + 1] end }
+end
+player.secondary = nil
+attached[1] = light
+panel:update(); panel:prerender()
+assert(panel.state.attachedLight == light and panel.state.attachedBattery == 0.4
+    and panel.mainY == 42 and panel.height == 98,
+    "an attached light must have a separate compact row above the held weapon")
+assert(panel:onMouseDown(42, 18) and panel:onMouseUp(42, 18) and light.activated and synced == 4,
+    "tapping an attached light must toggle and sync it")
+panel:onMouseDown(42, 18); attached[1] = nil
+assert(panel:onMouseUp(42, 18) and synced == 4, "a detached light must not toggle from a stale row")
+attached[1] = light; player.secondary = light
+panel:update()
+assert(not panel.state.attachedLight and panel.state.offhand == light and panel.mainY == 0,
+    "a light already in hand must not appear twice")
+attached[1] = nil
+light.activated = false
 for _, guard in ipairs({"pause", "dead", "wheel", "disabled"}) do
     F.paused, player.dead = guard == "pause", guard == "dead"
     RadialReach = { wheels = {[0] = {open = guard == "wheel"}} }

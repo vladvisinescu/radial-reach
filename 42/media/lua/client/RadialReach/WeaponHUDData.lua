@@ -18,6 +18,8 @@ function Data.snapshot(player, reuse)
     state.item = item
     state.offhand = primary and secondary ~= primary and secondary or nil
     state.offhandBattery = Light.battery(state.offhand)
+    state.attachedLight = Light.attached(player, primary, secondary)
+    state.attachedBattery = Light.battery(state.attachedLight)
     state.name = item and item:getDisplayName() or "Unarmed"
     if not item then return state end
     state.texture = item:getTex()
