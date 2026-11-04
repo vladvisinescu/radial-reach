@@ -86,8 +86,9 @@ end
 -- Use the same controller glyphs as vanilla prompts, including the active
 -- controller's symbols. Keep action wording beside the badge, not inside it.
 local function drawShortcutHint(wheel, hint, center, radius, y, primary, prominent, muted, candidate)
-    local button, text = hint:match("^([BXY]):%s*(.*)$")
-    local texture = button and Joypad.Texture and Joypad.Texture[button .. "Button"]
+    local button, text = hint:match("^(%w+):%s*(.*)$")
+    local texture = button and Joypad.Texture
+        and Joypad.Texture[button == "R2" and "RTrigger" or button .. "Button"]
     text = texture and text or hint
     local size, gap = prominent and 32 or primary and 28 or 20, 7
     local iconSize = prominent and 24 or 20
@@ -471,7 +472,7 @@ end
 function Wheel:back()
     self:noteActivity()
     if Session.back(self.session) then
-        if self.inputMode == "mouse" then self.session.needsCenter = false end
+        if self.inputMode == "mouse" or self.touchHeld then self.session.needsCenter = false end
         self.notice = nil
         self:rebuildGeometry()
     elseif self.sidebarMode then
@@ -530,6 +531,12 @@ function Wheel:sampleStick()
     local data = getJoypadData(self.playerNum)
     if not data then return nil, nil end
     local x, y = getJoypadAimingAxisX(data.id), getJoypadAimingAxisY(data.id)
+    if self.touchHeld then
+        -- Absolute pad position owns the highlight, including at the center;
+        -- do not keep a restored menu selection under a centered finger.
+        self.session.restored = nil
+        self.touchCentered = x * x + y * y < Session.DEADZONE * Session.DEADZONE
+    end
     if (x - self.lastStickX) ^ 2 + (y - self.lastStickY) ^ 2 >= 0.0025 then
         self:noteActivity()
         self.lastStickX, self.lastStickY = x, y
@@ -547,7 +554,8 @@ end
 
 function Wheel:update()
     if not self.open then return end
-    if self.character:isDead() or self.character:getVehicle() ~= self.vehicleAtOpen or isGamePaused() then
+    if self.character:isDead() or self.character:getVehicle() ~= self.vehicleAtOpen or isGamePaused()
+        or (self.touchHeld and not self.touchHeld()) then
         self:close()
         return
     end
@@ -567,7 +575,15 @@ function Wheel:update()
     end
     self:sampleStick()
     local pressed = isJoypadRTPressed(data.id)
-    if pressed and not self.rtPressed then self:confirm() end
+    if pressed and not self.rtPressed then
+        if self.touchHeld and self.touchCentered and not self.session.needsCenter
+            and not self.sidebarMode and #self.session.pages == 1 then
+            self:gatherSuggestions()
+            self:confirmSuggestion(self.centerAction == nil)
+        else
+            self:confirm()
+        end
+    end
     self.rtPressed = pressed
     self:updateIdleFade()
     if self.firstFrameDrawn then self:gatherSuggestions() end
@@ -670,8 +686,10 @@ function Wheel:prerender()
     local highlighted = Session.highlighted(self.session)
     local radius = layout.inner - CENTER_RADIUS_INSET
     local centerReady = not self.sidebarMode and #self.session.pages == 1 and not highlighted
+        and (not self.touchHeld or self.touchCentered)
     local primary = centerReady and (self.centerAction or self.dismantleAction)
-    local dismantleHint = centerReady and self.centerAction and self.dismantleAction and self.dismantleAction.hint
+    local dismantleHint = not self.touchHeld and centerReady
+        and self.centerAction and self.dismantleAction and self.dismantleAction.hint
     local rvPair = dismantleHint and self.centerAction.rvInteriorAction
         and self.dismantleAction.rvInteriorAction
     local accent = self.notice and ORANGE or GREEN
@@ -695,7 +713,7 @@ function Wheel:prerender()
             status = not self.notice and selectedStatus or nil,
             controller = self.inputMode == "controller",
             canConfirm = highlighted ~= nil and highlighted.enabled ~= false and not self.session.needsCenter,
-            engineHint = engine and hint or nil,
+            engineHint = not self.touchHeld and engine and hint or nil,
         })
         return
     end
@@ -716,6 +734,7 @@ function Wheel:prerender()
         local hasStatus = status and (status.first or status.second)
         local twoDetails = hasStatus and status.first and status.second
         local hint = primary and not self.notice and (primary.hint or "Y: Confirm")
+        if hint and self.touchHeld then hint = "R2: " .. hint:gsub("^[YX]:%s*", "") end
         drawCenterText(self, label, center, contentRadius,
             center + (rvPair and -54 or twoDetails and -44 or hasStatus and -31 or hint and -20 or -8), TEXT, 0.94)
         if hint then
@@ -827,6 +846,11 @@ end
 
 function Wheel:onJoypadDown(button)
     self:noteActivity()
+    if self.touchHeld then
+        if button == Joypad.BButton or button == Joypad.LBumper then self:back()
+        elseif button == Joypad.RBumper then self:switchWheel() end
+        return
+    end
     if button == Joypad.YButton then
         if self:hasVehicleHints() then self:confirmVehicleEngine()
         else self:confirmSuggestion() end
@@ -839,6 +863,7 @@ function Wheel:onJoypadDown(button)
 end
 
 function Wheel:onJoypadButtonReleased(button)
+    if self.touchHeld then return end
     if button ~= Joypad.DPadLeft or not self.open then return end
     if not self.sidebarMode and #self.session.pages == 1 and getJoypadFocus(self.playerNum) == self then
         local x = self:sampleStick()
@@ -863,7 +888,7 @@ function Wheel:onLoseJoypadFocus(data)
     self:close()
 end
 
-function Wheel:new(player, data)
+function Wheel:new(player, data, touchHeld)
     local playerNum = player:getPlayerNum()
     local left, top = getPlayerScreenLeft(playerNum), getPlayerScreenTop(playerNum)
     local width, height = getPlayerScreenWidth(playerNum), getPlayerScreenHeight(playerNum)
@@ -873,12 +898,14 @@ function Wheel:new(player, data)
     object.character, object.playerNum, object.controllerId = player, playerNum, data and data.id or nil
     object.vehicleAtOpen = player:getVehicle()
     object.inputMode = data and "controller" or "mouse"
+    object.touchHeld, object.touchCentered = touchHeld, false
     object.layoutData, object.isRadialReachWheel = layout, true
     object.disableJoypadNavigation, object.ignoreAim = true, true
     object.backgroundColor = { r = 0, g = 0, b = 0, a = 0 }
     object.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     object.session = Session.new(Providers.build(player, getTimestampMs()),
-        data and getJoypadAimingAxisX(data.id) or 0, data and getJoypadAimingAxisY(data.id) or 0)
+        data and not touchHeld and getJoypadAimingAxisX(data.id) or 0,
+        data and not touchHeld and getJoypadAimingAxisY(data.id) or 0)
     object.suggestionsPending, object.centerVisible = true, true
     object.lastActivityMs, object.idleOpacity = getTimestampMs(), 1
     object.lastStickX = data and getJoypadAimingAxisX(data.id) or 0

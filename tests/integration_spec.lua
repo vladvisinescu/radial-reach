@@ -1908,3 +1908,174 @@ assert(not wheel.sidebarMode and wheel.open, "mouse wheel must never switch to t
 wheel:close()
 sidebarOptions.SidebarWheel:setValue(false)
 print("[RadialReach test] R1 wheel switching, sidebar latching, recentering and native UI focus passed")
+
+-- Exercise the real wheel through the Steam Input contact adapter. Only the
+-- input boundary is simulated; navigation, confirmation and release guards run.
+;(function()
+    local Trackpad = require "RadialReach/Trackpad"
+    local Providers = require "RadialReach/Providers"
+    local Center = require "RadialReach/CenterAction"
+    local build, available, execute = Providers.build, Providers.available, Providers.execute
+    local gather, prepare, centerExecute = Center.forOpening, Center.prepare, Center.execute
+    local nativeMenu = getPlayerRadialMenu
+    getPlayerRadialMenu = function()
+        return { isReallyVisible = function() return F.nativeRadialVisible end }
+    end
+    local deck = false
+    isSteamRunningOnSteamDeck = function() return deck end
+    Keyboard.KEY_F8 = 66
+    F.keys, F.axisX, F.axisY, F.rt = {}, 0, -1, false
+    F.joypad.focus, F.joypad.isDoingNavigation = nil, false
+    local leafCalls, centerUses = 0, 0
+    local leaf = { label = "Use item", action = "trackpadTest" }
+    local menu = { label = "Actions", children = { leaf } }
+    local entries = { leaf, menu, { label = "Unavailable", enabled = false, action = "trackpadTest" } }
+    Providers.build = function() return entries end
+    Providers.available = function() return true end
+    Providers.execute = function() leafCalls = leafCalls + 1 end
+    Center.forOpening = function()
+        return { label = "Suggested action", hint = "Y: Use", kind = "test" },
+            { label = "Secondary", hint = "X: Other", kind = "test" }
+    end
+    Center.prepare = function() return true end
+    Center.execute = function() centerUses = centerUses + 1 end
+    local settings = PZAPI.ModOptions.Dict.RadialReach.dict
+    settings.Trackpad:setValue(true)
+    local tickCount = #Events.OnTick.handlers
+    Trackpad.install()
+    assert(#Events.OnTick.handlers == tickCount, "desktop must not install trackpad polling")
+    deck = true
+    F.keys[Keyboard.KEY_F8] = true
+    Trackpad.install()
+    Trackpad.update()
+    assert(not F.joypad.focus, "contact held during install must require lift")
+    local function lift()
+        F.keys[Keyboard.KEY_F8] = false
+        Trackpad.update()
+    end
+    local function touch()
+        F.keys[Keyboard.KEY_F8] = true
+        Trackpad.update()
+        return RadialReach.wheels[0]
+    end
+    local function open()
+        lift()
+        local current = touch()
+        assert(current.open and current.touchHeld and F.joypad.focus == current
+            and current.inputMode == "controller" and not F.buttonsActive)
+        return current
+    end
+    local function direction(current, index)
+        local angle = current.session.pages[#current.session.pages].angles[index].center
+        F.axisX, F.axisY = math.cos(angle), math.sin(angle)
+        current:update()
+    end
+    wheel = open()
+    assert(not wheel.session.needsCenter, "absolute off-center first touch must select without recentering")
+    direction(wheel, 1)
+    assert(wheel.session.selected == 1)
+    for _, button in ipairs({ Joypad.AButton, Joypad.YButton, Joypad.XButton, Joypad.RBumper }) do
+        wheel:onJoypadDown(button)
+    end
+    wheel:onMouseDown(270, 100)
+    wheel:onMouseDoubleClick(270, 100)
+    wheel:onJoypadButtonReleased(Joypad.DPadLeft)
+    assert(wheel.open and leafCalls == 0 and centerUses == 0,
+        "pad click, A, Y/X, R1 and D-pad release must not confirm a touch session")
+    -- Closing and R2 landing in the same update must cancel before dispatch.
+    F.keys[Keyboard.KEY_F8], F.rt = false, true
+    wheel:update()
+    Trackpad.update()
+    assert(not wheel.open and leafCalls == 0 and F.buttonsActive,
+        "touch release must win over simultaneous confirmation")
+    F.rt = false; require("RadialReach/Input").update()
+    wheel = open()
+    direction(wheel, 1)
+    pressR2(wheel)
+    assert(leafCalls == 1 and not wheel.open and F.buttonsActive)
+    Trackpad.update()
+    assert(not F.joypad.focus, "dispatch while touching must not reopen")
+    -- Even in a one-entry child menu, a held R2 must execute only once per pull.
+    wheel = open()
+    direction(wheel, 2)
+    F.rt = true; wheel:update()
+    assert(#wheel.session.pages == 2 and leafCalls == 1)
+    wheel:update()
+    assert(wheel.open and leafCalls == 1, "holding R2 across submenu entry must not dispatch")
+    F.rt = false; wheel:update()
+    F.rt = true; wheel:update()
+    assert(leafCalls == 2 and not wheel.open and player:isBlockMovement())
+    F.rt = false; require("RadialReach/Input").update()
+    assert(not player:isBlockMovement(), "trigger release must restore movement after dispatch")
+    wheel = open()
+    direction(wheel, 2)
+    pressR2(wheel)
+    wheel:onJoypadDown(Joypad.BButton)
+    assert(#wheel.session.pages == 1 and not wheel.session.needsCenter)
+    direction(wheel, 1)
+    lift()
+    assert(not wheel.open and leafCalls == 2, "lift must cancel a latched menu and never equip")
+    wheel = open()
+    direction(wheel, 3)
+    assert(not wheel.session.selected and not wheel.touchCentered)
+    pressR2(wheel)
+    assert(wheel.open and centerUses == 0, "disabled sectors must not fall through to the center suggestion")
+    F.axisX, F.axisY = 0, 0
+    wheel:update()
+    wheel:prerender()
+    wheel:update()
+    wheel.drawnTexts = {}
+    wheel:prerender()
+    local hints = table.concat(wheel.drawnTexts, "|")
+    assert(not hints:find("Y:", 1, true) and not hints:find("X:", 1, true)
+        and hints:find("R2:", 1, true), "touch hints must advertise only R2 confirmation")
+    pressR2(wheel)
+    assert(centerUses == 1 and not wheel.open, "neutral R2 must freshly confirm the primary suggestion")
+    -- Reopen with R2 already held; require release before any confirmation.
+    F.rt = true
+    wheel = open()
+    direction(wheel, 1)
+    assert(wheel.open and leafCalls == 2)
+    F.rt = false; wheel:update()
+    wheel:onJoypadDown(Joypad.BButton)
+    Trackpad.update()
+    assert(not F.joypad.focus, "B cancel must require a new contact")
+    -- Blocked contacts cannot open later just because another UI disappears.
+    lift()
+    local otherUI = {}
+    F.joypad.focus = otherUI
+    touch()
+    F.joypad.focus = nil
+    Trackpad.update()
+    assert(not F.joypad.focus)
+    for _, gate in ipairs({ "pause", "drag", "native", "navigation", "disabled", "desktop" }) do
+        lift()
+        F.paused = gate == "pause"
+        F.drag = gate == "drag" and { [0] = {} } or nil
+        F.nativeRadialVisible = gate == "native"
+        F.joypad.isDoingNavigation = gate == "navigation"
+        settings.Trackpad:setValue(gate ~= "disabled")
+        deck = gate ~= "desktop"
+        touch()
+        assert(not F.joypad.focus, gate .. " must block touch opening")
+    end
+    F.paused, F.drag, F.nativeRadialVisible, F.joypad.isDoingNavigation = false, nil, false, false
+    settings.Trackpad:setValue(true); deck = true
+    wheel = open()
+    settings.Trackpad:setValue(false)
+    wheel:update()
+    assert(not wheel.open and F.buttonsActive, "disabling the option must release focus")
+    settings.Trackpad:setValue(true)
+    Trackpad.update()
+    assert(not F.joypad.focus, "enabling while held must not reopen")
+    wheel = open()
+    for _, callback in ipairs(Events.OnGamepadDisconnect.handlers) do callback(F.joypad.id) end
+    Trackpad.update()
+    assert(not wheel.open and not F.joypad.focus, "disconnect must close without reopening while held")
+    lift()
+    Providers.build, Providers.available, Providers.execute = build, available, execute
+    Center.forOpening, Center.prepare, Center.execute = gather, prepare, centerExecute
+    getPlayerRadialMenu = nativeMenu
+    deck = false
+    print("[KnoxDeck test] Deck touch gating, R2-only dispatch, release priority, submenu holds and focus handoff passed")
+end)()

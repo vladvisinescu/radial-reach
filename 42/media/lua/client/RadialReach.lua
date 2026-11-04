@@ -7,6 +7,7 @@ local LootDots = require "RadialReach/LootDots"
 local LootTooltip = require "RadialReach/LootTooltip"
 local Wheel = require "RadialReach/Wheel"
 local Input = require "RadialReach/Input"
+local Trackpad = require "RadialReach/Trackpad"
 local SideStatus = require "RadialReach/SideStatus"
 local WeaponHUD = require "RadialReach/WeaponHUD"
 local HotbarVisibility = require "RadialReach/HotbarVisibility"
@@ -139,6 +140,7 @@ HotbarVisibility.install()
 -- Enclose hand overlays installed by later-loading client files (Clean Hot Bar
 -- draws its durability circles before calling the previous renderer).
 Events.OnGameStart.Add(SidebarVisibility.install)
+Events.OnGameStart.Add(Trackpad.install)
 Events.OnContainerUpdate.Add(Inventory.invalidate)
 Events.OnClothingUpdated.Add(Inventory.invalidate)
 Events.OnRefreshInventoryWindowContainers.Add(Inventory.invalidate)
