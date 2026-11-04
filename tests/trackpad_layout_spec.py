@@ -28,7 +28,9 @@ for key, preset in mapping:
     # Build 42 WorldMapEditor:onKeyPress handles F8 independently of keyBinding.lua.
     # A held contact marker must never be a native editor toggle.
     assert "key_press F8" not in render(touch), "Touch must not toggle the native white map-editor screen"
-    assert touch == [("Full_Press", [("bindings", [("binding", "key_press F13")])])]
+    # The Deck's Steam controller.txt rejected this exact command on 2026-11-05.
+    assert "key_press F13" not in render(touch), "Steam rejected F13, leaving only combat-stance stick input"
+    assert touch == [("Full_Press", [("bindings", [("binding", "key_press SCROLL_LOCK")])])]
 
 # Deriving from an existing layout must preserve every original input group,
 # every non-left-pad preset binding, and the caller's original document.

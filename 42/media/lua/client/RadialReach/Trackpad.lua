@@ -1,4 +1,4 @@
--- Steam Input translates left-pad contact into held F13 and pad position into
+-- Steam Input translates left-pad contact into held Scroll Lock and pad position into
 -- the virtual right stick. Keep this adapter separate from ordinary D-pad
 -- sessions: contact release cancels, and only a fresh R2 press can dispatch.
 local Options = require "RadialReach/Options"
@@ -11,11 +11,11 @@ local function enabled()
 end
 
 function Trackpad.isHeld()
-    return installed and enabled() and isKeyDown(Keyboard.KEY_F13)
+    return installed and enabled() and isKeyDown(Keyboard.KEY_SCROLL)
 end
 
 function Trackpad.update()
-    local down = isKeyDown(Keyboard.KEY_F13)
+    local down = isKeyDown(Keyboard.KEY_SCROLL)
     local previous = held
     held = down
     if wheel and wheel.open and not Trackpad.isHeld() then wheel:close() end
@@ -40,11 +40,20 @@ function Trackpad.update()
     player:setJoypadIgnoreAimUntilCentered(true)
 end
 
+function Trackpad.onContactKey(key)
+    if key == Keyboard.KEY_SCROLL then Trackpad.update() end
+end
+
 function Trackpad.install()
     if installed or not isSteamRunningOnSteamDeck() then return end
     installed = true
     -- Loading while already touching must not open a wheel over startup UI.
-    held = isKeyDown(Keyboard.KEY_F13)
+    held = isKeyDown(Keyboard.KEY_SCROLL)
+    -- GameWindow dispatches keyboard edges before game-state/player input.
+    -- Take focus on contact immediately, before the virtual stick can aim.
+    -- Keep polling for releases consumed by another UI or focus changes.
+    Events.OnKeyStartPressed.Add(Trackpad.onContactKey)
+    Events.OnKeyPressed.Add(Trackpad.onContactKey)
     Events.OnTick.Add(Trackpad.update)
 end
 

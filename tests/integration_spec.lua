@@ -1925,6 +1925,7 @@ print("[RadialReach test] R1 wheel switching, sidebar latching, recentering and 
     isSteamRunningOnSteamDeck = function() return deck end
     Keyboard.KEY_F8 = 66
     Keyboard.KEY_F13 = 100
+    Keyboard.KEY_SCROLL = 70
     F.keys, F.axisX, F.axisY, F.rt = {}, 0, -1, false
     F.joypad.focus, F.joypad.isDoingNavigation = nil, false
     local leafCalls, centerUses = 0, 0
@@ -1946,30 +1947,39 @@ print("[RadialReach test] R1 wheel switching, sidebar latching, recentering and 
     Trackpad.install()
     assert(#Events.OnTick.handlers == tickCount, "desktop must not install trackpad polling")
     deck = true
-    F.keys[Keyboard.KEY_F13] = true
+    F.keys[Keyboard.KEY_SCROLL] = true
     Trackpad.install()
     Trackpad.update()
     assert(not F.joypad.focus, "contact held during install must require lift")
-    F.keys[Keyboard.KEY_F13] = false
+    F.keys[Keyboard.KEY_SCROLL] = false
     Trackpad.update()
     F.keys[Keyboard.KEY_F8] = true
     Trackpad.update()
     assert(not F.joypad.focus, "the old F8 editor shortcut must not act as trackpad contact")
     F.keys[Keyboard.KEY_F8] = false
+    F.keys[Keyboard.KEY_F13] = true
+    Trackpad.update()
+    assert(not F.joypad.focus, "the rejected F13 binding must not act as trackpad contact")
+    F.keys[Keyboard.KEY_F13] = false
+    Trackpad.update()
     local function lift()
-        F.keys[Keyboard.KEY_F13] = false
+        F.keys[Keyboard.KEY_SCROLL] = false
+        for _, callback in ipairs(Events.OnKeyPressed.handlers) do callback(Keyboard.KEY_SCROLL) end
         Trackpad.update()
     end
     local function touch()
-        F.keys[Keyboard.KEY_F13] = true
-        Trackpad.update()
+        F.keys[Keyboard.KEY_SCROLL] = true
+        -- GameWindow updates keyboard events before the game-state/player
+        -- update. Contact must take focus there, before an OnTick is needed.
+        for _, callback in ipairs(Events.OnKeyStartPressed.handlers) do callback(Keyboard.KEY_SCROLL) end
         return RadialReach.wheels[0]
     end
     local function open()
         lift()
         local current = touch()
         assert(current.open and current.touchHeld and F.joypad.focus == current
-            and current.inputMode == "controller" and not F.buttonsActive)
+            and current.inputMode == "controller" and not F.buttonsActive,
+            "touch must open and capture the closed wheel before gameplay/OnTick")
         return current
     end
     local function direction(current, index)
@@ -1990,7 +2000,7 @@ print("[RadialReach test] R1 wheel switching, sidebar latching, recentering and 
     assert(wheel.open and leafCalls == 0 and centerUses == 0,
         "pad click, A, Y/X, R1 and D-pad release must not confirm a touch session")
     -- Closing and R2 landing in the same update must cancel before dispatch.
-    F.keys[Keyboard.KEY_F13], F.rt = false, true
+    F.keys[Keyboard.KEY_SCROLL], F.rt = false, true
     wheel:update()
     Trackpad.update()
     assert(not wheel.open and leafCalls == 0 and F.buttonsActive,

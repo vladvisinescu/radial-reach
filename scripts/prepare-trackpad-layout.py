@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 
 
-TITLE = "Knox Deck Trackpad R2 v2"
+TITLE = "Knox Deck Trackpad R2 v3"
 
 
 def parse(text):
@@ -102,15 +102,15 @@ def prepare(document):
         ("id", group_id), ("mode", "joystick_move"),
         ("name", "Knox Deck left pad"),
         ("inputs", [("touch", [("activators", [("Full_Press", [
-            ("bindings", [("binding", "key_press F13")]),
+            ("bindings", [("binding", "key_press SCROLL_LOCK")]),
         ])])])]),
         ("settings", [("output_joystick", "1"), ("adaptive_centering", "0"),
                       ("deadzone_inner_radius", "0"), ("deadzone_outer_radius", "32767")]),
     ]))
     replacements = {
         "title": TITLE,
-        "description": "Project Zomboid + Knox Deck only. Left pad touch opens; slide selects; R2 confirms; lift cancels. Pad click unbound. F13 contact marker; fixes the F8 map-editor collision.",
-        "revision": "2",
+        "description": "Project Zomboid + Knox Deck only. Left pad touch opens; slide selects; R2 confirms; lift cancels. Pad click unbound. Scroll Lock contact marker.",
+        "revision": "3",
     }
     remove = {"creator", "url", "progenitor", "export_type", "localization", "Timestamp"}
     mapping[:] = [(key, replacements.get(key, value)) for key, value in mapping if key not in remove]

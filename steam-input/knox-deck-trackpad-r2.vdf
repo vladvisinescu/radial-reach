@@ -1,9 +1,9 @@
 "controller_mappings"
 {
 	"version"		"3"
-	"revision"		"2"
-	"title"		"Knox Deck Trackpad R2 v2"
-	"description"		"Project Zomboid + Knox Deck only. Left pad touch opens; slide selects; R2 confirms; lift cancels. Pad click unbound. F13 contact marker; fixes the F8 map-editor collision."
+	"revision"		"3"
+	"title"		"Knox Deck Trackpad R2 v3"
+	"description"		"Project Zomboid + Knox Deck only. Left pad touch opens; slide selects; R2 confirms; lift cancels. Pad click unbound. Scroll Lock contact marker."
 	"controller_type"		"controller_neptune"
 	"controller_caps"		"23117823"
 	"major_revision"		"0"
@@ -848,7 +848,7 @@
 					{
 						"bindings"
 						{
-							"binding"		"key_press F13"
+							"binding"		"key_press SCROLL_LOCK"
 						}
 					}
 				}
