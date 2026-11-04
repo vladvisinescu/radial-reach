@@ -25,7 +25,10 @@ for key, preset in mapping:
     inputs = one(group, "inputs")
     assert [key for key, _ in inputs] == ["touch"], "pad click/edge/release must have no binding"
     touch = one(one(inputs, "touch"), "activators")
-    assert touch == [("Full_Press", [("bindings", [("binding", "key_press F8")])])]
+    # Build 42 WorldMapEditor:onKeyPress handles F8 independently of keyBinding.lua.
+    # A held contact marker must never be a native editor toggle.
+    assert "key_press F8" not in render(touch), "Touch must not toggle the native white map-editor screen"
+    assert touch == [("Full_Press", [("bindings", [("binding", "key_press F13")])])]
 
 # Deriving from an existing layout must preserve every original input group,
 # every non-left-pad preset binding, and the caller's original document.

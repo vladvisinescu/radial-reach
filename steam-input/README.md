@@ -1,6 +1,6 @@
 # Steam Deck trackpad prototype — COD-228
 
-The **Knox Deck Trackpad R2** template is derived from the Deck's existing
+The **Knox Deck Trackpad R2 v2** template is derived from the Deck's existing
 **Console Control** layout on 2026-11-04. It preserves the physical sticks,
 triggers, face buttons, rear buttons and right trackpad. Only the active left
 trackpad mapping changes. The old layout remains available.
@@ -8,7 +8,7 @@ trackpad mapping changes. The old layout remains available.
 ## Use it
 
 1. In Project Zomboid's Steam controller settings, select the layout name, open
-   **Templates**, select **Knox Deck Trackpad R2**, and apply it. If the installed
+   **Templates**, select **Knox Deck Trackpad R2 v2**, and apply it. If the installed
    file is not listed yet, Steam may need a restart; this task does not restart it.
 2. Keep **Knox Deck → Left trackpad prototype (Steam Deck)** enabled. It defaults
    on for Deck. Load the game normally; the prototype never launches it for you.
@@ -18,10 +18,9 @@ trackpad mapping changes. The old layout remains available.
    B/L1 goes back, R1 switches sidebar wheels when enabled. Lift cancels at any
    depth. Pad click, A, Y and X do not confirm in a touch-opened wheel.
 
-Touch maps to held **F8**; position maps to an absolute virtual **right stick**.
+Touch maps to held **F13**; position maps to an absolute virtual **right stick**.
 There is no pad-click binding, release command, toggle, turbo or extra Steam
-radial overlay. F8 has no default binding in the inspected Build 42 key list;
-reserve it for this layout and check any personal/mod key bindings. Keep the
+radial overlay. Reserve F13 for this layout and check any personal/mod key bindings. Keep the
 physical right stick neutral while using the pad: both sources share one virtual
 axis pair, so the mod cannot distinguish them.
 
@@ -31,10 +30,28 @@ Blocked touches need a fresh lift/touch after returning to gameplay. Existing
 D-pad and desktop mouse sessions retain their controls.
 
 The installation places a separate file at
-`/home/deck/.local/share/Steam/controller_base/templates/controller_neptune_knox_deck_trackpad_r2.vdf`.
+`/home/deck/.local/share/Steam/controller_base/templates/controller_neptune_knox_deck_trackpad_r2_v2.vdf`.
 It does not select the template or change cloud layout/configset files. To revert,
 select **Console Control** again. Disabling the mod option alone does not undo
 Steam Input's virtual-stick mapping.
+
+## F8 map-editor fix — 2026-11-05
+
+The first template used F8 because it had no default entry in `keyBinding.lua`.
+Build 42 also handles it as a hard-coded world-map editor shortcut, independently
+of that list. This caused the white Data Files/Bounds/Style editor to toggle on
+each touch in the user's test. The actual installed
+`ISUI/Maps/Editor/WorldMapEditor.lua:onKeyPress` explicitly consumes F8 and closes
+the editor; replaying the old template marker through that handler reproduced
+the collision offline. Steam's controller log confirmed the old template was
+selected, and the PZ log recorded repeated `WorldMapEditorState` transitions.
+
+Version 2 uses F13, which the installed keyboard API defines and which has no
+binding in the inspected vanilla Lua. The old shipped template file is also
+updated to the corrected content, but Steam may keep its loaded layout cached.
+**Restart PZ and select/apply the v2 template before retesting.** We do not
+change native editor handlers or disable debug mode. Source replay and host
+regressions pass; the corrected binding still needs the user's Deck retest.
 
 ## Small manual acceptance check
 

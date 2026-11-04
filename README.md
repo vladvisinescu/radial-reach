@@ -19,7 +19,7 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
 ## Current prototype
 
 - **Steam Deck left trackpad prototype (COD-228):** with the separate
-  **Knox Deck Trackpad R2** Steam Input template selected, touch opens, slide
+  **Knox Deck Trackpad R2 v2** Steam Input template selected, touch opens, slide
   highlights, **only R2 confirms**, and lift cancels. Pad click/A/Y/X cannot
   confirm a touch session; center R2 uses the displayed primary suggestion.
   Existing D-pad and mouse sessions retain their controls. See

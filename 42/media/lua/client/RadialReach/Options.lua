@@ -18,7 +18,7 @@ local profiles = {
 local sectors = {
     trackpad = modOptions:addTickBox("Trackpad", "Left trackpad prototype (Steam Deck)",
         isSteamRunningOnSteamDeck(),
-        "Requires Knox Deck Trackpad R2 Steam Input layout. Touch opens, slide selects, R2 confirms, lift cancels. F8 is reserved for contact."),
+        "Requires Knox Deck Trackpad R2 v2 Steam Input layout. Touch opens, slide selects, R2 confirms, lift cancels."),
     weaponHUD = modOptions:addTickBox("WeaponHUD", "Bottom-left weapon display", true,
         "Replace native held-item widgets with a quiet weapon, loaded/capacity and off-hand display"),
     sidebarWheel = modOptions:addTickBox("SidebarWheel", "Sidebar wheel for small-screen controllers",
