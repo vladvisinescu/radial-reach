@@ -25,13 +25,15 @@ function Inventory.get(player, now, force)
     end
 
     -- Local presentation only. Never inspect world storage or write item data.
-    state = { player = player, updatedMs = now, dirty = false, types = {}, locations = {}, items = {}, food = {} }
+    state = { player = player, updatedMs = now, dirty = false, types = {}, locations = {},
+        items = {}, orderedItems = {}, food = {} }
     local containers, seenItems = {}, {}
     local visitContainer, visitItem
     visitItem = function(item, location)
         if not item or seenItems[item] then return end
         seenItems[item] = true
         state.items[item] = true
+        state.orderedItems[#state.orderedItems + 1] = item
         local fullType = item:getFullType()
         state.types[fullType] = (state.types[fullType] or 0) + 1
         local locations = state.locations[fullType] or {}

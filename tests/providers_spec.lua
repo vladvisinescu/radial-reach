@@ -87,9 +87,12 @@ options.dict.FoodSector:setValue(true)
 options.dict.ContextSector:setValue(true)
 options.dict.VehicleSector:setValue(true)
 for _, entry in ipairs(entries) do
-    assert(entry.item ~= extra and (not entry.children or not entry.children[1] or entry.children[1].item ~= extra),
-        "unassigned equippable inventory must not populate the equipment wheel")
+    if entry.item == extra then
+        assert(entry.fallback and entry.slot == 6,
+            "a loose weapon must fill only an otherwise empty slot 6–8")
+    end
 end
+assert(bySlot(entries, 6).item == extra)
 local equip = bySlot(entries, 3)
 assert(Providers.available(player, equip, 100))
 hotbar.allowed = false
@@ -249,7 +252,7 @@ for weaponCount = 0, 2 do
                 and entry.action == original[index].action
                 and math.abs(angle.center - originalAngles[index].center) < 0.0001
                 and math.abs(angle.span - math.pi / 6) < 0.0001,
-                "only saved hotbar items may occupy equipment sectors; spacing must stay uniform")
+                "hand changes must preserve assignments, carried fallbacks and uniform spacing")
             Session.sample(session, math.cos(angle.center), math.sin(angle.center))
             assert(session.selected == index, "selection must match every drawn sector")
         end
@@ -279,8 +282,8 @@ for position, entry in ipairs(onFoot) do
     assert(entry.placeholder ~= "Vehicle" and math.abs(angle.span - math.pi * 2 / 11) < 0.0001,
         "no vehicle placeholder or unused wedge may remain")
     if entry.action == "equipment" then
-        assert(mixedHotbar.attachedItems[entry.slot] == entry.item,
-            "removing Vehicle must preserve saved equipment shortcuts")
+        assert(entry.fallback or mixedHotbar.attachedItems[entry.slot] == entry.item,
+            "removing Vehicle must preserve saved equipment shortcuts and carried fallbacks")
     end
 end
 mixedPlayer.vehicle = {}

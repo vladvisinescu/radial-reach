@@ -48,7 +48,12 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   Actual equip eligibility is checked when the user confirms, so opening while
   a timed action finishes does not leave its shortcut permanently disabled.
 - A custom transient radial gives each numbered hotbar slot its own sector.
-  Loose tools and weapons do not add sectors, including while held in either hand.
+  Empty slots **6, 7 and 8** fall back to carried weapons or tools, including items
+  inside bags. Saved assignments always take priority. Fallbacks use one item per
+  full item type, skip broken items and types already shown, and keep a stable
+  type/ID order. They fill existing sectors after layout, so they do not add or
+  move sectors. Confirming uses native bag-transfer/equip/put-away actions and
+  rechecks inventory and slot availability; it never assigns items to the hotbar.
   Attached items with Build 42's `Weapon` display category start at the top
   and run counterclockwise in saved slot order. `ToolWeapon` items, including
   hammers and screwdrivers, stay on the right in the clockwise area. Other
@@ -64,6 +69,7 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   also available while seated. Zom-Boy remains optional; no UI modules are imported.
   A second weapon from Plysken Attachments Reborn therefore appears directly,
   without a More weapons menu. Removing an item leaves its empty slot visible
+  (or a carried fallback in slots 6–8)
   in the nonweapon area. Empty sectors show faint slot names; unavailable Essentials
   and Actions sectors show faint purpose labels. These sectors remain very dim and cannot be highlighted. Sector fills,
   icons and labels use muted colors. Item and action icons use a centered

@@ -1,5 +1,6 @@
 require "ISUI/ISInventoryPaneContextMenu"
 local Inventory = require "RadialReach/Inventory"
+local EquipmentFallback = require "RadialReach/EquipmentFallback"
 local Options = require "RadialReach/Options"
 local Context = require "RadialReach/Context"
 local Vehicle = require "RadialReach/Vehicle"
@@ -163,6 +164,7 @@ function Providers.build(player, now)
     for index = #weapons, 2, -1 do visible[#visible + 1] = weapons[index] end
     ZomBoy.reserve(visible, player)
     Extensions._reserve(visible)
+    EquipmentFallback.fill(visible, player, state)
     centerContext(visible)
     return visible
 end
@@ -186,6 +188,7 @@ function Providers.available(player, entry, now)
         return Essentials.available(player, entry, now)
     end
     local state = Inventory.get(player, now, true)
+    if entry.fallback then return EquipmentFallback.available(player, entry, state) end
     if not state.items[entry.item] then return false end
     local hotbar = getPlayerHotbar(player:getPlayerNum())
     return hotbar and hotbar.attachedItems[entry.slot] == entry.item and canEquip(player, entry.item) or false
@@ -217,6 +220,7 @@ function Providers.execute(player, entry, inputMode)
     elseif entry.action == "zomboy" then
         ZomBoy.execute(player)
     elseif entry.action == "equipment" then
+        if entry.fallback then return EquipmentFallback.execute(player, entry) end
         local hotbar = getPlayerHotbar(playerNum)
         if hotbar and hotbar:isAllowedToActivateSlot()
             and hotbar.attachedItems[entry.slot] == entry.item then
