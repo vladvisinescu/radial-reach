@@ -100,6 +100,10 @@ function ISPanelJoypad:drawTextureScaledAspect(texture, x, y, width, height, alp
         x = x, y = y, width = width, height = height, alpha = alpha,
         red = red, green = green, blue = blue }
 end
+function ISPanelJoypad:drawTextureScaledAspect2(texture, ...)
+    self:drawTextureScaledAspect(texture, ...)
+    self.textureDraws[#self.textureDraws].trimmed = true
+end
 local function recordText(self, value, x, y, red, green, blue, alpha, alignment, font)
     assert(x >= 0 and x < self.width and y >= 0 and y < self.height)
     self.drawnTexts = self.drawnTexts or {}
@@ -1305,8 +1309,10 @@ assert(centerCalls == 3 and not wheel.open,
 F.axisX = 0
 local originalDismantle = centerProvider.dismantle
 centerProvider.dismantle = function() return { kind = "shortcutChoices", label = "Dismantle nearby item",
-    hint = "X: Choose item", children = { { label = "Radio", action = "contextOption" },
-        { label = "Chair", action = "contextOption" } } } end
+    hint = "X: Choose item", children = {
+        { label = "Wall Lamp", action = "contextOption", dismantleTarget = true,
+            texture = { path = "lamp-sprite" } },
+        { label = "Mahogany Double Bed", action = "contextOption", dismantleTarget = true } } } end
 local beforeFastX = suggestionBuilds
 controller:onPressLeft()
 wheel = F.joypad.focus
@@ -1344,6 +1350,16 @@ assert(yBadge and xBadge and yBadge.width == 28 and xBadge.width == 20
 controller:onPressButton(Joypad.XButton)
 assert(wheel.open and #wheel.session.pages == 2 and #wheel.session.pages[2].entries == 2
     and centerCalls == 3, "X opens only the dismantle chooser without dispatching Y")
+wheel.drawnTexts, wheel.textureDraws = {}, {}
+wheel:prerender()
+local lamp
+for _, draw in ipairs(wheel.textureDraws) do
+    if draw.texture == "lamp-sprite" then lamp = draw end
+end
+assert(lamp and lamp.trimmed and lamp.width >= 50, "wall lamps use a larger, tightly fitted icon")
+local targetNames = table.concat(wheel.drawnTexts, "|")
+assert(targetNames:find("Wall Lamp", 1, true) and targetNames:find("Mahogany Double Bed", 1, true),
+    "dismantle sectors display target names before selection, with or without an icon")
 controller:onReleaseLeft()
 assert(wheel.open, "releasing D-pad after opening the chooser must not perform an action")
 controller:onPressButton(Joypad.BButton)

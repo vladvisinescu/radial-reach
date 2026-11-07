@@ -1,20 +1,8 @@
 -- Presentation only: consume the existing page stack without changing focus,
 -- selection, provider eligibility or navigation memory.
 local Theme = require "RadialReach/Theme"
+local Text = require "RadialReach/Text"
 local Breadcrumbs = {}
-
-local function trimLast(value)
-    local last = #value
-    while last > 1 and value:byte(last) >= 128 and value:byte(last) < 192 do last = last - 1 end
-    return value:sub(1, last - 1)
-end
-
-local function fit(value, width, measure)
-    if measure(value) <= width then return value end
-    if measure("…") > width then return "" end
-    repeat value = trimLast(value) until value == "" or measure(value .. "…") <= width
-    return value .. "…"
-end
 
 function Breadcrumbs.draw(panel, pages, spec)
     if #pages <= 1 then return end
@@ -47,7 +35,7 @@ function Breadcrumbs.draw(panel, pages, spec)
         if width <= 0 then return end
         local zoom = height / nativeHeight
         local function measure(label) return manager:MeasureStringX(font, label) * zoom end
-        local label = fit(value, width, measure)
+        local label = Text.fit(value, width, measure)
         if label ~= "" then
             panel:drawTextZoomed(label, x, y, zoom, color[1], color[2], color[3],
                 spec.opacity(alpha), font)

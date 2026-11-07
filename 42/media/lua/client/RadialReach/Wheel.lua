@@ -9,6 +9,7 @@ local Icons = require "RadialReach/Icons"
 local Infinity = require "RadialReach/Infinity"
 local CenterStats = require "RadialReach/CenterStats"
 local Breadcrumbs = require "RadialReach/Breadcrumbs"
+local DismantleSector = require "RadialReach/DismantleSector"
 local Sidebar = require "RadialReach/Sidebar"
 local SidebarVisibility = require "RadialReach/SidebarVisibility"
 local Wheel = ISPanelJoypad:derive("RadialReachWheel")
@@ -292,6 +293,10 @@ function Wheel:rebuildGeometry()
         local radius = (layout.inner + layout.outer) / 2
         geometry.x = layout.center + math.cos(direction) * radius
         geometry.y = layout.center + math.sin(direction) * radius
+        local entry = current.entries[index]
+        if entry.dismantleTarget then
+            geometry.dismantle = DismantleSector.layout(entry, layout, geometry, start, span)
+        end
         local radialX, radialY = math.cos(direction), math.sin(direction)
         geometry.radialX, geometry.radialY = radialX, radialY
         local tangentX, tangentY = -radialY, radialX
@@ -623,6 +628,8 @@ function Wheel:prerender()
                 self:drawTextCentre(entry.label, iconX, iconY + 12,
                     DETAIL[1], DETAIL[2], DETAIL[3], opacity(enabled and 0.68 or 0.20), UIFont.Small)
             end
+        elseif enabled and point.dismantle then
+            DismantleSector.draw(self, entry, point.dismantle, opacity)
         elseif entry.texture then
             -- Equipment and food keep their native colors and aspect ratios.
             local tint = (entry.action == "equipment" or entry.action == "food" or entry.action == "foodPortions")

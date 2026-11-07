@@ -202,6 +202,7 @@ function Shortcuts.menu(candidates)
     for _, candidate in ipairs(candidates) do
         local entry = candidate.entry
         entry.displayLabel = candidate.optionLabel
+        entry.dismantleTarget = candidate.kind == "dismantle" or nil
         entries[#entries + 1] = entry
     end
     return pages(entries)
