@@ -57,8 +57,6 @@ entries = { entry("Far light", ISWorldObjectContextMenu.onToggleLight, {}, far, 
     entry("Near light", ISWorldObjectContextMenu.onToggleLight, {}, near, 0) }
 local y = Shortcuts.pick(player)
 assert(y.target == near and not y.children, "Y chooses the nearest eligible light")
-near.active = true
-assert(not Shortcuts.refresh(player, y), "a changed toggle intent must not dispatch the opposite action")
 local window = object(10)
 window.canClimbThrough = function(self, who) assert(who == player); return self.open end
 entries = { entry("Window", ISWorldObjectContextMenu.onClimbThroughWindow, {}, window, 0) }

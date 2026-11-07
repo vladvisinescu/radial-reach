@@ -254,27 +254,21 @@ end
 function Shortcuts.refresh(player, candidate)
     Inventory.get(player, getTimestampMs(), true)
     local found = Shortcuts.collect(player)
-    if candidate.children then
-        local allowed = {}
-        for _, fresh in ipairs(found) do
-            for _, original in ipairs(candidate.choices) do
-                if same(original, fresh) then allowed[#allowed + 1] = fresh; break end
-            end
+    local allowed = {}
+    for _, fresh in ipairs(found) do
+        for _, original in ipairs(candidate.choices) do
+            if same(original, fresh) then allowed[#allowed + 1] = fresh; break end
         end
-        if #allowed == 0 then return false end
-        if candidate.label == "Nearby shortcuts" then
-            local fresh = Shortcuts.pick(player, allowed)
-            candidate.children = fresh.children or Shortcuts.menu(allowed)
-        else
-            candidate.children = Shortcuts.menu(allowed)
-        end
-        candidate.choices = allowed
-        return true
     end
-    for _, choice in ipairs(found) do
-        if same(candidate, choice) then candidate.entry = choice.entry; return true end
+    if #allowed == 0 then return false end
+    if candidate.label == "Nearby shortcuts" then
+        local fresh = Shortcuts.pick(player, allowed)
+        candidate.children = fresh.children or Shortcuts.menu(allowed)
+    else
+        candidate.children = Shortcuts.menu(allowed)
     end
-    return false
+    candidate.choices = allowed
+    return true
 end
 
 return Shortcuts

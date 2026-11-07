@@ -442,9 +442,9 @@ Repository layout:
 | --- | --- |
 | `42/` | Deployable Build 42 mod payload. |
 | `tests/` | Lua and Python regression checks. |
-| `scripts/` | Validation, preview synchronization, migration and Workshop staging. |
+| `scripts/` | Validation, preview synchronization, activation and Workshop staging. |
 | `workshop/` | Listing template, preview artwork and its source notes. |
-| `docs/` | Asset provenance; `docs/archive/` holds the superseded hotbar proof of concept. |
+| `docs/` | Asset provenance and archived research. |
 
 Development source lives in `~/Zomboid/mods/RadialReach` on the Mac. Validate
 with `./scripts/validate.sh`, using Homebrew Lua/luac (or `LUA_BIN` and
@@ -452,21 +452,11 @@ with `./scripts/validate.sh`, using Homebrew Lua/luac (or `LUA_BIN` and
 checks on pushes and pull requests. Then run `./scripts/sync-previews.sh`. It
 syncs only the `42/` payload and verifies checksum parity on the Mac and Deck.
 The Deck copy lives in the active internal Steam-library Proton prefix for app
-108600. On first migration, run `./scripts/activate-previews.sh` and
-`./scripts/migrate-save-mods.sh` with the game stopped. They back up both
-`default.txt` files and each affected save's `mods.txt`, replacing only the old
-mod IDs (`RadialReach` or `DeckHotbarTouch`) with `KnoxDeck`. The save-migration
-wrapper scans all saves; use it only when all-save migration is requested. For
-only the last-played save, run:
-
-```sh
-python3 scripts/migrate-save-mods.py <Zomboid-root> --latest --enable --require-stopped
-```
-
-Selection comes from
-`latestSave.ini`, not directory modification times. None of these scripts
-launches the game. Keep the old checkout as a
-rollback copy.
+108600. To enable Knox Deck in the default mod list on both devices, run
+`./scripts/activate-previews.sh` with the game stopped. It backs up each
+`default.txt` it changes and enables `KnoxDeck`, replacing an old
+`RadialReach` or `DeckHotbarTouch` entry if present. Manage per-save mod
+lists through Project Zomboid's Load screen.
 
 Unit/integration checks cover nested inventory, exact types, cache reuse and
 invalidation, latch/release, submenu back/cancel, missing items, native dispatch,

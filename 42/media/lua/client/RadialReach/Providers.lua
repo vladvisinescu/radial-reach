@@ -213,7 +213,7 @@ function Providers.menuEntries(player, entry, now)
     return Essentials.entries(player, entry, now)
 end
 
-function Providers.execute(player, entry, inputMode)
+function Providers.execute(player, entry)
     local playerNum = player:getPlayerNum()
     if entry.action == "extension" then
         return Extensions._execute(player, entry)

@@ -26,8 +26,8 @@ local TEXT, DETAIL = Theme.light1, Theme.light3
 local CATEGORY_COLOR = Theme.gray
 local CATEGORY_OPACITY = 0.40
 
-local function opacity(wheel, alpha)
-    return math.min(1, alpha * Options.visual().contrast) * wheel.idleOpacity
+local function opacity(alpha)
+    return math.min(1, alpha * Options.visual().contrast)
 end
 
 local function centerSpan(center, radius, y)
@@ -42,12 +42,12 @@ local function drawCenterText(wheel, value, center, radius, y, color, alpha, fon
     local x, width = centerSpan(center, radius, y + height / 2)
     wheel:setStencilRect(x, y, width, height)
     wheel:drawTextCentre(value, center, y, color[1], color[2], color[3],
-        opacity(wheel, alpha), font)
+        opacity(alpha), font)
     if bold then
         -- Keep the native bitmap font and size; a subpixel second pass adds
         -- weight without changing layout or depending on SDF-only UI APIs.
         wheel:drawTextCentre(value, center + 0.6, y, color[1], color[2], color[3],
-            opacity(wheel, alpha), font)
+            opacity(alpha), font)
     end
     wheel:clearStencilRect()
 end
@@ -100,7 +100,7 @@ local function drawShortcutHint(wheel, hint, center, radius, y, primary, promine
     local iconWidth = candidate and iconSize + gap or 0
     local width = math.min(available, badgeWidth + iconWidth + manager:MeasureStringX(font, text))
     local x = center - width / 2
-    local alpha = opacity(wheel, muted and 0.55 or prominent and 0.98 or primary and 0.90 or 0.42)
+    local alpha = opacity(muted and 0.55 or prominent and 0.98 or primary and 0.90 or 0.42)
     local color = not muted and primary and TEXT or DETAIL
     wheel:setStencilRect(left, y, available, height)
     if texture then
@@ -130,13 +130,13 @@ local function drawCenterStatus(wheel, status, center, radius, y, primary)
     local color = status.color or (primary and TEXT or DETAIL)
     wheel:setStencilRect(x, y, width, height)
     wheel:drawText(status.label, x, labelY,
-        DETAIL[1], DETAIL[2], DETAIL[3], opacity(wheel, primary and 0.62 or 0.48), UIFont.Small)
+        DETAIL[1], DETAIL[2], DETAIL[3], opacity(primary and 0.62 or 0.48), UIFont.Small)
     if status.value == "∞" then
         Infinity.draw(wheel, x + width - 2, y, -1,
-            opacity(wheel, primary and 0.98 or 0.78), height, color)
+            opacity(primary and 0.98 or 0.78), height, color)
     else
         wheel:drawTextRight(status.value, x + width, y,
-            color[1], color[2], color[3], opacity(wheel, primary and 0.98 or 0.78), font)
+            color[1], color[2], color[3], opacity(primary and 0.98 or 0.78), font)
     end
     wheel:clearStencilRect()
 end
@@ -156,11 +156,11 @@ local function drawQuickStats(wheel, center, radius)
     local function label(value, x, y, tint, alpha, font)
         if scale == 1 then
             wheel:drawTextCentre(value, x, y, tint[1], tint[2], tint[3],
-                opacity(wheel, alpha), font)
+                opacity(alpha), font)
         else
             local width = getTextManager():MeasureStringX(font, value) * scale
             wheel:drawTextZoomed(value, x - width / 2, y, scale,
-                tint[1], tint[2], tint[3], opacity(wheel, alpha), font)
+                tint[1], tint[2], tint[3], opacity(alpha), font)
         end
     end
     local function metric(name, value, y, lowIsBad)
@@ -180,10 +180,10 @@ local function drawQuickStats(wheel, center, radius)
         end
         wheel:setStencilRect(left, y, right - left, height)
         wheel:drawTextZoomed(name, left, y, zoom,
-            DETAIL[1], DETAIL[2], DETAIL[3], opacity(wheel, 0.62), font)
+            DETAIL[1], DETAIL[2], DETAIL[3], opacity(0.62), font)
         local tint = color(value, lowIsBad)
         wheel:drawTextZoomed(display, right - valueWidth, y, zoom,
-            tint[1], tint[2], tint[3], opacity(wheel, 0.90), font)
+            tint[1], tint[2], tint[3], opacity(0.90), font)
         wheel:clearStencilRect()
     end
     label("VITALS", center, center - 61 * scale, DETAIL, 0.55, UIFont.Small)
@@ -192,7 +192,7 @@ local function drawQuickStats(wheel, center, radius)
     label("HEALTH", center, center - 9 * scale, DETAIL, 0.70, UIFont.Small)
     local dividerY = center + 13 * scale
     wheel:drawRect(center - contentRadius * 0.57, dividerY, contentRadius * 1.14, 1,
-        opacity(wheel, 0.75), Theme.dark2[1], Theme.dark2[2], Theme.dark2[3])
+        opacity(0.75), Theme.dark2[1], Theme.dark2[2], Theme.dark2[3])
     metric("ENERGY", values.stamina, center + 18 * scale, true)
     metric("HUNGER", values.hunger, center + 33 * scale, false)
     metric("THIRST", values.thirst, center + 48 * scale, false)
@@ -352,7 +352,6 @@ function Wheel:close()
     if not self.open then return end
     self.open = false
     Input.close(self)
-    self.centerVisible, self.idleOpacity = false, 0
     self:removeFromUIManager()
     -- Release the transient item/world references and native callbacks when
     -- the wheel closes. confirm() retains only its selected entry for dispatch.
@@ -373,10 +372,9 @@ end
 
 function Wheel:noteActivity()
     self.lastActivityMs = getTimestampMs()
-    self.idleOpacity = 1
 end
 
-function Wheel:updateIdleFade()
+function Wheel:updateIdleTimeout()
     if not self.open then return end
     if getTimestampMs() - self.lastActivityMs > IDLE_TIMEOUT_MS then
         self:close()
@@ -401,7 +399,6 @@ function Wheel:enter()
     end
     if Session.enter(self.session) then
         if entry.action == "vehicle" then self.vehicleEntries = entry.children end
-        self.centerVisible = true
         if self.inputMode == "controller" then self:sampleStick() end
         self.notice = nil
         self:rebuildGeometry()
@@ -424,7 +421,7 @@ function Wheel:confirmVehicleEngine()
     if not entry then return end
     if Providers.available(self.character, entry, getTimestampMs()) then
         self:close()
-        Input.dispatch(self, Providers.execute, self.character, entry, self.inputMode)
+        Input.dispatch(self, Providers.execute, self.character, entry)
     else
         self.notice = "Unavailable right now"
     end
@@ -443,7 +440,6 @@ function Wheel:openVehiclePage()
             self.session.selected, self.session.restored = nil, nil
             self.session.needsCenter, self.session.latched = needsCenter, true
             self.vehicleEntries = entry.children
-            self.centerVisible = true
             return
         end
     end
@@ -464,7 +460,7 @@ function Wheel:switchWheel()
     end
     self.session.selected, self.session.restored = nil, nil
     self.session.needsCenter, self.session.latched = true, true
-    self.centerVisible, self.notice = true, nil
+    self.notice = nil
     self:rebuildGeometry()
 end
 
@@ -491,7 +487,7 @@ function Wheel:confirm()
         or (not sidebar and Providers.available(self.character, entry, getTimestampMs())) then
         -- Release our input ownership before the native action opens another UI.
         self:close()
-        Input.dispatch(self, sidebar and Sidebar.execute or Providers.execute, self.character, entry, self.inputMode)
+        Input.dispatch(self, sidebar and Sidebar.execute or Providers.execute, self.character, entry)
     else
         self.notice = "Unavailable right now"
     end
@@ -513,7 +509,7 @@ function Wheel:confirmSuggestion(dismantle)
     if CenterAction.prepare(self.character, action) then
         if action.children then
             Session.push(self.session, action.children, action.label, "context")
-            self.centerVisible, self.notice = true, nil
+            self.notice = nil
             if self.inputMode == "mouse" then self.session.needsCenter = false end
             self:rebuildGeometry()
             return
@@ -553,7 +549,7 @@ function Wheel:update()
     end
     if self.inputMode == "mouse" then
         self:selectMouse(self:getMouseX(), self:getMouseY())
-        self:updateIdleFade()
+        self:updateIdleTimeout()
         if self.firstFrameDrawn then self:gatherSuggestions() end
         return
     end
@@ -569,21 +565,21 @@ function Wheel:update()
     local pressed = isJoypadRTPressed(data.id)
     if pressed and not self.rtPressed then self:confirm() end
     self.rtPressed = pressed
-    self:updateIdleFade()
+    self:updateIdleTimeout()
     if self.firstFrameDrawn then self:gatherSuggestions() end
 end
 
 -- Keep category identity in the narrow column to the left of the ancestry rail.
 function Wheel:drawCategory(category)
-    if not self.open or not self.centerVisible or self.idleOpacity <= 0 then return end
+    if not self.open then return end
     local c = self.layoutData.center
     local radius = self.layoutData.inner - CENTER_RADIUS_INSET
     Icons.draw(self, category, c - radius * 0.70, c - radius * 0.30,
-        18, CATEGORY_COLOR, opacity(self, CATEGORY_OPACITY))
+        18, CATEGORY_COLOR, opacity(CATEGORY_OPACITY))
 end
 
 function Wheel:prerender()
-    if not self.open or self.idleOpacity <= 0 then return end
+    if not self.open then return end
     local layout = self.layoutData
     local entries = Session.page(self.session).entries
     local selectedStatus
@@ -602,30 +598,30 @@ function Wheel:prerender()
         for _, face in ipairs(self.geometry[index].faces) do
             self:drawPolygon(nil, face[1], face[2], face[3], face[4], face[5], face[6],
                 face[7], face[8], fill[1], fill[2], fill[3],
-                opacity(self, selected and 0.98 or enabled and 0.92 or 0.12))
+                opacity(selected and 0.98 or enabled and 0.92 or 0.12))
         end
         local point = self.geometry[index]
         if enabled and weight > 0 then
             for _, face in ipairs(point.selectionRimFaces) do
                 self:drawPolygon(nil, face[1], face[2], face[3], face[4], face[5], face[6],
-                    face[7], face[8], GREEN[1], GREEN[2], GREEN[3], opacity(self, 0.95 * weight))
+                    face[7], face[8], GREEN[1], GREEN[2], GREEN[3], opacity(0.95 * weight))
             end
         end
         local iconX, iconY = point.x, point.y
         if not enabled and entry.placeholder then
             self:drawTextCentre(entry.placeholder, iconX, iconY - 8,
                 Theme.gray[1], Theme.gray[2], Theme.gray[3],
-                opacity(self, 0.20), UIFont.Small)
+                opacity(0.20), UIFont.Small)
         elseif kind then
             local size = kind == "context" and 30 or SECTOR_ICON_SIZE
             -- Painted shortcuts share the vehicle key's native color and opacity.
             local tint = Theme.gray
             local alpha = Icons.isPainted(kind) and 0.85 or 0.55
             Icons.draw(self, kind, iconX, iconY, size,
-                tint, opacity(self, enabled and alpha or 0.11))
+                tint, opacity(enabled and alpha or 0.11))
             if entry.navigation == "more" then
                 self:drawTextCentre(entry.label, iconX, iconY + 12,
-                    DETAIL[1], DETAIL[2], DETAIL[3], opacity(self, enabled and 0.68 or 0.20), UIFont.Small)
+                    DETAIL[1], DETAIL[2], DETAIL[3], opacity(enabled and 0.68 or 0.20), UIFont.Small)
             end
         elseif entry.texture then
             -- Equipment and food keep their native colors and aspect ratios.
@@ -634,13 +630,13 @@ function Wheel:prerender()
             if not enabled then tint = Theme.gray end
             self:drawTextureScaledAspect(entry.texture,
                 iconX - SECTOR_ICON_SIZE / 2, iconY - SECTOR_ICON_SIZE / 2,
-                SECTOR_ICON_SIZE, SECTOR_ICON_SIZE, opacity(self, enabled and 0.85 or 0.11),
+                SECTOR_ICON_SIZE, SECTOR_ICON_SIZE, opacity(enabled and 0.85 or 0.11),
                 tint[1], tint[2], tint[3])
         elseif enabled then
             local label = entry.displayLabel or (entry.action == "context" and "..." or entry.label)
             self:drawTextCentre(label, iconX, iconY - 8,
                 Theme.light3[1], Theme.light3[2], Theme.light3[3],
-                opacity(self, 0.68), UIFont.Small)
+                opacity(0.68), UIFont.Small)
         end
         if enabled and entry.action == "equipment" then
             local status = equipmentStatus(entry.item, self.character)
@@ -650,14 +646,14 @@ function Wheel:prerender()
                 local marker = point.equippedMarker
                 self:drawPolygon(nil, marker[1], marker[2], marker[3], marker[4],
                     marker[5], marker[6], marker[7], marker[8],
-                    GREEN[1], GREEN[2], GREEN[3], opacity(self, 0.88))
+                    GREEN[1], GREEN[2], GREEN[3], opacity(0.88))
             end
             if status.warning then
                 local warningColor = status.critical and Theme.red or ORANGE
                 for _, arc in ipairs(point.warningArcFaces) do
                     self:drawPolygon(nil, arc[1], arc[2], arc[3], arc[4],
                         arc[5], arc[6], arc[7], arc[8],
-                        warningColor[1], warningColor[2], warningColor[3], opacity(self, 0.40 * Options.visual().warning))
+                        warningColor[1], warningColor[2], warningColor[3], opacity(0.40 * Options.visual().warning))
                 end
             end
         end
@@ -665,7 +661,6 @@ function Wheel:prerender()
     local current = Session.page(self.session)
     -- Let the complete ring and neutral center render before native menu work.
     self.firstFrameDrawn = true
-    if not self.centerVisible then return end
     local center = layout.center
     local highlighted = Session.highlighted(self.session)
     local radius = layout.inner - CENTER_RADIUS_INSET
@@ -679,17 +674,17 @@ function Wheel:prerender()
         local fill, outline = face.fill, face.outline
         self:drawPolygon(nil, fill[1], fill[2], fill[3], fill[4],
             fill[5], fill[6], fill[7], fill[8],
-            Theme.dark0[1], Theme.dark0[2], Theme.dark0[3], opacity(self, 0.97))
+            Theme.dark0[1], Theme.dark0[2], Theme.dark0[3], opacity(0.97))
         self:drawPolygon(nil, outline[1], outline[2], outline[3], outline[4],
             outline[5], outline[6], outline[7], outline[8],
-            accent[1], accent[2], accent[3], opacity(self, 0.20))
+            accent[1], accent[2], accent[3], opacity(0.20))
     end
     if #self.session.pages > 1 then self:drawCategory(current.category) end
     if #self.session.pages > 1 then
         local engine, hint = self:vehicleEngineEntry()
         Breadcrumbs.draw(self, self.session.pages, {
             center = center, radius = radius,
-            opacity = function(alpha) return opacity(self, alpha) end,
+            opacity = opacity,
             label = self.notice or (highlighted and (highlighted.displayLabel or highlighted.label)),
             notice = self.notice,
             status = not self.notice and selectedStatus or nil,
@@ -737,10 +732,10 @@ function Wheel:prerender()
             if status.ratio then
                 local barY = center + (twoDetails and 45 or 35)
                 local barX, barWidth = centerSpan(center, contentRadius, barY)
-                self:drawRect(barX, barY, barWidth, 2, opacity(self, 0.8),
+                self:drawRect(barX, barY, barWidth, 2, opacity(0.8),
                     Theme.dark2[1], Theme.dark2[2], Theme.dark2[3])
                 local color = status.ratio <= 0 and Theme.red or status.ratio <= 0.25 and ORANGE or GREEN
-                self:drawRect(barX, barY, barWidth * status.ratio, 2, opacity(self, 0.82),
+                self:drawRect(barX, barY, barWidth * status.ratio, 2, opacity(0.82),
                     color[1], color[2], color[3])
             end
         end
@@ -879,8 +874,8 @@ function Wheel:new(player, data)
     object.borderColor = { r = 0, g = 0, b = 0, a = 0 }
     object.session = Session.new(Providers.build(player, getTimestampMs()),
         data and getJoypadAimingAxisX(data.id) or 0, data and getJoypadAimingAxisY(data.id) or 0)
-    object.suggestionsPending, object.centerVisible = true, true
-    object.lastActivityMs, object.idleOpacity = getTimestampMs(), 1
+    object.suggestionsPending = true
+    object.lastActivityMs = getTimestampMs()
     object.lastStickX = data and getJoypadAimingAxisX(data.id) or 0
     object.lastStickY = data and getJoypadAimingAxisY(data.id) or 0
     object.rtPressed = data and isJoypadRTPressed(data.id) or false

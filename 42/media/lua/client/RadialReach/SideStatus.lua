@@ -290,8 +290,6 @@ function SideStatus:new(playerNum, aimOnly)
     panel.idleOpacity = 1
     panel.aimOnly, panel.cursorMode = aimOnly or false, aimOnly or false
     panel.font, panel.fontHeight, panel.rowHeight = UIFont.Dialogue, fontHeight, rowHeight
-    panel.normalFontHeight, panel.normalRowHeight = fontHeight, rowHeight
-    panel.aimFontHeight = aimFontHeight
     panel.aimRowHeight = math.max(aimFontHeight - 1, ICON_SIZE + 3)
     panel.aimAmmoFontHeight = aimAmmoFontHeight
     -- Native fonts leave space below their visible glyphs; keep the rows close.

@@ -36,18 +36,18 @@ for position,current in ipairs(entries) do
         assert(math.abs(session.pages[1].angles[position].center-math.pi/2)<0.0001)
     end
 end
-Providers.execute(player,entry,"controller");Providers.execute(player,entry,"mouse")
-assert(opens==2,"Both inputs must use the public open command")
+Providers.execute(player,entry)
+assert(opens==1,"The shortcut must use the public open command")
 player.vehicle={};assert(Providers.available(player,entry,101));player.vehicle=nil
 worn=false
 assert(not Providers.available(player,entry,102) and not shortcut(Providers.build(player,102)).enabled)
 Providers.execute(player,entry)
-assert(opens==2,"Removing the device must disable and revalidate a stale shortcut")
+assert(opens==1,"Removing the device must disable and revalidate a stale shortcut")
 worn=true;player.dead=true
-Providers.execute(player,entry);assert(opens==2);player.dead=nil
+Providers.execute(player,entry);assert(opens==1);player.dead=nil
 ZomBoyAPI=nil
 assert(not Providers.available(player,entry,103) and not shortcut(Providers.build(player,103)))
-Providers.execute(player,entry);assert(opens==2)
+Providers.execute(player,entry);assert(opens==1)
 ZomBoyAPI={hasCapability=function() return false end}
 assert(not shortcut(Providers.build(player,104)),"Old APIs must omit unsupported integration")
 publish();ZomBoyAPI.openTerminal=nil

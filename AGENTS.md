@@ -9,8 +9,8 @@ Track new mod work under the Knox Deck epic COD-27; COD-24 is the original
 prototype milestone. COD-28 records the completed Essentials action page.
 This succeeds the old RadialReach and DeckHotbarTouch mod IDs. The obsolete
 DeckHotbarTouch repository and Mac/Deck payloads were deleted at the user's
-request on 2026-11-03, without backups. Do not recreate them; retain legacy-ID
-migration support and never enable legacy IDs alongside KnoxDeck.
+request on 2026-11-03, without backups. Do not recreate them or enable legacy
+mod IDs alongside KnoxDeck.
 Keep the Lua namespace and ModOptions key RadialReach so
 existing settings remain compatible.
 Do not couple this mod to Zom-Boy internals or add Java/framework dependencies.
@@ -38,9 +38,8 @@ Sync `42/` to both the Mac local mod and the known Steam Deck Proton destination
 using `./scripts/sync-previews.sh`, then confirm checksum parity. The user has
 explicitly approved automatic Deck sync for future changes, including removing
 stale files within this mod’s deployed `42/` folder; do not ask again. The separate
-`./scripts/activate-previews.sh` swaps preview enablement from the old mod ID
-to `KnoxDeck` after a backup. `./scripts/migrate-save-mods.sh` updates
-save-specific mod lists with backups. For a latest-save-only request, invoke
-`python3 scripts/migrate-save-mods.py <Zomboid-root> --latest --enable --require-stopped`; do not migrate every save. Use both only with the game stopped. Never copy
-tests/docs/scripts to the Deck payload. Do not launch or control Project Zomboid
-or Steam without the user's explicit request. The user performs in-game tests.
+`./scripts/activate-previews.sh` enables `KnoxDeck` in each device's
+global `default.txt` with backups. Run activation with the game stopped.
+Never copy tests/docs/scripts to the Deck payload. Do not launch or control
+Project Zomboid or Steam without the user's explicit request. The user performs
+in-game tests.

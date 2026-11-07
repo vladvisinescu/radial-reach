@@ -324,8 +324,8 @@ assert(openingX == settledIcon.x and openingY == settledIcon.y
 local sectorDrawCount = #wheel.drawing
 assert(#wheel.drawing <= 200, "cached radial and center geometry must keep active draw calls bounded")
 assert(wheel.drawing[1].alpha == 0.92
-    and wheel.drawing[5].alpha == 0.12 and wheel.centerVisible,
-    "controller opening must show the center with the outer sectors")
+    and wheel.drawing[5].alpha == 0.12,
+    "controller opening must show enabled and disabled sectors at their expected opacity")
 local contextIcon, vehicleIcon, essentialsIcon
 for _, draw in ipairs(wheel.textureDraws) do
     if draw.texture == "media/ui/craftingMenus/Icon_List.png" then contextIcon = draw end
@@ -386,13 +386,11 @@ wheel = F.joypad.focus
 local idleOpenedMs = F.now
 F.now = idleOpenedMs + 10000
 wheel:update()
-assert(wheel.open and wheel.idleOpacity == 1,
-    "the wheel must remain fully visible through ten seconds of inactivity")
+assert(wheel.open, "the wheel must stay open through ten seconds of inactivity")
 F.axisY = -1
 F.now = idleOpenedMs + 10000
 wheel:update()
-assert(wheel.open and wheel.idleOpacity == 1 and wheel.session.selected
-    and wheel.centerVisible, "right-stick selection must show the center and reset the idle timeout")
+assert(wheel.open and wheel.session.selected, "right-stick input must select a sector")
 wheel.drawing = {}
 wheel:prerender()
 local centerStart = #wheel.drawing - #wheel.centerFaces * 2 + 1
@@ -403,11 +401,13 @@ assert(wheel.drawing[centerStart].alpha == 0.97
 F.axisY = 0
 F.now = idleOpenedMs + 10010
 wheel:update()
-assert(wheel.centerVisible and not wheel.session.selected,
-    "the center must remain visible when the right stick returns to neutral")
+assert(not wheel.session.selected, "returning to neutral must clear the selection")
 wheel.drawing = {}
 wheel:prerender()
 assert(#wheel.drawing == sectorDrawCount, "neutral input must leave the center and sectors stable")
+F.now = idleOpenedMs + 20010
+wheel:update()
+assert(wheel.open, "right-stick activity must reset the ten-second timeout")
 F.now = idleOpenedMs + 20011
 wheel:update()
 assert(not wheel.open and not F.joypad.focus and F.buttonsActive,
@@ -566,7 +566,7 @@ controller:onReleaseLeft()
 assert(wheel.open and #wheel.session.pages == 1 and not F.eatCalls,
     "releasing on a root menu sector must keep it open without consuming food")
 controller:onPressButton(Joypad.RBumper)
-assert(#wheel.session.pages == 2 and wheel.session.selected == 3 and wheel.centerVisible
+assert(#wheel.session.pages == 2 and wheel.session.selected == 3
     and not F.eatCalls, "entering must select Food in the held direction without dispatching it")
 pressR2(wheel)
 assert(#wheel.session.pages == 3 and not F.eatCalls, "Food opens its carried-item page")
@@ -597,7 +597,7 @@ F.axisX = 1
 wheel:update()
 assert(wheel.session.selected == 2)
 F.rt = true; wheel:update()
-assert(#wheel.session.pages == 2 and wheel.session.selected == 3 and wheel.centerVisible,
+assert(#wheel.session.pages == 2 and wheel.session.selected == 3,
     "held right must immediately select the right-hand sector in the new page geometry")
 wheel:update()
 assert(#wheel.session.pages == 2 and wheel.open,
@@ -612,7 +612,7 @@ pressR2(wheel)
 assert(#wheel.session.pages == 3 and wheel.session.selected == 2,
     "another deliberate confirmation must keep right selected at the next depth")
 F.axisX = 0; wheel:update()
-assert(not wheel.session.selected and wheel.centerVisible,
+assert(not wheel.session.selected and #wheel.session.pages == 3,
     "neutral must clear the carried highlight while retaining nested-page ancestry")
 controller:onPressButton(Joypad.AButton)
 assert(wheel.open and #wheel.session.pages == 3,
@@ -964,8 +964,8 @@ wheel = F.joypad.focus
 assert(#wheel.session.pages == 2 and wheel.session.pages[2].category == "vehicle"
     and #wheel.session.pages[1].entries == 11
     and wheel.session.pages[1].entries[7].action == "vehicle" and wheel.session.pages[1].entries[7].enabled
-    and wheel.session.pages[1].entries[6].action == "context" and not wheel.session.pages[1].entries[6].enabled
-    and wheel.centerVisible, "seated opening must enter Vehicle directly and show its center at neutral")
+    and wheel.session.pages[1].entries[6].action == "context" and not wheel.session.pages[1].entries[6].enabled,
+    "seated opening must enter Vehicle directly")
 controller:onReleaseLeft()
 assert(wheel.open and vehicleCalls == 1, "D-pad release must not run a vehicle action")
 controller:onPressButton(Joypad.BButton)
@@ -1143,34 +1143,30 @@ centerProvider.forOpening = function(current)
 end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 local cancelledPreview = RadialReach.wheels[0]
-assert(suggestionBuilds == 0 and cancelledPreview.centerVisible,
-    "opening must show the center without blocking on nearby suggestions")
 cancelledPreview:close()
 cancelledPreview:prerender()
 cancelledPreview:update()
 assert(suggestionBuilds == 0, "closing before the first frame must discard pending collection")
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
-assert(suggestionBuilds == 0 and wheel.centerVisible,
-    "each opening must show the center before the native menu scan")
 F.mouseX, F.mouseY = wheel.layoutData.center, wheel.layoutData.center
 wheel:update()
 assert(suggestionBuilds == 0, "updates before the first render must leave collection deferred")
 wheel.drawnTexts = {}
 wheel:prerender()
-assert(suggestionBuilds == 0 and wheel.centerVisible and #wheel.drawing > 0
+assert(suggestionBuilds == 0 and #wheel.drawing > 0
     and table.concat(wheel.drawnTexts, "|"):find("VITALS", 1, true)
     and not table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
     "the first frame must draw the root sectors and stats before native collection")
 wheel.drawing = {}
 wheel:update()
-assert(suggestionBuilds == 1 and wheel.centerVisible,
+assert(suggestionBuilds == 1,
     "the update after the first frame must collect suggestions")
 wheel:update()
 assert(suggestionBuilds == 1, "idle updates must not repeat suggestion collection")
 wheel.drawnTexts = {}
 wheel:prerender()
-assert(#wheel.drawing <= 200 and wheel.centerVisible
+assert(#wheel.drawing <= 200
     and table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
     "an available suggestion must appear in the center before any selection")
 assert(not table.concat(wheel.drawnTexts, "|"):find("VITALS", 1, true),
@@ -1185,7 +1181,6 @@ end
 assert(suggestionCentered, "center action titles must be centered in the disk")
 local middle = wheel.layoutData.center
 wheel:selectMouse(wheel.geometry[1].x, wheel.geometry[1].y)
-assert(wheel.centerVisible, "mouse sector hover must show the center")
 wheel.drawnTexts = {}
 wheel:prerender()
 assert(table.concat(wheel.drawnTexts, "|"):find(wheel.session.pages[1].entries[1].label, 1, true)
@@ -1194,8 +1189,7 @@ assert(table.concat(wheel.drawnTexts, "|"):find(wheel.session.pages[1].entries[1
 assert(not table.concat(wheel.drawnTexts, "|"):find("Driver seat", 1, true),
     "the Y suggestion hint must not overlap selected-sector details")
 wheel:selectMouse(middle, middle)
-assert(wheel.centerVisible and not wheel.session.selected,
-    "the available suggestion must return when the pointer leaves the sector")
+assert(not wheel.session.selected, "leaving a sector must clear the selection")
 wheel.drawnTexts = {}
 wheel:prerender()
 assert(table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
@@ -1265,7 +1259,7 @@ centerProvider.prepare = function() return false end
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
 wheel:onKeyPress(Keyboard.KEY_Y)
-assert(wheel.open and wheel.centerVisible and not wheel.centerAction
+assert(wheel.open and not wheel.centerAction
     and wheel.notice and centerCalls == 1,
     "a stale suggested action must stay open and execute nothing")
 wheel:close()
@@ -1275,7 +1269,10 @@ controller:onPressLeft()
 wheel = F.joypad.focus
 wheel:prerender()
 wheel:update()
-assert(wheel.centerVisible, "an available suggestion must show at controller neutral")
+wheel.drawnTexts = {}
+wheel:prerender()
+assert(table.concat(wheel.drawnTexts, "|"):find("Suggested action", 1, true),
+    "an available suggestion must show at controller neutral")
 controller:onPressButton(Joypad.RBumper)
 assert(wheel.open and centerCalls == 1, "R1 with no sector selected must leave the center action alone")
 F.rt = false; wheel:update()
@@ -1727,7 +1724,6 @@ for index, geometry in ipairs(wheel.geometry) do
     end
 end
 wheel.session.selected = 1
-wheel.centerVisible = true
 wheel.drawnTexts = {}
 wheel:prerender()
 assert(table.concat(wheel.drawnTexts, "|"):find("Gardening", 1, true),
@@ -1793,16 +1789,6 @@ assert(categoryMark and categoryMark.y < wheel.layoutData.center
 assert(categoryMark.red == Theme.gray[1] and categoryMark.green == Theme.gray[2] and categoryMark.blue == Theme.gray[3]
     and math.abs(categoryMark.alpha - 0.40) < 0.001,
     "category marks must use the same muted gray as menu symbols at a softer opacity")
-wheel.idleOpacity = 0.5
-wheel.textureDraws = {}
-wheel:prerender()
-for _, draw in ipairs(wheel.textureDraws) do
-    if draw.width == 18 then
-        assert(math.abs(draw.alpha - categoryMark.alpha * 0.5) < 0.001,
-            "category marks must fade at the same rate as the wheel")
-    end
-end
-wheel.idleOpacity = 1
 wheel:selectMouse(wheel.layoutData.center, wheel.layoutData.center)
 wheel.textureDraws = {}
 wheel:prerender()
@@ -1810,9 +1796,8 @@ local neutralCategory
 for _, draw in ipairs(wheel.textureDraws) do
     if draw.width == 18 then neutralCategory = draw end
 end
-assert(neutralCategory, "neutral must retain the submenu category mark with the center")
-assert(wheel.centerVisible and not wheel.session.selected,
-    "mouse neutral must retain submenu ancestry without a highlighted action")
+assert(neutralCategory and not wheel.session.selected,
+    "mouse neutral must retain the submenu category mark without a highlighted action")
 wheel.session.selected = 1
 local balancedAlpha
 for index = 1, 3 do
@@ -1833,7 +1818,7 @@ wheel:close()
 wheel.textureDraws, wheel.drawing = {}, {}
 wheel:prerender()
 wheel:drawCategory("context")
-assert(#wheel.textureDraws == 0 and #wheel.drawing == 0 and not wheel.centerVisible,
+assert(#wheel.textureDraws == 0 and #wheel.drawing == 0,
     "closed wheels must not draw an orphan category mark or any ring geometry")
 
 assert(loot:renderdetails(false) == "NATIVE_LOOT" and dots == 1 and texts[1] == "Nails (2)",

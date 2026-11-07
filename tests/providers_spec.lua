@@ -179,12 +179,10 @@ Providers.execute(player, food)
 assert(#eatCalls == 1 and eatCalls[1][1] == apple and eatCalls[1][2] == 1
     and eatCalls[1][3] == 0 and eatCalls[1][5] == 100,
     "food must use native full-portion dispatch for exactly the selected item")
-Providers.execute(player, food, "mouse")
-assert(#eatCalls == 2, "controller and mouse must use the same direct food action")
 player.foodEaten = 3
 assert(not Providers.available(player, food, 200), "too-full players must not eat")
 Providers.execute(player, food)
-assert(#eatCalls == 2, "direct dispatch must honor the too-full state")
+assert(#eatCalls == 1, "direct dispatch must honor the too-full state")
 player.foodEaten = 0
 local canned = F.item("Base.CannedBeans", "Food")
 canned.cantEat, canned.opening = true, "OpenCan"
@@ -208,8 +206,8 @@ for _, choice in ipairs(foodItems(Providers.build(player, 210), 210)) do
 end
 assert(cannedEntry and Providers.available(player, cannedEntry, 210))
 Providers.execute(player, cannedEntry)
-assert(#eatCalls == 3 and eatCalls[3][1] == canned and eatCalls[3][4] == openingRecipe
-    and eatCalls[3][5] == 100, "food needing an opening recipe must use the native full-portion path")
+assert(#eatCalls == 2 and eatCalls[2][1] == canned and eatCalls[2][4] == openingRecipe
+    and eatCalls[2][5] == 100, "food needing an opening recipe must use the native full-portion path")
 canOpen = false
 assert(not Providers.available(player, cannedEntry, 220),
     "food that cannot currently be opened must not dispatch")
