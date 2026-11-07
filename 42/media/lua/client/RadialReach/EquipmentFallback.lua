@@ -1,10 +1,15 @@
 local Inventory = require "RadialReach/Inventory"
 local EquipmentFallback = {}
+local MIN_FALLBACK_MAX_DAMAGE = 0.5
 
 local function usable(item)
+    if item.isBroken and item:isBroken() then return false end
+    -- Build 42 also treats weak improvised weapons such as pens as HandWeapons.
+    if instanceof(item, "HandWeapon") then
+        return item:getMaxDamage() >= MIN_FALLBACK_MAX_DAMAGE
+    end
     local category = item.getDisplayCategory and item:getDisplayCategory()
-    return (instanceof(item, "HandWeapon") or category == "Tool" or category == "ToolWeapon")
-        and (not item.isBroken or not item:isBroken())
+    return category == "Tool" or category == "ToolWeapon"
 end
 
 local function assignedTypes(hotbar)

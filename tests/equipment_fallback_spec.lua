@@ -75,6 +75,13 @@ assert(not Providers.available(player, toolEntry, 106))
 Providers.execute(player, toolEntry)
 assert(hotbar.equips == 1, "broken items must fail dispatch revalidation")
 tool.broken = false
+local axeEntry = slot(held, 6)
+duplicateAxe.maxDamage = 0.4
+assert(not Providers.available(player, axeEntry, 106),
+    "low damage must also invalidate an existing fallback")
+Providers.execute(player, axeEntry)
+assert(hotbar.equips == 1, "an ineligible fallback must not dispatch")
+duplicateAxe.maxDamage = nil
 table.remove(bag.inventory.values, 1)
 player.primary = nil
 assert(not Providers.available(player, toolEntry, 107))
@@ -101,13 +108,27 @@ Fallback.fill(reserved, player, Inventory.get(player, 109, true))
 assert(#reserved == 3 and reserved[1].action == "extensionRoot"
     and reserved[2].action == "zomboy" and reserved[3].fallback,
     "fallbacks must preserve optional integration sectors and sector count")
-local empty = F.player(1, { junk })
+local pen = F.item("Base.BluePen", "HandWeapon", "HouseholdWeapon")
+local pencil = F.item("Base.Pencil", "HandWeapon", "HouseholdWeapon")
+local fork = F.item("Base.Fork", "HandWeapon", "CookingWeapon")
+local handFork = F.item("Base.HandFork", "HandWeapon", "ToolWeapon")
+pen.maxDamage, pencil.maxDamage, fork.maxDamage, handFork.maxDamage = 0.1, 0.1, 0.1, 0.4
+local empty = F.player(1, { junk, pen, pencil, fork, handFork })
 local emptyEntries = Providers.build(empty, 110)
 for value = 6, 8 do
     assert(slot(emptyEntries, value).enabled == false and not slot(emptyEntries, value).item,
-        "without eligible carried gear the original placeholder must remain")
+        "low-damage carried items must leave slots 6–8 unassigned")
 end
+local screwdriver = F.item("Base.Screwdriver", "HandWeapon", "ToolWeapon")
+screwdriver.maxDamage = 0.7
+local mixed = F.player(1, { pen, pencil, fork, handFork, screwdriver })
+F.hotbars[1].attachedItems[7] = pen
+local mixedEntries = Providers.build(mixed, 111)
+assert(slot(mixedEntries, 6).item == screwdriver and slot(mixedEntries, 6).fallback
+    and slot(mixedEntries, 7).item == pen and not slot(mixedEntries, 7).fallback
+    and not slot(mixedEntries, 8).item,
+    "a useful carried tool must fill the first blank while saved low-damage gear stays accessible")
 F.hotbars[1] = nil
-assert(#Providers.build(empty, 111) == #emptyEntries,
+assert(#Providers.build(empty, 112) == #emptyEntries,
     "missing native hotbars must leave placeholders intact")
 print("[KnoxDeck test] carried equipment fallbacks, saved-slot priority, stable layout and stale dispatch passed")

@@ -117,6 +117,7 @@ function F.item(fullType, kind, category)
     function item:getDisplayCategory() return self.category end
     function item:IsWeapon() return self.category == "Weapon" or self.category == "ToolWeapon" end
     function item:isBroken() return self.broken end
+    function item:getMaxDamage() return self.maxDamage or 1 end
     function item:isRanged() return self.ranged or false end
     function item:getCurrentAmmoCount() return self.ammo or 0 end
     function item:getMaxAmmo() return self.maxAmmo or 0 end
