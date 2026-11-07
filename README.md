@@ -18,14 +18,6 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
 
 ## Current prototype
 
-- **Steam Deck left trackpad prototype (COD-228):** with the separate
-  **Knox Deck Trackpad R2 v3** Steam Input template selected, touch opens, slide
-  highlights, **only R2 confirms**, and lift cancels. Pad click/A/Y/X cannot
-  confirm a touch session; center R2 uses the displayed primary suggestion.
-  Existing D-pad and mouse sessions retain their controls. See
-  [setup and the short Deck test](steam-input/README.md). Offline checks cover
-  the new input rules; native Deck touch/focus acceptance is pending.
-
 - A subtle sage dot before a loot-row name means you carry that exact full type.
   The index covers main inventory, equipped items, worn bags and nested carried
   bags. World storage is excluded. Names, sorting, selection and item data stay

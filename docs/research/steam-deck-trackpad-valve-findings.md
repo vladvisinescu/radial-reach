@@ -1,11 +1,8 @@
 # Steam Deck left-trackpad input for Knox Deck
 
-Follow-up: the user approved an **R2-only** prototype. The implemented candidate
-and separate Steam Input template are described in
-[steam-input/README.md](../../steam-input/README.md), tracked as COD-228.
-The research below records the preceding investigation; its click-to-confirm
-suggestion was superseded by the user's R2-only requirement. Native Deck
-acceptance is still pending.
+The R2-only prototype was tested on Steam Deck and retired on November 7, 2026
+(COD-228). The working prototype is preserved in Git at `e163b6e`. This note
+records the research that preceded it.
 
 Research date: 2026-11-04. Research only: no game, Steam, controller-layout,
 configuration or deployment changes were made. Valve documentation establishes
