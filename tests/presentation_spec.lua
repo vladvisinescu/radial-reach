@@ -73,6 +73,10 @@ assert(Icons.suggestionTexture({kind = "rvExit"}).path == "media/textures/rvInte
 assert(Icons.suggestionTexture({kind = "rvEnter"}).path == "media/textures/rvInteriorEnter.png")
 assert(Icons.suggestionTexture({kind = "rvRoomLight"}).path == "Item_LightBulb")
 assert(Icons.suggestionTexture({kind = "shortcutChoices", choices = {{kind = "dismantle"}}}).path == "Item_Hammer")
+local dismantle = {kind = "dismantle", entry = {texture = native}}
+assert(Icons.suggestionTexture(dismantle) == native, "a single target shows its icon")
+assert(Icons.suggestionTexture({kind = "shortcutChoices", choices = {
+    dismantle, {kind = "dismantle"}}}).path == "Item_Hammer", "a dismantle chooser represents the action")
 assert(not Icons.suggestionTexture({kind = "shortcutChoices", choices = {
     {kind = "dismantle"}, {kind = "toggleLight"}}}), "mixed choosers must use the generic list symbol")
 assert(not Icons.suggestionTexture({kind = "unknown"}), "unknown suggestions must use the list fallback")

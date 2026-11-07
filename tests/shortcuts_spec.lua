@@ -32,6 +32,10 @@ local function scrap(name, perk, x, tools)
 end
 local radio, radioData = scrap("Radio", Perks.Electricity, 10)
 local chair, chairData = scrap("Chair", Perks.Woodwork, 11)
+radioData.moveProps.spriteName = "appliances_radio_01_0"
+chairData.moveProps.spriteName = "furniture_seating_indoor_01_0"
+local nativeChairIcon = { path = "native-chair-icon" }
+chair.texture = nativeChairIcon
 local metal = scrap("Metal fence", Perks.MetalWelding, 10)
 local missing = scrap("Missing saw", Perks.Woodwork, 10, false)
 local disabled = scrap("Disabled parent", Perks.Woodwork, 10)
@@ -42,9 +46,21 @@ assert(not Shortcuts.pick(player), "dismantling must never leak onto Y")
 local x = Shortcuts.pick(player, nil, true)
 assert(x.children and #x.children == 2 and x.hint == "X: Choose item")
 assert(x.children[1].label == "Radio" and x.children[2].label == "Chair")
+assert(x.children[1].texture.path == radioData.moveProps.spriteName,
+    "dismantle choices use the same tile texture as the native tooltip")
+assert(x.children[2].texture == nativeChairIcon, "a supplied icon takes precedence")
 radioData.resultScrap.haveTool2 = false
 assert(not radio.contextValidate(radio.contextDescription), "losing a tool invalidates native dispatch")
+entries = { radio, entry("Chair", ISDisassembleMenu.disassemble, player, chairData) }
 assert(Shortcuts.refresh(player, x) and #x.children == 1 and x.children[1].label == "Chair")
+assert(x.children[1].texture.path == chairData.moveProps.spriteName,
+    "rebuilt native entries retain target artwork")
+local originalGetTexture = getTexture
+getTexture = function() return nil end
+entries[2].texture = nil
+assert(Shortcuts.refresh(player, x) and not x.children[1].texture and x.children[1].displayLabel == "Chair",
+    "a missing sprite leaves the target selectable by its name")
+getTexture = originalGetTexture
 chairData.resultScrap.canScrap = false
 assert(not Shortcuts.refresh(player, x), "no stale dismantle choices remain")
 

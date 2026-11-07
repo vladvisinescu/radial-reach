@@ -141,6 +141,11 @@ function Shortcuts.collect(player, opening)
         candidate.distance = distance(player, candidate.target)
         if not candidate.distance then return end
         for _, existing in ipairs(found) do if same(existing, candidate) then return end end
+        if candidate.kind == "dismantle" and not entry.texture then
+            -- Vanilla's disassemble tooltip previews the target's tile sprite.
+            local spriteName = description.args[1].moveProps.spriteName
+            if spriteName and spriteName ~= "" then entry.texture = getTexture(spriteName) end
+        end
         candidate.entry, candidate.shortcut = entry, true
         candidate.hint = "Y: Confirm"
         candidate.optionLabel = candidate.kind == "dismantle" and entry.label

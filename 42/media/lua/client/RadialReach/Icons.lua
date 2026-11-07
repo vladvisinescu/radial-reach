@@ -34,18 +34,23 @@ local suggestionTextures = {}
 function Icons.suggestionTexture(candidate)
     if not candidate then return nil end
     if candidate.entry and candidate.entry.texture then return candidate.entry.texture end
+    local kind = candidate.kind
     if candidate.choices and candidate.choices[1] then
         local first = candidate.choices[1]
         for _, choice in ipairs(candidate.choices) do
             if choice.kind ~= first.kind then return nil end
         end
-        return Icons.suggestionTexture(first)
+        -- A dismantle chooser represents the action. Each sector shows its target.
+        if first.kind ~= "dismantle" or #candidate.choices == 1 then
+            return Icons.suggestionTexture(first)
+        end
+        kind = first.kind
     end
-    local path = SUGGESTION_TEXTURES[candidate.kind]
+    local path = SUGGESTION_TEXTURES[kind]
     if not path then return nil end
     if suggestionTextures[path] == nil then
         local texture = getTexture(path)
-        local fallback = SUGGESTION_FALLBACKS[candidate.kind]
+        local fallback = SUGGESTION_FALLBACKS[kind]
         if not texture and fallback then texture = getTexture(fallback) end
         suggestionTextures[path] = texture or false
     end
