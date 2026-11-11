@@ -2,6 +2,7 @@ require "ISUI/ISDisassembleMenu"
 local Context = require "RadialReach/Context"
 local Vehicle = require "RadialReach/Vehicle"
 local Inventory = require "RadialReach/Inventory"
+local DismantlePreview = require "RadialReach/DismantlePreview"
 local Shortcuts = {}
 
 local function matches(command, owner, name)
@@ -20,13 +21,6 @@ local function distance(player, target)
     local x = player.getX and player:getX() or origin:getX() + 0.5
     local y = player.getY and player:getY() or origin:getY() + 0.5
     return (square:getX() + 0.5 - x)^2 + (square:getY() + 0.5 - y)^2
-end
-
-local function dismantleTexture(moveProps)
-    -- The isometric view puts east down-right and south down-left.
-    local faces = moveProps.getFaces and moveProps:getFaces() or {}
-    return (faces.E and getTexture(faces.E)) or (faces.S and getTexture(faces.S))
-        or (moveProps.spriteName and moveProps.spriteName ~= "" and getTexture(moveProps.spriteName)) or nil
 end
 
 local function waterContainer(player, item)
@@ -149,7 +143,7 @@ function Shortcuts.collect(player, opening)
         if not candidate.distance then return end
         for _, existing in ipairs(found) do if same(existing, candidate) then return end end
         if candidate.kind == "dismantle" and not entry.texture then
-            entry.texture = dismantleTexture(description.args[1].moveProps)
+            entry.texture, entry.dismantlePreview = DismantlePreview.resolve(description.args[1].moveProps)
         end
         candidate.entry, candidate.shortcut = entry, true
         candidate.hint = "Y: Confirm"

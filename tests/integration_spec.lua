@@ -105,6 +105,7 @@ function ISPanelJoypad:drawTextureScaledAspect2(texture, ...)
     self:drawTextureScaledAspect(texture, ...)
     self.textureDraws[#self.textureDraws].trimmed = true
 end
+ISPanelJoypad.drawTextureScaled = ISPanelJoypad.drawTextureScaledAspect
 local function recordText(self, value, x, y, red, green, blue, alpha, alignment, font)
     assert(x >= 0 and x < self.width and y >= 0 and y < self.height)
     self.drawnTexts = self.drawnTexts or {}
@@ -1309,11 +1310,18 @@ assert(centerCalls == 3 and not wheel.open,
     "Y may trigger a suggestion without requiring a stick selection")
 F.axisX = 0
 local originalDismantle = centerProvider.dismantle
+local couchPreview = {
+    left = 0, top = 0, width = 150, height = 130, parts = {
+        { texture = { path = "couch-back" }, x = 50, y = 0, width = 100, height = 100 },
+        { texture = { path = "couch-front" }, x = 0, y = 30, width = 100, height = 100 },
+    },
+}
 centerProvider.dismantle = function() return { kind = "shortcutChoices", label = "Dismantle nearby item",
     hint = "X: Choose item", children = {
         { label = "Wall Lamp", action = "contextOption", dismantleTarget = true,
             texture = { path = "lamp-sprite" } },
-        { label = "Mahogany Double Bed", action = "contextOption", dismantleTarget = true } } } end
+        { label = "Mahogany Double Bed", action = "contextOption", dismantleTarget = true },
+        { label = "Couch", action = "contextOption", dismantleTarget = true, dismantlePreview = couchPreview } } } end
 local beforeFastX = suggestionBuilds
 controller:onPressLeft()
 wheel = F.joypad.focus
@@ -1349,19 +1357,26 @@ assert(yBadge and xBadge and yBadge.width == 28 and xBadge.width == 20
     and yBadge.alpha > xBadge.alpha and yBadge.y < xBadge.y,
     "shortcut hints must use vanilla button glyphs with a larger primary Y badge")
 controller:onPressButton(Joypad.XButton)
-assert(wheel.open and #wheel.session.pages == 2 and #wheel.session.pages[2].entries == 2
+assert(wheel.open and #wheel.session.pages == 2 and #wheel.session.pages[2].entries == 3
     and centerCalls == 3, "X opens only the dismantle chooser without dispatching Y")
 wheel.drawnTexts, wheel.textureDraws = {}, {}
 wheel:prerender()
-local lamp, fallback
+local lamp, fallback, couchBack, couchFront
 for _, draw in ipairs(wheel.textureDraws) do
     if draw.texture == "lamp-sprite" then lamp = draw end
     if draw.texture == "Item_Hammer" then fallback = draw end
+    if draw.texture == "couch-back" then couchBack = draw end
+    if draw.texture == "couch-front" then couchFront = draw end
 end
 local point = wheel.geometry[1]
 assert(lamp and lamp.trimmed and lamp.width == 56 and lamp.x + lamp.width / 2 == point.x
     and lamp.y + lamp.height / 2 == point.y, "dismantle sprites are large and centered in their wedges")
 assert(fallback and fallback.trimmed, "missing target art uses the hammer icon")
+local couchPoint = wheel.geometry[3]
+assert(couchBack and couchFront and couchBack.x > couchFront.x and couchBack.y < couchFront.y
+    and math.abs(couchBack.x + couchBack.width - couchFront.x - 56) < 0.01
+    and math.abs(couchFront.x + 28 - couchPoint.x) < 0.01,
+    "the couch is drawn as two tiles with shared scale, centered in one wedge")
 local targetNames = table.concat(wheel.drawnTexts, "|")
 assert(not targetNames:find("Wall Lamp", 1, true) and not targetNames:find("Mahogany Double Bed", 1, true),
     "dismantle wedges are icon-only, even when a target lacks a sprite")

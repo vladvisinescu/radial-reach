@@ -76,6 +76,43 @@ getTexture = originalGetTexture
 chairData.resultScrap.canScrap = false
 assert(not Shortcuts.refresh(player, x), "no stale dismantle choices remain")
 
+local couch, couchData = scrap("Red Comfy Couch", Perks.Woodwork, 10)
+local northCouch, eastCouch, eastCouchEnd =
+    "furniture_seating_indoor_01_6", "furniture_seating_indoor_01_3", "furniture_seating_indoor_01_2"
+local couchGrid = {
+    getWidth = function() return 1 end,
+    getHeight = function() return 2 end,
+    getLevels = function() return 1 end,
+    getSprite = function(_, x, y, z)
+        assert(x == 0 and z == 0)
+        return { getName = function() return y == 0 and eastCouch or eastCouchEnd end }
+    end,
+}
+couchData.moveProps.spriteName = northCouch
+couchData.moveProps.sprite = { getSpriteGrid = function() return {} end }
+function couchData.moveProps:getFaces() return { E = eastCouch } end
+getSprite = function(name)
+    assert(name == eastCouch)
+    return { getName = function() return name end, getSpriteGrid = function() return couchGrid end }
+end
+IsoUtils = {
+    XToScreen = function(x, y) return (x - y) * 64 end,
+    YToScreen = function(x, y) return (x + y) * 32 end,
+}
+getTexture = function(path)
+    return { path = path,
+        getOffsetX = function() return 10 end, getOffsetY = function() return 100 end,
+        getWidth = function() return 100 end, getHeight = function() return 80 end }
+end
+entries = { couch }
+local single = Shortcuts.pick(player, nil, true)
+local preview = single.entry.dismantlePreview
+assert(single.target == couchData.object and #preview.parts == 2
+    and preview.parts[1].texture.path == eastCouch and preview.parts[2].texture.path == eastCouchEnd,
+    "a north-facing world couch uses both tiles from the east-facing grid")
+assert(preview.width == 164 and preview.height == 112, "tile offsets contribute to the combined bounds")
+getTexture = originalGetTexture
+
 local near, far = object(10), object(11)
 for _, light in ipairs({ near, far }) do
     light.canSwitchLight = function(self) return not self.unavailable end

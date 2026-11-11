@@ -9,6 +9,7 @@ local Icons = require "RadialReach/Icons"
 local Infinity = require "RadialReach/Infinity"
 local CenterStats = require "RadialReach/CenterStats"
 local Breadcrumbs = require "RadialReach/Breadcrumbs"
+local DismantlePreview = require "RadialReach/DismantlePreview"
 local Sidebar = require "RadialReach/Sidebar"
 local SidebarVisibility = require "RadialReach/SidebarVisibility"
 local Wheel = ISPanelJoypad:derive("RadialReachWheel")
@@ -92,7 +93,8 @@ local function drawShortcutHint(wheel, hint, center, radius, y, primary, promine
     text = texture and text or hint
     local size, gap = prominent and 32 or primary and 28 or 20, 7
     local iconSize = prominent and 24 or 20
-    local actionTexture = Icons.suggestionTexture(candidate)
+    local preview = candidate and candidate.entry and candidate.entry.dismantlePreview
+    local actionTexture = not preview and Icons.suggestionTexture(candidate)
     local font = (primary or prominent) and UIFont.Medium or UIFont.Small
     local manager = getTextManager()
     local height = math.max(size, manager:getFontHeight(font))
@@ -110,7 +112,9 @@ local function drawShortcutHint(wheel, hint, center, radius, y, primary, promine
     end
     x = x + badgeWidth
     if candidate then
-        if actionTexture then
+        if preview then
+            DismantlePreview.draw(wheel, preview, x + iconSize / 2, y + height / 2, iconSize, alpha)
+        elseif actionTexture then
             wheel:drawTextureScaledAspect(actionTexture, x, y + (height - iconSize) / 2,
                 iconSize, iconSize, alpha, 1, 1, 1)
         else
@@ -294,7 +298,7 @@ function Wheel:rebuildGeometry()
         geometry.x = layout.center + math.cos(direction) * radius
         geometry.y = layout.center + math.sin(direction) * radius
         local entry = current.entries[index]
-        if entry.dismantleTarget then
+        if entry.dismantleTarget and not entry.dismantlePreview then
             geometry.dismantleTexture = entry.texture or Icons.suggestionTexture({ kind = "dismantle" })
         end
         local radialX, radialY = math.cos(direction), math.sin(direction)
@@ -630,11 +634,14 @@ function Wheel:prerender()
                     DETAIL[1], DETAIL[2], DETAIL[3], opacity(enabled and 0.68 or 0.20), UIFont.Small)
             end
         elseif entry.dismantleTarget then
-            if point.dismantleTexture then
+            local alpha = opacity(enabled and 0.95 or 0.11)
+            if entry.dismantlePreview then
+                DismantlePreview.draw(self, entry.dismantlePreview, iconX, iconY, dismantleSize, alpha)
+            elseif point.dismantleTexture then
                 -- Fit the visible sprite inside the icon box, ignoring the original tile padding.
                 self:drawTextureScaledAspect2(point.dismantleTexture,
                     iconX - dismantleSize / 2, iconY - dismantleSize / 2,
-                    dismantleSize, dismantleSize, opacity(enabled and 0.95 or 0.11), 1, 1, 1)
+                    dismantleSize, dismantleSize, alpha, 1, 1, 1)
             end
         elseif entry.texture then
             -- Equipment and food keep their native colors and aspect ratios.
