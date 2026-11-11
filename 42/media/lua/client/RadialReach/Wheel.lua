@@ -9,7 +9,6 @@ local Icons = require "RadialReach/Icons"
 local Infinity = require "RadialReach/Infinity"
 local CenterStats = require "RadialReach/CenterStats"
 local Breadcrumbs = require "RadialReach/Breadcrumbs"
-local DismantleSector = require "RadialReach/DismantleSector"
 local Sidebar = require "RadialReach/Sidebar"
 local SidebarVisibility = require "RadialReach/SidebarVisibility"
 local Wheel = ISPanelJoypad:derive("RadialReachWheel")
@@ -20,6 +19,7 @@ local CENTER_BORDER_WIDTH = 2
 local CENTER_CONTENT_PADDING = 18
 local SELECTION_RIM_WIDTH = 3
 local SECTOR_ICON_SIZE = 42
+local DISMANTLE_ICON_SIZE = 56
 local WARNING_ARC_FACETS = 6
 local IDLE_TIMEOUT_MS = 10000
 local GREEN, ORANGE = Theme.green, Theme.orange
@@ -295,7 +295,7 @@ function Wheel:rebuildGeometry()
         geometry.y = layout.center + math.sin(direction) * radius
         local entry = current.entries[index]
         if entry.dismantleTarget then
-            geometry.dismantle = DismantleSector.layout(entry, layout, geometry, start, span)
+            geometry.dismantleTexture = entry.texture or Icons.suggestionTexture({ kind = "dismantle" })
         end
         local radialX, radialY = math.cos(direction), math.sin(direction)
         geometry.radialX, geometry.radialY = radialX, radialY
@@ -587,6 +587,7 @@ function Wheel:prerender()
     if not self.open then return end
     local layout = self.layoutData
     local entries = Session.page(self.session).entries
+    local dismantleSize = math.min(DISMANTLE_ICON_SIZE, (layout.outer - layout.inner) * 0.58)
     local selectedStatus
     for index, entry in ipairs(entries) do
         local overflow = entry.navigation == "more"
@@ -628,8 +629,13 @@ function Wheel:prerender()
                 self:drawTextCentre(entry.label, iconX, iconY + 12,
                     DETAIL[1], DETAIL[2], DETAIL[3], opacity(enabled and 0.68 or 0.20), UIFont.Small)
             end
-        elseif enabled and point.dismantle then
-            DismantleSector.draw(self, entry, point.dismantle, opacity)
+        elseif entry.dismantleTarget then
+            if point.dismantleTexture then
+                -- Fit the visible sprite inside the icon box, ignoring the original tile padding.
+                self:drawTextureScaledAspect2(point.dismantleTexture,
+                    iconX - dismantleSize / 2, iconY - dismantleSize / 2,
+                    dismantleSize, dismantleSize, opacity(enabled and 0.95 or 0.11), 1, 1, 1)
+            end
         elseif entry.texture then
             -- Equipment and food keep their native colors and aspect ratios.
             local tint = (entry.action == "equipment" or entry.action == "food" or entry.action == "foodPortions")

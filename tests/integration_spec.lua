@@ -70,6 +70,7 @@ getTexture = function(path)
         or path == "media/textures/RadialReach/ZomBoyDevice.png"
         or path == "media/textures/CamperVanUI/Menu/camper.png"
         or path == "media/textures/rvInteriorExit.png" or path == "Item_LightBulb"
+        or path == "Item_Hammer"
         or path == "media/ui/vehicles/vehicle_changeseats.png"
         or path == "media/textures/rvInteriorEnter.png")
     return { path = path }
@@ -1352,14 +1353,30 @@ assert(wheel.open and #wheel.session.pages == 2 and #wheel.session.pages[2].entr
     and centerCalls == 3, "X opens only the dismantle chooser without dispatching Y")
 wheel.drawnTexts, wheel.textureDraws = {}, {}
 wheel:prerender()
-local lamp
+local lamp, fallback
 for _, draw in ipairs(wheel.textureDraws) do
     if draw.texture == "lamp-sprite" then lamp = draw end
+    if draw.texture == "Item_Hammer" then fallback = draw end
 end
-assert(lamp and lamp.trimmed and lamp.width >= 50, "wall lamps use a larger, tightly fitted icon")
+local point = wheel.geometry[1]
+assert(lamp and lamp.trimmed and lamp.width == 56 and lamp.x + lamp.width / 2 == point.x
+    and lamp.y + lamp.height / 2 == point.y, "dismantle sprites are large and centered in their wedges")
+assert(fallback and fallback.trimmed, "missing target art uses the hammer icon")
 local targetNames = table.concat(wheel.drawnTexts, "|")
-assert(targetNames:find("Wall Lamp", 1, true) and targetNames:find("Mahogany Double Bed", 1, true),
-    "dismantle sectors display target names before selection, with or without an icon")
+assert(not targetNames:find("Wall Lamp", 1, true) and not targetNames:find("Mahogany Double Bed", 1, true),
+    "dismantle wedges are icon-only, even when a target lacks a sprite")
+wheel.session.selected, wheel.session.needsCenter = 1, false
+wheel.textRecords = {}
+wheel:prerender()
+local names = 0
+for _, record in ipairs(wheel.textRecords) do
+    if record.value == "Wall Lamp" then
+        names = names + 1
+        assert(math.abs(record.y - wheel.layoutData.center) < wheel.layoutData.inner,
+            "the highlighted target name belongs inside the inner circle")
+    end
+end
+assert(names == 1, "the highlighted target name appears exactly once")
 controller:onReleaseLeft()
 assert(wheel.open, "releasing D-pad after opening the chooser must not perform an action")
 controller:onPressButton(Joypad.BButton)
