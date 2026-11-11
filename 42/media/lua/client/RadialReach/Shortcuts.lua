@@ -22,6 +22,13 @@ local function distance(player, target)
     return (square:getX() + 0.5 - x)^2 + (square:getY() + 0.5 - y)^2
 end
 
+local function dismantleTexture(moveProps)
+    -- The isometric view puts east down-right and south down-left.
+    local faces = moveProps.getFaces and moveProps:getFaces() or {}
+    return (faces.E and getTexture(faces.E)) or (faces.S and getTexture(faces.S))
+        or (moveProps.spriteName and moveProps.spriteName ~= "" and getTexture(moveProps.spriteName)) or nil
+end
+
 local function waterContainer(player, item)
     if not item or not item.getDisplayCategory or not item.getFluidContainer then return false end
     local category = item:getDisplayCategory()
@@ -142,9 +149,7 @@ function Shortcuts.collect(player, opening)
         if not candidate.distance then return end
         for _, existing in ipairs(found) do if same(existing, candidate) then return end end
         if candidate.kind == "dismantle" and not entry.texture then
-            -- Vanilla's disassemble tooltip previews the target's tile sprite.
-            local spriteName = description.args[1].moveProps.spriteName
-            if spriteName and spriteName ~= "" then entry.texture = getTexture(spriteName) end
+            entry.texture = dismantleTexture(description.args[1].moveProps)
         end
         candidate.entry, candidate.shortcut = entry, true
         candidate.hint = "Y: Confirm"
