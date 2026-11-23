@@ -19,7 +19,7 @@ local function widget(bottom, visible)
         getIsVisible = function(self) return self.visible end,
         setVisible = function(self, value) self.visible = value end,
         getBottom = function() return bottom end,
-        image = { path = "native" } }
+        image = { path = "native" }, textureColor = { a = 1 } }
 end
 local panel = { playerNum = 0, height = 700, width = 48,
     mainHand = widget(48), offHand = widget(99), invBtn = widget(150),
@@ -105,6 +105,27 @@ panel.adminAllowed = true
 ISEquippedItem.prerender(panel)
 assert(#Sidebar.entries(player) == 5 and not panel.adminBtn.visible and nativeCalls == 2,
     "live native visibility changes must update wheel choices without showing sidebar buttons")
+panel.farmingZoneBtn = widget(380)
+panel.farmingZoneBtn.onclick = function() calls = calls + 100 end
+panel.farmingZoneBtn.textureColor.a = 0.8
+ISEquippedItem.prerender(panel)
+local farming = Sidebar.entries(player)[4]
+assert(farming.label == "UI_FZ_SubMenu" and not panel.farmingZoneBtn.visible,
+    "Farming Zone must be hidden alongside the native buttons")
+Sidebar.execute(player, farming)
+assert(calls == 111, "the wheel must invoke the Farming Zone sidebar action")
+settings.ShowSidebarIcons:setValue(true)
+settings.SidebarIconOpacity:setValue(35)
+ISEquippedItem.prerender(panel)
+ISEquippedItem.prerender(panel)
+assert(panel.invBtn.visible and panel.farmingZoneBtn.visible and panel.height == 700
+    and panel.invBtn.textureColor.a == 0.35
+    and math.abs(panel.farmingZoneBtn.textureColor.a - 0.28) < 0.001
+    and Sidebar.available(player, farming), "restored icons must dim without removing the R1 actions")
+settings.ShowSidebarIcons:setValue(false)
+ISEquippedItem.prerender(panel)
+assert(not panel.farmingZoneBtn.visible and panel.farmingZoneBtn.textureColor.a == 0.8,
+    "going back to compact mode must restore native alpha before hiding icons")
 settings.SidebarWheel:setValue(false)
 ISEquippedItem.prerender(panel)
 assert(panel.invBtn.visible and panel.adminBtn.visible and panel.height == 700,

@@ -1833,7 +1833,7 @@ end
 assert(categoryMark and categoryMark.y < wheel.layoutData.center
     and categoryMark.y > wheel.layoutData.center - wheel.layoutData.inner
     and categoryMark.x + categoryMark.width < wheel.layoutData.center - (wheel.layoutData.inner - 2) * 0.44,
-    "the parent category mark must fit to the left of the ancestry rail")
+    "the parent category mark must fit in the left side of the center disk")
 assert(categoryMark.red == Theme.gray[1] and categoryMark.green == Theme.gray[2] and categoryMark.blue == Theme.gray[3]
     and math.abs(categoryMark.alpha - 0.40) < 0.001,
     "category marks must use the same muted gray as menu symbols at a softer opacity")

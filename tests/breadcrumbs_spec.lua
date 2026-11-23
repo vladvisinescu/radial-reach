@@ -43,19 +43,15 @@ assert(not find("QUICK ACCESS") and not find("Nearby") and find("… Debug"),
     "omit the implicit root and collapse ancestors before the last three pages")
 local ancestor, current, action = find("Vehicles"), find("Doors"), find("Unlock")
 assert(ancestor.height == 11 and current.height == 14 and current.alpha > ancestor.alpha)
-assert(ancestor.x == current.x and current.x == action.x
-    and math.abs(current.x - panel.lines[1].x - 6) < 0.001,
-    "all rows must align six pixels from the vertical rail")
+assert(ancestor.x == current.x and current.x - action.x == 10
+    and action.height == 16 and #panel.lines == 0,
+    "only the action label should grow and move left, with no divider")
 assert(not find("/") and find("Confirm") and find("Back") and #panel.icons == 2
     and panel.icons[1].texture == "R2" and panel.icons[2].texture == "B",
     "confirmation must show only the R2 glyph, with no A badge or separator")
 assert(find("Confirm").height >= 16 and find("Back").height >= 16
     and find("Confirm").y >= center + 25 and find("Back").y >= center + 50,
     "nested controls must use larger text in the lower part of the center disk")
-local line = panel.lines[1]
-assert(math.abs((line.x - center) ^ 2 + (line.y - center) ^ 2 - radius ^ 2) < 0.001
-    and math.abs(line.y + line.height / 2 - center) < 0.001,
-    "both ends of the rail must touch the circle")
 local seenCurrent = current.value
 panel.texts, panel.icons = {}, {}
 spec.label, spec.canConfirm = nil, false
@@ -99,4 +95,4 @@ spec.label = "Lock\nDoor"
 Breadcrumbs.draw(panel, { { title = "ROOT" }, { title = "Seat\nFront" } }, spec)
 assert(find("Lock Door") and find("Seat Front"),
     "native multiline labels must become a single bounded breadcrumb/action row")
-print("[KnoxDeck test] persistent ancestry, chord endpoints, UTF-8/font bounds and shortcut/status layouts passed")
+print("[KnoxDeck test] ancestry, selected label, UTF-8/font bounds and shortcut/status layouts passed")

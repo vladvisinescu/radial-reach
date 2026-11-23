@@ -26,6 +26,9 @@ function PZAPI.ModOptions:create(id, name)
         self.descriptions = self.descriptions or {}
         self.descriptions[#self.descriptions + 1] = text
     end
+    function options:addSlider(optionId, label, min, max, step, value)
+        return self:addTickBox(optionId, label, value)
+    end
     function options:addComboBox(optionId, label)
         local option = self:addTickBox(optionId, label, 1)
         option.values = {}
@@ -171,7 +174,10 @@ function F.player(index, items, worn)
     end
     function player:setJoypadIgnoreAimUntilCentered() self.aim = self.aim + 1 end
     F.players[index] = player
-    F.data[index] = { playerInventory = { inventoryPane = {} }, lootInventory = { inventoryPane = {} } }
+    local function inventoryPage()
+        return { inventoryPane = {}, isReallyVisible = function() return false end }
+    end
+    F.data[index] = { playerInventory = inventoryPage(), lootInventory = inventoryPage() }
     F.hotbars[index] = { attachedItems = {}, equips = 0, activations = 0,
         isAllowedToActivateSlot = function(self) return self.allowed ~= false end,
         equipItem = function(self, item) self.equips = self.equips + 1; self.equipped = item end,

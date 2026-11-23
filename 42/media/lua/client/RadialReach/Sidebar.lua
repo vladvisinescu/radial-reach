@@ -3,7 +3,8 @@ local Sidebar = {}
 local labels = { invBtn = "IGUI_InventoryTooltip", healthBtn = "IGUI_HealthTooltip",
     craftingBtn = "IGUI_CraftingTooltip", buildBtn = "IGUI_Build_Name",
     movableBtn = "IGUI_MovableTooltip", searchBtn = "UI_investigate_area_window_title",
-    zoneBtn = "IGUI_Zone_Name", mapBtn = "IGUI_ViewMap", debugBtn = "IGUI_DebugMenu",
+    zoneBtn = "IGUI_Zone_Name", farmingZoneBtn = "UI_FZ_SubMenu",
+    mapBtn = "IGUI_ViewMap", debugBtn = "IGUI_DebugMenu",
     arfBtn = "IGUI_ARFRecording" }
 local modes = { { "pickup", "IGUI_Pickup", "movableIconPickup" },
     { "place", "IGUI_Place", "movableIconPlace" },

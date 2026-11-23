@@ -21,27 +21,24 @@ function Breadcrumbs.draw(panel, pages, spec)
     local center, radius = spec.center, spec.radius
     local manager, font = getTextManager(), UIFont.Small
     local nativeHeight = manager:getFontHeight(font)
-    local smallHeight, currentHeight = 11, 14
+    local smallHeight, currentHeight, actionHeight = 11, 14, 16
     local hintTextHeight, hintHeight, hintStep = 16, 22, 26
     local hintY = center + radius * 0.30 - (spec.controller and spec.engineHint and hintStep or 0)
-    local lineX = center - radius * 0.44
-    local halfLine = math.sqrt(radius * radius - (lineX - center) ^ 2)
-    panel:drawRect(lineX, center - halfLine, 1, halfLine * 2,
-        spec.opacity(0.50), Theme.gray[1], Theme.gray[2], Theme.gray[3])
-    local textX, safeRadius = lineX + 6, radius - 4
+    local textX, safeRadius = center - radius * 0.44 + 6, radius - 4
+    local actionX = textX - 10
 
     -- Both the top and bottom corners must fit the circle. Ellipsize complete
     -- UTF-8 characters using the same font/zoom as the final draw.
-    local function rowBounds(y, height)
+    local function rowBounds(y, height, startX)
         local offset = math.max(math.abs(y - center), math.abs(y + height - center))
         local halfWidth = math.sqrt(math.max(0, safeRadius * safeRadius - offset * offset))
-        local left = math.max(textX, center - halfWidth)
+        local left = math.max(startX or textX, center - halfWidth)
         return left, math.max(0, center + halfWidth - left)
     end
-    local function text(value, y, height, color, alpha, x, width)
+    local function text(value, y, height, color, alpha, x, width, startX)
         if not value or value == "" then return end
         value = tostring(value):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
-        local left, available = rowBounds(y, height)
+        local left, available = rowBounds(y, height, startX)
         x = math.max(x or left, left)
         width = math.min(width or available, left + available - x)
         if width <= 0 then return end
@@ -80,7 +77,7 @@ function Breadcrumbs.draw(panel, pages, spec)
 
     local y = center - radius * 0.70
     local first = math.max(2, #pages - 2) -- The equipment/sidebar root is implicit.
-    local detailHeight = currentHeight + 4
+    local detailHeight = actionHeight + 4
     if spec.status then
         if spec.status.first then detailHeight = detailHeight + smallHeight + 2 end
         if spec.status.second then detailHeight = detailHeight + smallHeight + 2 end
@@ -103,8 +100,10 @@ function Breadcrumbs.draw(panel, pages, spec)
         y = y + height + 2
     end
     y = math.min(math.max(y + 4, center - 18), hintY - 6 - detailHeight)
-    text(spec.label, y, currentHeight, spec.notice and Theme.orange or Theme.light1, 0.94)
-    y = y + currentHeight + 4
+    local labelHeight = spec.notice and currentHeight or actionHeight
+    text(spec.label, y, labelHeight, spec.notice and Theme.orange or Theme.light1, 0.94,
+        nil, nil, actionX)
+    y = y + labelHeight + 4
     if spec.status then
         for _, value in ipairs({ spec.status.first or false, spec.status.second or false }) do
             if value then

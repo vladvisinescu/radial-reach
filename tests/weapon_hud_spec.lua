@@ -174,6 +174,30 @@ assert(panel.height == 56 and textDraws[light.name].y + panel.smallHeight / 2 ==
 assert(panel.state.battery == 0.63 and panel.state.condition == nil
     and textDraws["63%"].y == textDraws[light.name].y,
     "flashlights must show live battery charge in place of condition")
+local inventory = { x = 0, y = 400, width = 640, height = 400, visible = true,
+    getAbsoluteX = function(self) return self.x end,
+    getAbsoluteY = function(self) return self.y end,
+    getWidth = function(self) return self.width end,
+    getHeight = function(self) return self.height end,
+    isReallyVisible = function(self) return self.visible end }
+local visibleDraws = #draws
+assert(panel:onMouseDown(32, 28))
+F.data[0].playerInventory = inventory
+assert(not panel:onMouseUp(32, 28) and synced == 0,
+    "inventory opening during a tap must cancel flashlight activation")
+panel:prerender()
+assert(#draws == visibleDraws and not panel:onMouseDown(32, 28),
+    "overlapping open inventory must suppress draws and hit targets")
+F.data[0].playerInventory, F.data[0].lootInventory = nil, inventory
+panel:prerender()
+assert(#draws == visibleDraws, "an overlapping loot panel must also suppress the HUD")
+inventory.isCollapsed = true
+panel:prerender()
+assert(#draws == visibleDraws + 1, "collapsed inventory must bring the display back")
+inventory.isCollapsed, inventory.y = false, 0
+panel:prerender()
+assert(#draws == visibleDraws + 2, "top-mounted inventory must leave the HUD visible")
+F.data[0].lootInventory = nil
 assert(panel:onMouseDown(32, 28) and panel:onMouseUp(32, 28))
 assert(light.activated and synced == 1 and light.sounds == 1,
     "tapping a secondary-only flashlight must activate and sync it once")

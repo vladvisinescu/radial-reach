@@ -103,9 +103,26 @@ function HUD:update()
     self:setY(bottomEdge(self.playerNum) - height)
 end
 
+local function overlapsInventory(hud, inventory)
+    if not inventory or inventory.isCollapsed or not inventory:isReallyVisible() then return false end
+    local x, y = inventory:getAbsoluteX(), inventory:getAbsoluteY()
+    return hud.x < x + inventory:getWidth() and hud.x + hud.width > x
+        and hud.y < y + inventory:getHeight() and hud.y + hud.height > y
+end
+
+function HUD:inventoryOverlaps()
+    local data = getPlayerData(self.playerNum)
+    return data and (overlapsInventory(self, data.playerInventory)
+        or overlapsInventory(self, data.lootInventory))
+end
+
 function HUD:prerender()
     local state = self.state
     if not state then return end
+    if self:inventoryOverlaps() then
+        self.pressedLight = nil
+        return
+    end
     local alpha, x = self.opacity, INSET + ICON + 8
     local mainY = self.mainY
     local nameY = mainY + math.floor((self.mainHeight - self.textHeight) / 2)
@@ -187,7 +204,8 @@ function HUD:lightAt(x, y)
     local player = getSpecificPlayer(self.playerNum)
     local wheel = RadialReach and RadialReach.wheels and RadialReach.wheels[self.playerNum]
     if not self.state or not Options.enabled("weaponHUD") or not player
-        or player:isDead() or isGamePaused() or (wheel and wheel.open) then return nil end
+        or player:isDead() or isGamePaused() or (wheel and wheel.open)
+        or self:inventoryOverlaps() then return nil end
     local primary, secondary = player:getPrimaryHandItem(), player:getSecondaryHandItem()
     local item, offhand = primary or secondary, primary and secondary ~= primary and secondary or nil
     local attached = self.state.attachedLight
@@ -210,7 +228,7 @@ end
 function HUD:onMouseUp(x, y)
     local item = self.pressedLight
     self.pressedLight = nil
-    if not item then return false end
+    if not item or self:inventoryOverlaps() then return false end
     if self:lightAt(x, y) == item then Light.toggle(getSpecificPlayer(self.playerNum), item) end
     return true
 end

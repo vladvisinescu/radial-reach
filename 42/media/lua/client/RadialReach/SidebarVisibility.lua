@@ -4,7 +4,7 @@ local WeaponHUD = require "RadialReach/WeaponHUD"
 local Visibility = {}
 -- Only buttons represented by the provider are hidden. Unknown mod widgets stay accessible.
 Visibility.fields = { "invBtn", "healthBtn", "craftingBtn", "buildBtn", "movableBtn",
-    "searchBtn", "zoneBtn", "mapBtn", "debugBtn", "arfBtn", "safetyBtn", "clientBtn",
+    "searchBtn", "zoneBtn", "farmingZoneBtn", "mapBtn", "debugBtn", "arfBtn", "safetyBtn", "clientBtn",
     "adminBtn", "warManagerBtn" }
 
 function Visibility.active(playerNum)
@@ -22,15 +22,21 @@ function Visibility.restore(panel)
     local saved = panel.radialReachSidebar
     if not saved then return end
     for button, visible in pairs(saved.buttons) do button:setVisible(visible) end
+    for color, alpha in pairs(saved.iconAlphas) do color.a = alpha end
     panel:setHeight(saved.height)
     panel.radialReachSidebar = nil
 end
 
-function Visibility.hide(panel)
+local function compactMode(playerNum)
+    return Visibility.active(playerNum) and not Options.enabled("showSidebarIcons")
+end
+
+function Visibility.apply(panel)
     if not panel.offHand then return end
-    local compact, replaceHands = Visibility.active(panel.playerNum), WeaponHUD.active(panel.playerNum)
-    if not compact and not replaceHands then return end
-    local saved = { buttons = {}, height = panel:getHeight() }
+    local compact, replaceHands = compactMode(panel.playerNum), WeaponHUD.active(panel.playerNum)
+    local dim = Visibility.active(panel.playerNum) and not compact
+    if not compact and not replaceHands and not dim then return end
+    local saved = { buttons = {}, iconAlphas = {}, height = panel:getHeight() }
     local fields = {}
     if compact then for _, field in ipairs(Visibility.fields) do fields[#fields + 1] = field end end
     if replaceHands then fields[#fields + 1] = "mainHand"; fields[#fields + 1] = "offHand" end
@@ -39,6 +45,17 @@ function Visibility.hide(panel)
         if button then
             saved.buttons[button] = button:getIsVisible()
             button:setVisible(false)
+        end
+    end
+    if dim then
+        local opacity = Options.sidebarIconOpacity()
+        for _, field in ipairs(Visibility.fields) do
+            local button = panel[field]
+            local color = button and button.textureColor
+            if color and saved.iconAlphas[color] == nil then
+                saved.iconAlphas[color] = color.a
+                color.a = color.a * opacity
+            end
         end
     end
     if compact then
@@ -59,13 +76,13 @@ function Visibility.install()
     local native = ISEquippedItem.prerender
     ISEquippedItem.prerender = function(self, ...)
         Visibility.restore(self)
-        local compact = self.offHand and Visibility.active(self.playerNum)
+        local compact = self.offHand and compactMode(self.playerNum)
         -- Native safety timers are drawn by the parent, independently of button visibility.
         if compact then self:setStencilRect(0, 0, self:getWidth(), self.offHand:getBottom()) end
         local ok, result = pcall(native, self, ...)
         if compact then self:clearStencilRect() end
         if not ok then error(result) end
-        Visibility.hide(self)
+        Visibility.apply(self)
         return result
     end
     -- Vanilla draws held textures in the parent as well as its child widgets.

@@ -578,7 +578,7 @@ function Wheel:update()
     if self.firstFrameDrawn then self:gatherSuggestions() end
 end
 
--- Keep category identity in the narrow column to the left of the ancestry rail.
+-- Keep the category mark clear of the selected action's text.
 function Wheel:drawCategory(category)
     if not self.open then return end
     local c = self.layoutData.center

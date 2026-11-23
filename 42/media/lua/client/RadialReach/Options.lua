@@ -20,7 +20,11 @@ local sectors = {
         "Replace native held-item widgets with a quiet weapon, loaded/capacity and off-hand display"),
     sidebarWheel = modOptions:addTickBox("SidebarWheel", "Sidebar wheel for small-screen controllers",
         isSteamRunningOnSteamDeck(),
-        "R1 switches wheels and hides sidebar buttons during controller play. Default on for Steam Deck."),
+        "R1 switches wheels during controller play. Default on for Steam Deck."),
+    showSidebarIcons = modOptions:addTickBox("ShowSidebarIcons", "Show left sidebar icons", false,
+        "Keep the sidebar buttons visible and clickable while the controller wheel is enabled"),
+    sidebarIconOpacity = modOptions:addSlider("SidebarIconOpacity", "Sidebar icon opacity",
+        10, 100, 5, 60, "Icon opacity when showing the left sidebar alongside the controller wheel"),
     hideHotbar = modOptions:addTickBox("HideHotbar", "Hide vanilla hotbar", false,
         "Keep saved hotbar slots and number-key shortcuts active"),
     food = modOptions:addTickBox("FoodSector", "Show Essentials sector", true,
@@ -56,6 +60,10 @@ end
 
 function Options.enabled(sector)
     return sectors[sector]:getValue()
+end
+
+function Options.sidebarIconOpacity()
+    return sectors.sidebarIconOpacity:getValue() / 100
 end
 
 return Options
