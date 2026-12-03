@@ -100,6 +100,14 @@ panel.owner = F.data[0].playerInventory.inventoryPane
 panel.texts = {}
 panel:render()
 assert(#panel.texts == 0 and panel.height == 80, "only loot tooltips gain the carried footer")
+local getFixturePlayerData = getPlayerData
+function getPlayerData(id)
+    assert(type(id) == "number", "vanilla getPlayerData requires a numeric player ID")
+    return getFixturePlayerData(id)
+end
+panel.owner = { player = "attachment" }
+assert(panel:render() == "NATIVE" and #panel.texts == 0 and panel.height == 80,
+    "tooltips from other panels must still render when their player field is nonnumeric")
 panel.owner, panel.throw = loot, true
 assert(not pcall(panel.render, panel) and panel.drawRect == ownDraw,
     "native render failures must restore the instance drawing method")

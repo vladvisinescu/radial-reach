@@ -49,13 +49,14 @@ function LootTooltip.install()
     local render = ISToolTipInv.render
     ISToolTipInv.render = function(self, ...)
         local owner = self.owner
-        local data = owner and owner.player ~= nil and getPlayerData(owner.player)
+        local playerIndex = owner and owner.player
+        local data = type(playerIndex) == "number" and getPlayerData(playerIndex)
         local loot = data and data.lootInventory and data.lootInventory.inventoryPane
         if owner ~= loot or not loot or not self.item
             or (ISContextMenu.instance and ISContextMenu.instance.visibleCheck) then
             return render(self, ...)
         end
-        local rows = LootTooltip.rows(getSpecificPlayer(owner.player), self.item, getTimestampMs())
+        local rows = LootTooltip.rows(getSpecificPlayer(playerIndex), self.item, getTimestampMs())
         if not rows then return render(self, ...) end
         local manager = getTextManager()
         local font, lineHeight, lines, extraHeight
