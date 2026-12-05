@@ -210,7 +210,9 @@ local loot = setmetatable({ player = 0, column2 = 40, itemHgt = 20, headerHgt = 
 F.data[0].lootInventory.inventoryPane = loot
 
 package.preload["ISUI/ISVersionWaterMark"] = function() return true end
+package.preload["ISUI/ISButtonPrompt"] = function() return true end
 WaterMarkUI = { render = function(self) return "coordinates", self.revButton:getIsVisible() end }
+ISButtonPrompt = { prerender = function() end }
 require "RadialReach"
 do
     local setting = PZAPI.ModOptions.Dict.RadialReach.dict.HideGameVersion
