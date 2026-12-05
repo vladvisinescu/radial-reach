@@ -209,7 +209,31 @@ local loot = setmetatable({ player = 0, column2 = 40, itemHgt = 20, headerHgt = 
     fontHgt = 16 }, { __index = ISInventoryPane })
 F.data[0].lootInventory.inventoryPane = loot
 
+package.preload["ISUI/ISVersionWaterMark"] = function() return true end
+WaterMarkUI = { render = function(self) return "coordinates", self.revButton:getIsVisible() end }
 require "RadialReach"
+do
+    local setting = PZAPI.ModOptions.Dict.RadialReach.dict.HideGameVersion
+    local button = { visible = true,
+        getIsVisible = function(self) return self.visible end,
+        setVisible = function(self, value) self.visible = value end }
+    local panel = { revButton = button }
+    assert(not setting:getValue() and select(2, WaterMarkUI.render(panel)),
+        "the version number must be visible by default")
+    setting:setValue(true)
+    local diagnostics, visible = WaterMarkUI.render(panel)
+    assert(diagnostics == "coordinates" and not visible,
+        "the version option must hide the button while the parent still renders diagnostics")
+    WaterMarkUI.render(panel)
+    setting:setValue(false)
+    assert(select(2, WaterMarkUI.render(panel)), "toggling the version option off must restore the button")
+    button.visible = false
+    setting:setValue(true)
+    WaterMarkUI.render(panel)
+    setting:setValue(false)
+    assert(not select(2, WaterMarkUI.render(panel)), "the mod must leave an already-hidden button hidden")
+    print("[KnoxDeck test] in-game version visibility, diagnostics and live restoration passed")
+end
 -- Clean Hot Bar can load after our entry point and draw before delegating to
 -- the previous renderer. Startup must wrap that complete render chain.
 do

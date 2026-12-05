@@ -27,6 +27,8 @@ local sectors = {
         10, 100, 5, 60, "Icon opacity when showing the left sidebar alongside the controller wheel"),
     hideHotbar = modOptions:addTickBox("HideHotbar", "Hide vanilla hotbar", false,
         "Keep saved hotbar slots and number-key shortcuts active"),
+    hideGameVersion = modOptions:addTickBox("HideGameVersion", "Hide game version number", false,
+        "Hide the version text in the bottom-right corner during play"),
     food = modOptions:addTickBox("FoodSector", "Show Essentials sector", true,
         "First aid, held-weapon reload actions, food portions and smoking"),
     context = modOptions:addTickBox("ContextSector", "Show Nearby actions sector", true),

@@ -11,6 +11,7 @@ local SideStatus = require "RadialReach/SideStatus"
 local WeaponHUD = require "RadialReach/WeaponHUD"
 local HotbarVisibility = require "RadialReach/HotbarVisibility"
 local SidebarVisibility = require "RadialReach/SidebarVisibility"
+local VersionVisibility = require "RadialReach/VersionVisibility"
 
 RadialReach = RadialReach or { wheels = {} }
 if RadialReach.installed then return end
@@ -136,6 +137,7 @@ LootTooltip.install()
 SideStatus.install()
 WeaponHUD.install()
 HotbarVisibility.install()
+VersionVisibility.install()
 -- Enclose hand overlays installed by later-loading client files (Clean Hot Bar
 -- draws its durability circles before calling the previous renderer).
 Events.OnGameStart.Add(SidebarVisibility.install)
