@@ -10,6 +10,29 @@ modOptions:addDescription(
     "Quiet: Softer wheel contrast, subtler warnings, dimmer side status. <LINE> " ..
     "Balanced (default): Standard contrast and brightness. <LINE> " ..
     "High visibility: Stronger contrast, clearer warnings, brighter side status.")
+local hintModes = { "vanilla", "boxed", "hidden" }
+local hintMode = modOptions:addComboBox("CompactControllerPrompts", "Gameplay controller hints",
+    "Choose how the prompts along the bottom of the gameplay HUD appear")
+hintMode:addItem("Vanilla")
+hintMode:addItem("Boxed", true)
+hintMode:addItem("Hidden")
+local hintLayout = modOptions:addComboBox("ControllerHintLayout", "Boxed hint layout",
+    "Arrange the boxed hints along each edge in a row or a column")
+hintLayout:addItem("Inline", true)
+hintLayout:addItem("Stacked")
+
+local loadOptions = PZAPI.ModOptions.load
+if loadOptions then
+    function PZAPI.ModOptions:load(...)
+        local result = loadOptions(self, ...)
+        -- Build 42 loads legacy tickboxes into value and dropdowns into selected.
+        if type(hintMode.value) == "boolean" then
+            hintMode:setValue(hintMode.value and 2 or 1)
+            hintMode.value = nil
+        end
+        return result
+    end
+end
 local profiles = {
     { contrast = 0.80, warning = 0.65, sideText = 0.45, sideIcon = 0.80 },
     { contrast = 1, warning = 1, sideText = 0.60, sideIcon = 1 },
@@ -29,8 +52,6 @@ local sectors = {
         "Keep saved hotbar slots and number-key shortcuts active"),
     hideGameVersion = modOptions:addTickBox("HideGameVersion", "Hide game version number", false,
         "Hide the version text in the bottom-right corner during play"),
-    compactControllerPrompts = modOptions:addTickBox("CompactControllerPrompts", "Compact gameplay controller hints",
-        true, "Show smaller labels in two groups along the bottom edge during play"),
     food = modOptions:addTickBox("FoodSector", "Show Essentials sector", true,
         "First aid, held-weapon reload actions, food portions and smoking"),
     context = modOptions:addTickBox("ContextSector", "Show Nearby actions sector", true),
@@ -68,6 +89,14 @@ end
 
 function Options.sidebarIconOpacity()
     return sectors.sidebarIconOpacity:getValue() / 100
+end
+
+function Options.controllerHintMode()
+    return hintModes[hintMode:getValue()] or "boxed"
+end
+
+function Options.stackControllerHints()
+    return hintLayout:getValue() == 2
 end
 
 return Options

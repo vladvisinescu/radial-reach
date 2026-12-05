@@ -350,11 +350,12 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   the right stick to recenter. Y/X suggestions belong to the equipment wheel.
   Turning this option off restores the native sidebar during play.
 
-- **Compact gameplay controller hints** aligns the native glyphs and smaller
-  labels in two groups along the bottom edge during play. It defaults on for
-  controller play, including standalone launchers, and uses the game's font
-  family, colors, and contextual labels.
-  The row can sit above a visible hotbar when it needs clearance.
+- **Gameplay controller hints** offers **Vanilla**, **Boxed** and **Hidden**.
+  **Boxed** is the default, with **Boxed hint layout** set to **Inline** or
+  **Stacked**. Each side has a rounded frame with shared dividers, controller
+  glyphs and smaller native labels. The boxes can sit above a visible hotbar
+  when they need clearance. Menu prompts and controller actions use the game's
+  usual behavior.
 
 - **Bottom-left weapon display** is enabled by default as a first HUD prototype.
   It replaces the two native held-item widgets on desktop and Deck with a quiet

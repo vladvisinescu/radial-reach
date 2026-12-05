@@ -30,12 +30,14 @@ function PZAPI.ModOptions:create(id, name)
         return self:addTickBox(optionId, label, value)
     end
     function options:addComboBox(optionId, label)
-        local option = self:addTickBox(optionId, label, 1)
-        option.values = {}
+        local option = { id = optionId, name = label, selected = 1, values = {} }
+        function option:getValue() return self.selected end
+        function option:setValue(newValue) self.selected = newValue end
         function option:addItem(name, selected)
             self.values[#self.values + 1] = name
-            if selected then self.value = #self.values end
+            if selected then self.selected = #self.values end
         end
+        self.dict[optionId] = option
         return option
     end
     self.Dict[id] = options
