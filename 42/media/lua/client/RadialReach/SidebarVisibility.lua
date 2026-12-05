@@ -5,7 +5,7 @@ local Visibility = {}
 -- Only buttons represented by the provider are hidden. Unknown mod widgets stay accessible.
 Visibility.fields = { "invBtn", "healthBtn", "craftingBtn", "buildBtn", "movableBtn",
     "searchBtn", "zoneBtn", "farmingZoneBtn", "mapBtn", "debugBtn", "arfBtn", "safetyBtn", "clientBtn",
-    "adminBtn", "warManagerBtn" }
+    "adminBtn", "warManagerBtn", "lwTeamButton" }
 
 function Visibility.active(playerNum)
     return Options.enabled("sidebarWheel") and JoypadState and JoypadState.players

@@ -164,4 +164,37 @@ settings.SidebarWheel:setValue(false)
 ISEquippedItem.prerender(panel)
 assert(panel.invBtn.visible and panel.height == 700,
     "turning off both replacements must fully restore the native sidebar")
-print("[RadialReach test] Deck defaults, sidebar visibility, native actions and stale choices passed")
+
+local livingWorld = widget(750)
+livingWorld.picture, livingWorld.image = { path = "management" }, nil
+livingWorld.target = panel
+livingWorld.onclick = function(target, button)
+    assert(target == panel and button == livingWorld)
+    calls = calls + 1000
+end
+panel.lwTeamButton = livingWorld
+panel.mouseOverList = { { object = livingWorld, displayString = "Management" } }
+function panel:getChildren()
+    return { self.mainHand, self.offHand, self.invBtn, livingWorld }
+end
+panel:setHeight(750)
+settings.SidebarWheel:setValue(true)
+ISEquippedItem.prerender(panel)
+local management = Sidebar.entries(player)[7]
+assert(not livingWorld.visible and panel.height == 99 and management.label == "Management"
+    and management.texture == livingWorld.picture, "compact mode must move Living World's button into the wheel")
+Sidebar.execute(player, management)
+assert(calls == 1111, "the wheel must invoke Living World's original Management callback")
+settings.ShowSidebarIcons:setValue(true)
+ISEquippedItem.prerender(panel)
+assert(livingWorld.visible and livingWorld.textureColor.a == 0.35 and panel.height == 750,
+    "showing the sidebar must restore and dim the Living World icon")
+JoypadState.players[1] = nil
+ISEquippedItem.prerender(panel)
+assert(livingWorld.visible and livingWorld.textureColor.a == 1,
+    "mouse play must show the Living World button at full opacity")
+panel.lwTeamButton = nil
+JoypadState.players[1] = {}
+assert(#Sidebar.entries(player) == 6 and not Sidebar.available(player, management),
+    "removing the Living World button must remove the wheel action and invalidate stale choices")
+print("[RadialReach test] Deck defaults, sidebar visibility, Living World and native actions passed")

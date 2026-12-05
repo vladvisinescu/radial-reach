@@ -333,7 +333,9 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
   off elsewhere. Enable it for other controller setups in **Options → Mods →
   Knox Deck**. While a controller is assigned, the native sidebar buttons
   move into a second wheel. Mouse play retains those sidebar buttons.
-  Unknown mod widgets remain visible.
+  The optional Living World Management button follows the same sidebar settings
+  when Living World's **Button on the left sidebar** option is enabled. Unknown
+  mod widgets remain visible.
   R1 switches between the equipment and sidebar wheels. Sidebar entries reuse
   native button callbacks and icons: Inventory, Health, Crafting, Building,
   Move Furniture, Search, Animal Zones and Map, plus available debug and

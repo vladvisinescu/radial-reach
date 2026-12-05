@@ -5,7 +5,7 @@ local labels = { invBtn = "IGUI_InventoryTooltip", healthBtn = "IGUI_HealthToolt
     movableBtn = "IGUI_MovableTooltip", searchBtn = "UI_investigate_area_window_title",
     zoneBtn = "IGUI_Zone_Name", farmingZoneBtn = "UI_FZ_SubMenu",
     mapBtn = "IGUI_ViewMap", debugBtn = "IGUI_DebugMenu",
-    arfBtn = "IGUI_ARFRecording" }
+    arfBtn = "IGUI_ARFRecording", lwTeamButton = "IGUI_LW_SideButton" }
 local modes = { { "pickup", "IGUI_Pickup", "movableIconPickup" },
     { "place", "IGUI_Place", "movableIconPlace" },
     { "rotate", "IGUI_Rotate", "movableIconRotate" },
@@ -26,9 +26,10 @@ local function paginate(entries)
     return first
 end
 local function entry(panel, field, label, texture)
-    return { label = label, texture = texture or panel[field].image,
-        enabled = panel[field].enable ~= false, action = "sidebar", sidebarPanel = panel,
-        sidebarField = field, sidebarButton = panel[field] }
+    local button = panel[field]
+    return { label = label, texture = texture or button.image,
+        enabled = button.enable ~= false, action = "sidebar", sidebarPanel = panel,
+        sidebarField = field, sidebarButton = button }
 end
 
 function Sidebar.entries(player)
@@ -41,7 +42,9 @@ function Sidebar.entries(player)
             for _, tooltip in ipairs(panel.mouseOverList or {}) do
                 if tooltip.object == button then label = tooltip.displayString; break end
             end
-            local choice = entry(panel, field, label)
+            -- Living World draws its icon itself instead of assigning ISButton.image.
+            local texture = field == "lwTeamButton" and button.picture or nil
+            local choice = entry(panel, field, label, texture)
             if field == "movableBtn" then
                 choice.action, choice.children = nil, {}
                 for _, mode in ipairs(modes) do
