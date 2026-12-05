@@ -53,11 +53,11 @@ local function render()
     assert(panel:prerender() == "vanilla")
 end
 
-assert(not setting:getValue(), "desktop defaults to native hints")
-setting:setValue(true)
+-- Standalone Proton sessions report false for Steam Deck detection and may
+-- have no saved value for this option on their first run with the new HUD.
 render()
 assert(#panel.icons == 6 and panel.icons[1].x == 36 and panel.icons[4].x == 1252,
-    "all six glyphs must stay in the viewport, with the two groups anchored to its margins")
+    "standalone controller play must show the inline layout by default, anchored to both margins")
 for i, hint in ipairs(hints) do
     local icon, label = panel.icons[i], panel.labels[hint[2]]
     assert(icon.glyph == panel["button" .. hint[1]] and icon.y == 806 and label.y == 810,

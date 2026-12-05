@@ -352,7 +352,8 @@ Its first completed ticket is [COD-28](https://piurel.atlassian.net/browse/COD-2
 
 - **Compact gameplay controller hints** aligns the native glyphs and smaller
   labels in two groups along the bottom edge during play. It defaults on for
-  Steam Deck and uses the game's font family, colors, and contextual labels.
+  controller play, including standalone launchers, and uses the game's font
+  family, colors, and contextual labels.
   The row can sit above a visible hotbar when it needs clearance.
 
 - **Bottom-left weapon display** is enabled by default as a first HUD prototype.

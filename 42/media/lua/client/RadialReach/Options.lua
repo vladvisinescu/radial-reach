@@ -30,7 +30,7 @@ local sectors = {
     hideGameVersion = modOptions:addTickBox("HideGameVersion", "Hide game version number", false,
         "Hide the version text in the bottom-right corner during play"),
     compactControllerPrompts = modOptions:addTickBox("CompactControllerPrompts", "Compact gameplay controller hints",
-        isSteamRunningOnSteamDeck(), "Show smaller labels in two groups along the bottom edge during play"),
+        true, "Show smaller labels in two groups along the bottom edge during play"),
     food = modOptions:addTickBox("FoodSector", "Show Essentials sector", true,
         "First aid, held-weapon reload actions, food portions and smoking"),
     context = modOptions:addTickBox("ContextSector", "Show Nearby actions sector", true),
