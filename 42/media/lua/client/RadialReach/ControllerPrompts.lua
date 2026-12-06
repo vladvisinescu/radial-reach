@@ -107,7 +107,9 @@ local function drawGroup(panel, group, stacked, rowHeight, textHeight, originalH
         offset = math.max(0, math.min(3, offset))
         drawGlyph(panel, prompt, math.floor(iconX + offset),
             math.floor(y + (rowHeight - iconSize) / 2 + offset), manager, textHeight)
-        local labelX = boundary + (right and -labelInset or labelInset)
+        local labelCellLeft = right and x or boundary
+        local labelLeft = math.floor(labelCellLeft + (width - iconCell - prompt.labelWidth) / 2)
+        local labelX = right and labelLeft + prompt.labelWidth or labelLeft
         local labelY = math.floor(y + (rowHeight - textHeight) / 2)
         HUDText.draw(panel, prompt.label, labelX, labelY, HUDText.color, prompt.labelAlpha, right)
         if not stacked then cursor = cursor + (right and -width or width) end
@@ -118,11 +120,12 @@ local function drawBoxed(panel, prompts)
     local manager = getTextManager()
     local textHeight = manager:getFontHeight(UIFont.Small)
     local originalHeight = manager:getFontFromEnum(UIFont.NewLarge):getLineHeight()
-    -- Keep the previous cell sizing around the smaller text.
+    -- Keep the previous row height around the smaller text.
     local rowHeight = math.max(34, manager:getFontFromEnum(UIFont.NewMedium):getLineHeight() + 6, textHeight + 6)
     local left, right = { prompts = {} }, { prompts = {}, right = true }
     for _, prompt in ipairs(prompts) do
-        prompt.width = iconCell + 2 * labelInset + manager:MeasureStringX(UIFont.NewMedium, prompt.label)
+        prompt.labelWidth = manager:MeasureStringX(UIFont.Small, prompt.label)
+        prompt.width = iconCell + 2 * labelInset + prompt.labelWidth
         local group = prompt.right and right or left
         group.prompts[#group.prompts + 1] = prompt
     end

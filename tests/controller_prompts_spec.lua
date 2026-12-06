@@ -11,7 +11,7 @@ getTextManager = function()
             return { getLineHeight = function() return font == UIFont.NewLarge and 26 or 23 end }
         end,
         getFontHeight = function() return 18 end,
-        MeasureStringX = function(_, _, label) return 7 * #label end,
+        MeasureStringX = function(_, font, label) return (font == UIFont.Small and 5 or 7) * #label end,
     }
 end
 
@@ -57,7 +57,9 @@ ISButtonPrompt = {
         self.labels[label] = { x = x, y = y, r = r, g = g, b = b, alpha = alpha, font = font }
     end,
 }
-ISButtonPrompt.drawTextRight = ISButtonPrompt.drawText
+function ISButtonPrompt:drawTextRight(label, x, y, r, g, b, alpha, font)
+    self:drawText(label, x - getTextManager():MeasureStringX(font, label), y, r, g, b, alpha, font)
+end
 
 require("RadialReach/ControllerPrompts").install()
 local modOptions = PZAPI.ModOptions
@@ -71,6 +73,25 @@ end
 local function render()
     panel.nativeIcons, panel.scaledIcons, panel.labels, panel.slices, panel.dividers = {}, {}, {}, {}, {}
     assert(panel:prerender() == "vanilla")
+end
+
+local function assertLabelPadding(stacked)
+    local leftEdge, rightEdge = 46, 1284
+    for i, hint in ipairs(hints) do
+        local label = panel.labels[hint[2]]
+        local width = getTextManager():MeasureStringX(label.font, hint[2])
+        local right = i > 3
+        local cellWidth = 12 + (stacked and (right and 30 or 45) or width)
+        local start = right and rightEdge - 36 - cellWidth or leftEdge + 36
+        local leading = label.x - start
+        local trailing = start + cellWidth - label.x - width
+        if stacked then
+            assert(math.abs(leading - trailing) <= 1, "stacked labels must center across the whole label column")
+        else
+            assert(leading == 6 and trailing == 6, "inline labels must have six pixels of padding on both sides")
+            if right then rightEdge = start else leftEdge = start + cellWidth end
+        end
+    end
 end
 
 -- Standalone Proton sessions report false for Steam Deck detection.
@@ -91,6 +112,7 @@ for _, hint in ipairs(hints) do
         "boxed layouts must share the weapon readout's font and color")
 end
 assert(panel.labels.Y.x > panel.labels.X.x and panel.labels.B.x < panel.labels.A.x, "both inline groups must grow inward")
+assertLabelPadding(false)
 
 layout:setValue(2)
 render()
@@ -99,6 +121,7 @@ assert(panel.labels.LB.y < panel.labels.Y.y and panel.labels.Y.y < panel.labels.
     and panel.labels.RB.y < panel.labels.B.y and panel.labels.B.y < panel.labels.A.y
     and panel.labels.Y.x == panel.labels.X.x and panel.labels.B.x == panel.labels.A.x,
     "stacked mode must align the icon columns on both sides")
+assertLabelPadding(true)
 layout:setValue(1)
 weaponHUD:setValue(false)
 render()
