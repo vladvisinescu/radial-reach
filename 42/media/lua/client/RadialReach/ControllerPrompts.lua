@@ -1,6 +1,7 @@
 require "ISUI/ISButtonPrompt"
 local Options = require "RadialReach/Options"
 local HUDText = require "RadialReach/HUDText"
+local WeaponHUD = require "RadialReach/WeaponHUD"
 
 local ControllerPrompts = {}
 local iconCell, iconSize, labelInset = 36, 24, 6
@@ -61,7 +62,9 @@ local function place(panel, left, right, stacked, rowHeight)
     local screenLeft = getPlayerScreenLeft(playerNum)
     measure(left, stacked, rowHeight)
     measure(right, stacked, rowHeight)
-    left.x = screenLeft + panel.lmargin
+    local leftInset = panel.lmargin
+    if Options.enabled("weaponHUD") then leftInset = math.max(leftInset, WeaponHUD.iconLeftInset) end
+    left.x = screenLeft + leftInset
     right.x = screenLeft + getPlayerScreenWidth(playerNum) - panel.rmargin - right.width
     if left.x + left.width + groupGap > right.x then return false end
 

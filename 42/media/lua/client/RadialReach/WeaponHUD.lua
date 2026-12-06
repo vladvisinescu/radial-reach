@@ -8,6 +8,8 @@ local HUDText = require "RadialReach/HUDText"
 local HUD = ISPanel:derive("RadialReachWeaponHUD")
 HUD.panels = {}
 local WIDTH, INSET, ICON, SECONDARY_ICON = 244, 8, 48, 32
+local SCREEN_INSET, MAIN_ICON_X = 22, INSET - 4
+HUD.iconLeftInset = SCREEN_INSET + MAIN_ICON_X
 local SECONDARY_X = INSET + ICON - SECONDARY_ICON -- Right-align the two circle rims.
 local INNER_ICON_RATIO = 0.88 / math.sqrt(2)
 local ROW_GAP = 6
@@ -93,7 +95,7 @@ function HUD:update()
         + self.mainY
         + (self.state.offhand and ROW_GAP + math.max(SECONDARY_ICON, self.smallHeight) + 4 or 0)
     self:setHeight(height)
-    self:setX(getPlayerScreenLeft(self.playerNum) + 22)
+    self:setX(getPlayerScreenLeft(self.playerNum) + SCREEN_INSET)
     self:setY(bottomEdge(self.playerNum) - height)
 end
 
@@ -122,8 +124,8 @@ function HUD:prerender()
     local nameY = mainY + math.floor((self.mainHeight - self.textHeight) / 2)
     local ammoY = nameY + self.smallHeight + LINE_GAP
     if state.texture then
-        iconCircle(self, INSET - 4, mainY, ICON + 8, alpha, state.item)
-        itemIcon(self, state.texture, INSET - 4, mainY, ICON + 8, alpha * 0.88, Theme.light1)
+        iconCircle(self, MAIN_ICON_X, mainY, ICON + 8, alpha, state.item)
+        itemIcon(self, state.texture, MAIN_ICON_X, mainY, ICON + 8, alpha * 0.88, Theme.light1)
     end
     local condition, conditionWidth = nil, 0
     local value = state.battery ~= nil and state.battery or state.condition
@@ -207,7 +209,7 @@ function HUD:lightAt(x, y)
         and inCircle(x, y, SECONDARY_X, 0, SECONDARY_ICON + 4) then return attached end
     -- Reject a stale rendered item if the hands changed between frames.
     if item == self.state.item and self.state.texture and Light.canToggle(item)
-        and inCircle(x, y, INSET - 4, self.mainY, ICON + 8) then return item end
+        and inCircle(x, y, MAIN_ICON_X, self.mainY, ICON + 8) then return item end
     if offhand and offhand == self.state.offhand and offhand:getTex() and Light.canToggle(offhand)
         and inCircle(x, y, SECONDARY_X,
             self.mainY + self.mainHeight + ROW_GAP - 2, SECONDARY_ICON + 4) then return offhand end

@@ -63,6 +63,7 @@ require("RadialReach/ControllerPrompts").install()
 local modOptions = PZAPI.ModOptions
 local mode = modOptions.Dict.RadialReach.dict.CompactControllerPrompts
 local layout = modOptions.Dict.RadialReach.dict.ControllerHintLayout
+local weaponHUD = modOptions.Dict.RadialReach.dict.WeaponHUD
 local panel = setmetatable({ player = 0, lmargin = 16, rmargin = 16 }, { __index = ISButtonPrompt })
 for _, hint in ipairs(hints) do
     panel["button" .. hint[1]] = setmetatable({ suffix = hint[1] }, { __index = vanillaGlyph })
@@ -74,8 +75,8 @@ end
 
 -- Standalone Proton sessions report false for Steam Deck detection.
 render()
-assert(#panel.slices == 18 and panel.slices[1].x == 36 and panel.slices[18].x + panel.slices[18].w == 1284,
-    "the default must draw two rounded groups anchored to both margins")
+assert(#panel.slices == 18 and panel.slices[1].x == 46 and panel.slices[18].x + panel.slices[18].w == 1284,
+    "the left box must align with the weapon icon rim and the right box with the native margin")
 assert(#panel.nativeIcons == 0 and #panel.scaledIcons == 6 and #panel.dividers == 10,
     "each group must be one box with shared borders and an icon divider for every hint")
 assert(panel.slices[1].alpha == 0.6 and panel.dividers[1].alpha == 0.2,
@@ -93,11 +94,20 @@ assert(panel.labels.Y.x > panel.labels.X.x and panel.labels.B.x < panel.labels.A
 
 layout:setValue(2)
 render()
+assert(panel.slices[1].x == 46, "stacked mode must share the weapon HUD's left edge")
 assert(panel.labels.LB.y < panel.labels.Y.y and panel.labels.Y.y < panel.labels.X.y
     and panel.labels.RB.y < panel.labels.B.y and panel.labels.B.y < panel.labels.A.y
     and panel.labels.Y.x == panel.labels.X.x and panel.labels.B.x == panel.labels.A.x,
     "stacked mode must align the icon columns on both sides")
 layout:setValue(1)
+weaponHUD:setValue(false)
+render()
+assert(panel.slices[1].x == 36, "disabling the weapon HUD must restore the native left margin")
+weaponHUD:setValue(true)
+panel.lmargin = 64
+render()
+assert(panel.slices[1].x == 84, "larger native split-screen margins must preserve clearance")
+panel.lmargin = 16
 panel.buttonA.style = "PS4"
 render()
 assert(not panel.labels.A and panel.scaledIcons[5].glyph == panel.buttonA,
