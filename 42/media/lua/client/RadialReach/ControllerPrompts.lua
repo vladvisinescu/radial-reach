@@ -1,5 +1,6 @@
 require "ISUI/ISButtonPrompt"
 local Options = require "RadialReach/Options"
+local HUDText = require "RadialReach/HUDText"
 
 local ControllerPrompts = {}
 local iconCell, iconSize, labelInset = 36, 24, 6
@@ -20,27 +21,26 @@ local function drawBox(panel, x, y, width, height)
             panel:drawSubTexture(boxTexture, boxCuts[column], boxCuts[row],
                 boxCuts[column + 1] - boxCuts[column], boxCuts[row + 1] - boxCuts[row],
                 x + columns[column], y + rows[row], columns[column + 1] - columns[column], rows[row + 1] - rows[row],
-                1, 1, 1, 1)
+                0.6, 1, 1, 1)
         end
     end
 end
 
 local function divider(panel, x, y, width, height)
-    panel:drawRect(x, y, width, height, 0.38, 223 / 255, 212 / 255, 187 / 255)
+    local color = HUDText.color
+    panel:drawRect(x, y, width, height, 0.2, color[1], color[2], color[3])
 end
 
-local function drawGlyph(panel, prompt, x, y, manager, drawText)
+local function drawGlyph(panel, prompt, x, y, manager, textHeight)
     circleTexture = circleTexture or getTexture("media/textures/RadialReach/HeldItemCircle.png")
-    panel:drawTextureScaledAspect(circleTexture, x, y, iconSize, iconSize, prompt.alpha, 1, 1, 1)
+    panel:drawTextureScaledAspect(circleTexture, x, y, iconSize, iconSize, prompt.alpha * 0.8, 1, 1, 1)
     local texture = prompt.texture
     local prefix = type(texture) == "table" and texture.getFileNamePrefix and texture:getFileNamePrefix()
     local glyph = (prefix == "STEAMDECK" or prefix == "XBOX") and texture.suffix
     if glyph and glyphLabels[glyph] then
-        local font = UIFont.NewSmall
-        local width = manager:MeasureStringX(font, glyph)
-        local height = manager:getFontFromEnum(font):getLineHeight()
-        drawText(panel, glyph, math.floor(x + (iconSize - width) / 2), math.floor(y + (iconSize - height) / 2),
-            232 / 255, 220 / 255, 192 / 255, prompt.alpha, font)
+        local width = manager:MeasureStringX(UIFont.Small, glyph)
+        HUDText.draw(panel, glyph, math.floor(x + (iconSize - width) / 2),
+            math.floor(y + (iconSize - textHeight) / 2), HUDText.color, prompt.alpha)
     else
         panel:drawTextureScaledAspect(texture, x + 3, y + 3, iconSize - 6, iconSize - 6, prompt.alpha,
             prompt.r or 1, prompt.g or 1, prompt.b or 1)
@@ -80,7 +80,7 @@ local function place(panel, left, right, stacked, rowHeight)
     return bottom - math.max(left.height, right.height) >= panel:getTopOf() - 8
 end
 
-local function drawGroup(panel, group, stacked, rowHeight, textHeight, originalHeight, manager, drawText, drawTextRight)
+local function drawGroup(panel, group, stacked, rowHeight, textHeight, originalHeight, manager)
     if group.width == 0 then return end
     drawBox(panel, group.x, group.y, group.width, group.height)
     local right = group.right
@@ -103,23 +103,20 @@ local function drawGroup(panel, group, stacked, rowHeight, textHeight, originalH
         local offset = prompt.iconY + prompt.texture:getHeight() / 2 - prompt.labelY - originalHeight / 2
         offset = math.max(0, math.min(3, offset))
         drawGlyph(panel, prompt, math.floor(iconX + offset),
-            math.floor(y + (rowHeight - iconSize) / 2 + offset), manager, drawText)
+            math.floor(y + (rowHeight - iconSize) / 2 + offset), manager, textHeight)
         local labelX = boundary + (right and -labelInset or labelInset)
         local labelY = math.floor(y + (rowHeight - textHeight) / 2)
-        local drawLabel = right and drawTextRight or drawText
-        drawLabel(panel, prompt.label, labelX + 2, labelY + 2, 0, 0, 0, prompt.labelAlpha * 0.45, UIFont.NewMedium)
-        drawLabel(panel, prompt.label, labelX + 1, labelY + 1, 0, 0, 0, prompt.labelAlpha * 0.95, UIFont.NewMedium)
-        drawLabel(panel, prompt.label, labelX, labelY, prompt.labelR, prompt.labelG, prompt.labelB,
-            prompt.labelAlpha, UIFont.NewMedium)
+        HUDText.draw(panel, prompt.label, labelX, labelY, HUDText.color, prompt.labelAlpha, right)
         if not stacked then cursor = cursor + (right and -width or width) end
     end
 end
 
-local function drawBoxed(panel, prompts, drawText, drawTextRight)
+local function drawBoxed(panel, prompts)
     local manager = getTextManager()
-    local textHeight = manager:getFontFromEnum(UIFont.NewMedium):getLineHeight()
+    local textHeight = manager:getFontHeight(UIFont.Small)
     local originalHeight = manager:getFontFromEnum(UIFont.NewLarge):getLineHeight()
-    local rowHeight = math.max(34, textHeight + 6)
+    -- Keep the previous cell sizing around the smaller text.
+    local rowHeight = math.max(34, manager:getFontFromEnum(UIFont.NewMedium):getLineHeight() + 6, textHeight + 6)
     local left, right = { prompts = {} }, { prompts = {}, right = true }
     for _, prompt in ipairs(prompts) do
         prompt.width = iconCell + 2 * labelInset + manager:MeasureStringX(UIFont.NewMedium, prompt.label)
@@ -131,8 +128,8 @@ local function drawBoxed(panel, prompts, drawText, drawTextRight)
         if stacked or not place(panel, left, right, true, rowHeight) then return false end
         stacked = true
     end
-    drawGroup(panel, left, stacked, rowHeight, textHeight, originalHeight, manager, drawText, drawTextRight)
-    drawGroup(panel, right, stacked, rowHeight, textHeight, originalHeight, manager, drawText, drawTextRight)
+    drawGroup(panel, left, stacked, rowHeight, textHeight, originalHeight, manager)
+    drawGroup(panel, right, stacked, rowHeight, textHeight, originalHeight, manager)
     return true
 end
 
@@ -190,7 +187,7 @@ function ControllerPrompts.install()
         self.drawTexture, self.drawText, self.drawTextRight = ownTexture, ownText, ownTextRight
         if not ok then error(result) end
         flushIcon()
-        if #prompts > 0 and not drawBoxed(self, prompts, drawText, drawTextRight) then
+        if #prompts > 0 and not drawBoxed(self, prompts) then
             for _, prompt in ipairs(prompts) do
                 drawIcon(prompt)
                 local drawLabel = prompt.right and drawTextRight or drawText

@@ -4,12 +4,13 @@ package.preload["ISUI/ISButtonPrompt"] = function() return true end
 PZAPI.ModOptions.load = function(self, legacyValue)
     self.Dict.RadialReach.dict.CompactControllerPrompts.value = legacyValue
 end
-UIFont = { NewLarge = "large", NewMedium = "medium", NewSmall = "small" }
+UIFont = { NewLarge = "large", NewMedium = "medium", Small = "small" }
 getTextManager = function()
     return {
         getFontFromEnum = function(_, font)
             return { getLineHeight = function() return font == UIFont.NewLarge and 26 or 23 end }
         end,
+        getFontHeight = function() return 18 end,
         MeasureStringX = function(_, _, label) return 7 * #label end,
     }
 end
@@ -46,11 +47,11 @@ ISButtonPrompt = {
     drawTextureScaledAspect = function(self, glyph, x, y)
         self.scaledIcons[#self.scaledIcons + 1] = { glyph = glyph, x = x, y = y }
     end,
-    drawSubTexture = function(self, texture, _, _, _, _, x, y, w, h)
-        self.slices[#self.slices + 1] = { texture = texture, x = x, y = y, w = w, h = h }
+    drawSubTexture = function(self, texture, _, _, _, _, x, y, w, h, alpha)
+        self.slices[#self.slices + 1] = { texture = texture, x = x, y = y, w = w, h = h, alpha = alpha }
     end,
-    drawRect = function(self, x, y, w, h)
-        self.dividers[#self.dividers + 1] = { x = x, y = y, w = w, h = h }
+    drawRect = function(self, x, y, w, h, alpha)
+        self.dividers[#self.dividers + 1] = { x = x, y = y, w = w, h = h, alpha = alpha }
     end,
     drawText = function(self, label, x, y, r, g, b, alpha, font)
         self.labels[label] = { x = x, y = y, r = r, g = g, b = b, alpha = alpha, font = font }
@@ -77,12 +78,16 @@ assert(#panel.slices == 18 and panel.slices[1].x == 36 and panel.slices[18].x + 
     "the default must draw two rounded groups anchored to both margins")
 assert(#panel.nativeIcons == 0 and #panel.scaledIcons == 6 and #panel.dividers == 10,
     "each group must be one box with shared borders and an icon divider for every hint")
+assert(panel.slices[1].alpha == 0.6 and panel.dividers[1].alpha == 0.2,
+    "box frames and dividers must use the quieter treatment")
+local hudColor = require("RadialReach/HUDText").color
 for _, hint in ipairs(hints) do
     local glyph, label = panel.labels[hint[1]], panel.labels[hint[2]]
-    assert(glyph.font == UIFont.NewSmall and glyph.y == 809 and label.y == 809,
+    assert(glyph.font == UIFont.Small and glyph.y == 812 and label.y == 812,
         "the Steam Deck glyphs and labels must sit inline")
-    assert(label.font == UIFont.NewMedium and label.r == 0.8 and label.g == 0.9 and label.b == 1 and label.alpha == 0.9,
-        "boxed layouts must preserve label color and weight at the smaller font size")
+    assert(label.font == UIFont.Small and label.r == hudColor[1] and label.g == hudColor[2]
+        and label.b == hudColor[3] and label.alpha == 0.9,
+        "boxed layouts must share the weapon readout's font and color")
 end
 assert(panel.labels.Y.x > panel.labels.X.x and panel.labels.B.x < panel.labels.A.x, "both inline groups must grow inward")
 

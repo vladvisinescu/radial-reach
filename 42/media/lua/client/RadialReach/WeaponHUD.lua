@@ -4,6 +4,7 @@ local Data = require "RadialReach/WeaponHUDData"
 local Theme = require "RadialReach/Theme"
 local Infinity = require "RadialReach/Infinity"
 local Light = require "RadialReach/HeldLight"
+local HUDText = require "RadialReach/HUDText"
 local HUD = ISPanel:derive("RadialReachWeaponHUD")
 HUD.panels = {}
 local WIDTH, INSET, ICON, SECONDARY_ICON = 244, 8, 48, 32
@@ -12,8 +13,8 @@ local INNER_ICON_RATIO = 0.88 / math.sqrt(2)
 local ROW_GAP = 6
 local TEXT_GAP, LINE_GAP = 8, 2
 local CONTROLLER_BOTTOM_INSET = 128
--- Softer warm gray than the shared ivory palette, scoped to this floating HUD.
-local TEXT_COLOR = { 189 / 255, 184 / 255, 173 / 255 }
+local TEXT_COLOR = HUDText.color
+local text = HUDText.draw
 -- One small antialiased texture keeps the always-visible circles to one draw
 -- each. Its baked alpha gives a half-opacity fill and a darker two-pixel rim.
 local iconBackground, litBackground
@@ -46,13 +47,6 @@ local function bottomEdge(playerNum)
     local prompts = getButtonPrompts(playerNum)
     local top = prompts and prompts.getTopOf and prompts:getTopOf()
     return math.min(bottom - CONTROLLER_BOTTOM_INSET, top and top - 12 or bottom)
-end
-
-local function text(panel, value, x, y, color, alpha, font)
-    -- A compact two-pass shadow keeps floating text readable over bright terrain.
-    panel:drawText(value, x + 2, y + 2, 0, 0, 0, alpha * 0.45, font)
-    panel:drawText(value, x + 1, y + 1, 0, 0, 0, alpha * 0.95, font)
-    panel:drawText(value, x, y, color[1], color[2], color[3], alpha, font)
 end
 
 local function fit(value, width)
@@ -139,9 +133,9 @@ function HUD:prerender()
         conditionWidth = measured + TEXT_GAP
     end
     local name, nameWidth = self:fitLabel("main", state.name, WIDTH - x - INSET - conditionWidth)
-    text(self, name, x, nameY, TEXT_COLOR, alpha, UIFont.Small)
+    text(self, name, x, nameY, TEXT_COLOR, alpha)
     if condition then
-        text(self, condition, x + nameWidth + TEXT_GAP, nameY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
+        text(self, condition, x + nameWidth + TEXT_GAP, nameY, TEXT_COLOR, alpha * 0.7)
     end
     if state.loaded ~= nil then
         local color = (state.jammed or (state.loaded == 0 and not state.unlimited)) and Theme.red
@@ -153,19 +147,19 @@ function HUD:prerender()
         if state.unlimited then
             Infinity.draw(self, x, ammoY, 1, alpha, self.smallHeight, color)
         else
-            text(self, count, x, ammoY, color, alpha, UIFont.Small)
+            text(self, count, x, ammoY, color, alpha)
         end
         local countWidth = state.unlimited and 14
             or getTextManager():MeasureStringX(UIFont.Small, count)
         local capacity = " / " .. tostring(state.capacity)
-        text(self, capacity, x + countWidth, ammoY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
+        text(self, capacity, x + countWidth, ammoY, TEXT_COLOR, alpha * 0.7)
         if state.mode then
             local modeX = x + countWidth + getTextManager():MeasureStringX(UIFont.Small, capacity) + TEXT_GAP
             local mode = self:fitLabel("mode", state.mode, WIDTH - modeX - INSET)
-            text(self, mode, modeX, ammoY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
+            text(self, mode, modeX, ammoY, TEXT_COLOR, alpha * 0.7)
         end
         if state.jammed then
-            text(self, "JAMMED", x, ammoY + self.smallHeight + LINE_GAP, Theme.red, alpha * 0.85, UIFont.Small)
+            text(self, "JAMMED", x, ammoY + self.smallHeight + LINE_GAP, Theme.red, alpha * 0.85)
         end
     end
     local function smallRow(item, charge, y, prefix)
@@ -184,10 +178,9 @@ function HUD:prerender()
             batteryWidth = batteryWidth + TEXT_GAP
         end
         local label, labelWidth = self:fitLabel(prefix, item:getDisplayName(), WIDTH - x - INSET - batteryWidth)
-        text(self, label, x, textY,
-            TEXT_COLOR, alpha, UIFont.Small)
+        text(self, label, x, textY, TEXT_COLOR, alpha)
         if battery then
-            text(self, battery, x + labelWidth + TEXT_GAP, textY, TEXT_COLOR, alpha * 0.7, UIFont.Small)
+            text(self, battery, x + labelWidth + TEXT_GAP, textY, TEXT_COLOR, alpha * 0.7)
         end
     end
     if state.attachedLight then smallRow(state.attachedLight, state.attachedBattery, 2, "attached") end
