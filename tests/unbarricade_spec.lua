@@ -101,7 +101,7 @@ ISWorldObjectContextMenu.onClimbThroughWindow = function() end
 extra = { name = "Climb", onSelect = ISWorldObjectContextMenu.onClimbThroughWindow,
     target = nativeObjects, param1 = window, param2 = 0 }
 y = assert(CenterAction.forOpening(player))
-assert(y.children and #y.children == 2 and y.hint == "Y: Choose action",
+assert(y.children and #y.children == 2 and y.hint == "Y: Actions",
     "unbarricading must remain reachable beside other eligible Y actions")
 near.barricade = nil
 assert(Shortcuts.refresh(player, y) and #y.children == 1,

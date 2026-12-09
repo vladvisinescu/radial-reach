@@ -252,7 +252,7 @@ function Shortcuts.pick(player, found, dismantle)
             entries[#entries + 1] = candidate.entry
         end
     end
-    return { kind = "shortcutChoices", label = "Nearby shortcuts", hint = "Y: Choose action",
+    return { kind = "shortcutChoices", label = "Nearby shortcuts", hint = "Y: Actions", hideHintIcon = true,
         shortcut = true, choices = found, children = pages(entries) }
 end
 

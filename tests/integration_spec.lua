@@ -1382,6 +1382,21 @@ end
 assert(yBadge and xBadge and yBadge.width == 28 and xBadge.width == 20
     and yBadge.alpha > xBadge.alpha and yBadge.y < xBadge.y,
     "shortcut hints must use vanilla button glyphs with a larger primary Y badge")
+local previousCenterAction = wheel.centerAction
+wheel.centerAction = require("RadialReach/Shortcuts").pick(player, {
+    { kind = "unbarricade", label = "Unbarricade", entry = {} },
+    { kind = "climbWindow", label = "Climb through", entry = {} },
+})
+wheel.drawnTexts, wheel.textureDraws = {}, {}
+wheel:prerender()
+assert(table.concat(wheel.drawnTexts, "|"):find("Actions", 1, true),
+    "the nearby-action chooser must show the short Actions prompt")
+for _, draw in ipairs(wheel.textureDraws) do
+    assert(draw.texture ~= "media/ui/craftingMenus/Icon_List.png"
+        or draw.y + draw.height / 2 ~= yBadge.y + yBadge.height / 2,
+        "the Actions prompt must omit the list icon beside the Y badge")
+end
+wheel.centerAction = previousCenterAction
 controller:onPressButton(Joypad.XButton)
 assert(wheel.open and #wheel.session.pages == 2 and #wheel.session.pages[2].entries == 3
     and centerCalls == 3, "X opens only the dismantle chooser without dispatching Y")

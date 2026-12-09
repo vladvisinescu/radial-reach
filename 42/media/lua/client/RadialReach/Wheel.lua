@@ -93,14 +93,15 @@ local function drawShortcutHint(wheel, hint, center, radius, y, primary, promine
     text = texture and text or hint
     local size, gap = prominent and 32 or primary and 28 or 20, 7
     local iconSize = prominent and 24 or 20
-    local preview = candidate and candidate.entry and candidate.entry.dismantlePreview
-    local actionTexture = not preview and Icons.suggestionTexture(candidate)
+    local showIcon = candidate and not candidate.hideHintIcon
+    local preview = showIcon and candidate.entry and candidate.entry.dismantlePreview
+    local actionTexture = showIcon and not preview and Icons.suggestionTexture(candidate)
     local font = (primary or prominent) and UIFont.Medium or UIFont.Small
     local manager = getTextManager()
     local height = math.max(size, manager:getFontHeight(font))
     local left, available = centerSpan(center, radius, y + height / 2)
     local badgeWidth = texture and size + gap or 0
-    local iconWidth = candidate and iconSize + gap or 0
+    local iconWidth = showIcon and iconSize + gap or 0
     local width = math.min(available, badgeWidth + iconWidth + manager:MeasureStringX(font, text))
     local x = center - width / 2
     local alpha = opacity(muted and 0.55 or prominent and 0.98 or primary and 0.90 or 0.42)
@@ -111,7 +112,7 @@ local function drawShortcutHint(wheel, hint, center, radius, y, primary, promine
             size, size, alpha, 1, 1, 1)
     end
     x = x + badgeWidth
-    if candidate then
+    if showIcon then
         if preview then
             DismantlePreview.draw(wheel, preview, x + iconSize / 2, y + height / 2, iconSize, alpha)
         elseif actionTexture then
