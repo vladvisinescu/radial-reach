@@ -999,7 +999,7 @@ assert(#wheel.session.pages == 2 and wheel.session.pages[2].category == "vehicle
     and wheel.session.pages[1].entries[6].action == "context" and not wheel.session.pages[1].entries[6].enabled,
     "seated opening must enter Vehicle directly")
 controller:onReleaseLeft()
-assert(wheel.open and vehicleCalls == 1, "D-pad release must not run a vehicle action")
+assert(wheel.open and vehicleCalls == 1, "neutral D-pad release must leave Vehicle open")
 controller:onPressButton(Joypad.BButton)
 assert(#wheel.session.pages == 1 and wheel.open and F.joypad.focus == wheel,
     "B from the initial Vehicle page must return to the main wheel")
@@ -1019,6 +1019,31 @@ assert(wheel.open and vehicleCalls == 1,
 pressR2(wheel)
 assert(vehicleCalls == 2 and not wheel.open and not F.joypad.focus,
     "R2 must explicitly confirm a native vehicle action")
+
+F.axisY = 0
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.axisY = -1; wheel:update(); wheel:prerender()
+assert(table.concat(wheel.drawnTexts, "|"):find("Release Left", 1, true),
+    "the opening Vehicle page must show the release shortcut")
+controller:onReleaseLeft()
+assert(vehicleCalls == 3 and not wheel.open and not F.joypad.focus and F.buttonsActive
+    and not player:isBlockMovement(), "releasing D-pad Left must confirm the first Vehicle page action once")
+
+controller:onPressLeft()
+wheel = F.joypad.focus
+controller:onReleaseLeft()
+assert(wheel.open and vehicleCalls == 3, "a stick held before Vehicle opens must not confirm on release")
+wheel:close()
+
+F.axisY = 0
+controller:onPressLeft()
+wheel = F.joypad.focus
+F.axisY = 1
+controller:onReleaseLeft()
+assert(wheel.open and vehicleCalls == 3, "release must ignore a disabled Vehicle sector")
+wheel:close()
+
 startKey(Keyboard.KEY_V); releaseKey(Keyboard.KEY_V)
 wheel = RadialReach.wheels[0]
 assert(wheel.open and wheel.vehicleAtOpen == vehicle and #wheel.session.pages == 2

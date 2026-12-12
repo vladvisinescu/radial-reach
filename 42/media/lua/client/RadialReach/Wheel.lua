@@ -391,6 +391,11 @@ function Wheel:updateIdleTimeout()
     end
 end
 
+local function isReleaseAction(entry)
+    return entry and entry.enabled ~= false and entry.action
+        and not entry.children and not Providers.opensMenu(entry)
+end
+
 function Wheel:enter()
     self:noteActivity()
     local entry = Session.highlighted(self.session)
@@ -408,6 +413,7 @@ function Wheel:enter()
         if #entry.children == 0 then self.notice = "No available actions"; return end
     end
     if Session.enter(self.session) then
+        self.vehicleReleasePending = false
         if entry.action == "vehicle" then self.vehicleEntries = entry.children end
         if self.inputMode == "controller" then self:sampleStick() end
         self.notice = nil
@@ -450,6 +456,7 @@ function Wheel:openVehiclePage()
             self.session.selected, self.session.restored = nil, nil
             self.session.needsCenter, self.session.latched = needsCenter, true
             self.vehicleEntries = entry.children
+            self.vehicleReleasePending = self.inputMode == "controller"
             return
         end
     end
@@ -458,6 +465,7 @@ end
 function Wheel:switchWheel()
     if self.inputMode ~= "controller" or not SidebarVisibility.active(self.playerNum) then return end
     self:noteActivity()
+    self.vehicleReleasePending = false
     if self.sidebarMode then
         self.sidebarSession = self.session
         self.session = self.equipmentSession
@@ -476,6 +484,7 @@ end
 
 function Wheel:back()
     self:noteActivity()
+    self.vehicleReleasePending = false
     if Session.back(self.session) then
         if self.inputMode == "mouse" then self.session.needsCenter = false end
         self.notice = nil
@@ -711,6 +720,7 @@ function Wheel:prerender()
             status = not self.notice and selectedStatus or nil,
             controller = self.inputMode == "controller",
             canConfirm = highlighted ~= nil and highlighted.enabled ~= false and not self.session.needsCenter,
+            releaseToConfirm = self.vehicleReleasePending and (not highlighted or isReleaseAction(highlighted)),
             engineHint = engine and hint or nil,
         })
         return
@@ -856,13 +866,17 @@ end
 
 function Wheel:onJoypadButtonReleased(button)
     if button ~= Joypad.DPadLeft or not self.open then return end
-    if not self.sidebarMode and #self.session.pages == 1 and getJoypadFocus(self.playerNum) == self then
+    local releaseVehicle = self.vehicleReleasePending
+    self.vehicleReleasePending = false
+    if releaseVehicle and (self.character:getVehicle() ~= self.vehicleAtOpen
+        or self.character:isDead() or isGamePaused()) then
+        self:close()
+        return
+    end
+    if (releaseVehicle or (not self.sidebarMode and #self.session.pages == 1))
+        and getJoypadFocus(self.playerNum) == self then
         local x = self:sampleStick()
-        local entry = Session.highlighted(self.session)
-        if x ~= nil and entry and entry.enabled ~= false and entry.action
-            and entry.action ~= "context" and entry.action ~= "vehicle"
-            and not Providers.isMenu(entry)
-            and not entry.children then
+        if x ~= nil and isReleaseAction(Session.highlighted(self.session)) then
             self:confirm()
             return
         end

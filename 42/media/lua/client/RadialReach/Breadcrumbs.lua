@@ -114,7 +114,12 @@ function Breadcrumbs.draw(panel, pages, spec)
     end
     y = hintY
     if spec.controller then
-        hint({ "RTrigger" }, "Confirm", y, spec.canConfirm and 0.82 or 0.25)
+        local confirmAlpha = spec.canConfirm and 0.82 or 0.25
+        if spec.releaseToConfirm then
+            hint({}, "Release Left", y, confirmAlpha)
+        else
+            hint({ "RTrigger" }, "Confirm", y, confirmAlpha)
+        end
         y = y + hintStep
         if spec.engineHint then
             hint({ "YButton" }, spec.engineHint:gsub("^Y:%s*", ""), y, 0.85)
