@@ -1761,11 +1761,11 @@ for _, held in ipairs({
         local entry = wheel.session.pages[1].entries[index]
         local original = originalEntries[index]
         assert((entry.item == original.item or ((entry.fallback or original.fallback
-                or original.enabled == false) and entry.slot >= 6 and entry.slot <= 8))
+                or original.enabled == false) and entry.slot >= 5 and entry.slot <= 8))
             and entry.slot == original.slot
             and math.abs(point.x - originalGeometry[index].x) < 0.001
             and math.abs(point.y - originalGeometry[index].y) < 0.001,
-            "loose tools may fill slots 6–8 but must preserve saved shortcuts and sector geometry")
+            "loose tools may fill slots 5–8 but must preserve saved shortcuts and sector geometry")
         if entry.action == "equipment" then
             wheel:selectMouse(point.x, point.y)
             assert(wheel.session.selected == index,
@@ -1785,11 +1785,11 @@ wheel = RadialReach.wheels[0]
 local looseIndex
 for index, entry in ipairs(wheel.session.pages[1].entries) do
     if entry.item == looseTool then
-        assert(entry.fallback and entry.slot >= 6 and entry.slot <= 8)
+        assert(entry.fallback and entry.slot == 5)
         looseIndex = index
     end
 end
-assert(looseIndex, "a carried loose tool must occupy one of the three requested fallback slots")
+assert(looseIndex, "a carried loose tool must appear on the wheel")
 local looseEquips, looseActivations = F.hotbars[0].equips, F.hotbars[0].activations
 sector(looseIndex)
 assert(F.hotbars[0].equips == looseEquips, "hovering a fallback must not equip it")

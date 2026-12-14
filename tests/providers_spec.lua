@@ -34,7 +34,7 @@ assert(entries[1].action == "equipment" and not entries[1].children
     "each hotbar item must expose its default action directly")
 assert(entries[6].label == "Essentials" and entries[7].action == "context" and entries[7].enabled,
     "food must sit beside the reserved bottom-center context sector")
-assert(entries[3].placeholder == "Slot 4" and entries[4].placeholder == "Slot 5"
+assert(entries[3].placeholder == "Slot 4" and entries[4].slot == 5 and entries[4].fallback
     and entries[5].placeholder == "Slot 9"
     and entries[6].placeholder == "Essentials" and entries[7].placeholder == "Actions"
     and entries[8].placeholder == "Vehicle", "empty sectors must explain their positions")
@@ -86,13 +86,8 @@ assert(#equipmentOnly == 9 and equipmentOnly[1].item == rifle
 options.dict.FoodSector:setValue(true)
 options.dict.ContextSector:setValue(true)
 options.dict.VehicleSector:setValue(true)
-for _, entry in ipairs(entries) do
-    if entry.item == extra then
-        assert(entry.fallback and entry.slot == 6,
-            "a loose weapon must fill only an otherwise empty slot 6–8")
-    end
-end
-assert(bySlot(entries, 6).item == extra)
+assert(bySlot(entries, 5).item == extra and bySlot(entries, 6).enabled == false,
+    "one loose item must fill slot 5 first")
 local equip = bySlot(entries, 3)
 assert(Providers.available(player, equip, 100))
 hotbar.allowed = false

@@ -28,10 +28,11 @@ local function slot(entries, value)
     end
 end
 local entries = Providers.build(player, 100)
-assert(slot(entries, 6).item == duplicateAxe and slot(entries, 7).item == hammer
-    and slot(entries, 8).item == tool,
-    "empty 6–8 must include nested tools, skip broken/junk/represented types and deduplicate copies")
-assert(slot(entries, 9).enabled == false and not slot(entries, 9).item
+assert(slot(entries, 5).item == duplicateAxe and slot(entries, 6).item == hammer
+    and slot(entries, 7).item == tool and slot(entries, 8).item == spare,
+    "empty 5–8 must include nested tools, skip broken/junk/represented types and deduplicate copies")
+assert(slot(entries, 4).enabled == false and slot(entries, 9).enabled == false
+    and hotbar.attachedItems[5] == nil
     and hotbar.attachedItems[6] == nil and hotbar.attachedItems[7] == nil
     and hotbar.attachedItems[8] == nil,
     "fallbacks must leave other empty slots and saved assignments untouched")
@@ -46,7 +47,7 @@ for index, entry in ipairs(entries) do
     assert(entry.item == held[index].item and entry.action == held[index].action
         and entry.slot == held[index].slot, "fallback order must be independent of inventory/hand order")
 end
-local toolEntry = slot(held, 8)
+local toolEntry = slot(held, 7)
 assert(Providers.available(player, toolEntry, 101))
 Providers.execute(player, toolEntry)
 assert(hotbar.equips == 1 and hotbar.equipped == tool and hotbar.activations == 0,
@@ -56,14 +57,16 @@ assert(not Providers.available(player, toolEntry, 102))
 Providers.execute(player, toolEntry)
 assert(hotbar.equips == 1, "busy native actions must block direct fallback dispatch")
 hotbar.allowed = true
-hotbar.attachedItems[8] = spare
-assert(not Providers.available(player, toolEntry, 103))
-Providers.execute(player, toolEntry)
-assert(hotbar.equips == 1, "a newly assigned saved slot must invalidate the old fallback")
+local axeEntry = slot(held, 5)
+assert(Providers.available(player, axeEntry, 102))
+hotbar.attachedItems[5] = spare
+assert(not Providers.available(player, axeEntry, 103))
+Providers.execute(player, axeEntry)
+assert(hotbar.equips == 1, "a new assignment to slot 5 must invalidate its open shortcut")
 local assigned = Providers.build(player, 104)
-assert(slot(assigned, 8).item == spare and not slot(assigned, 8).fallback,
-    "real slot assignments must take priority")
-hotbar.attachedItems[8] = nil
+assert(slot(assigned, 5).item == spare and not slot(assigned, 5).fallback
+    and slot(assigned, 6).item == duplicateAxe,
+    "real slot assignments must take priority and shift loose items to the next blank")
 hotbar.attachedItems[5] = tool
 assert(not Providers.available(player, toolEntry, 105),
     "attaching the fallback in any other slot must invalidate its duplicate")
@@ -75,7 +78,6 @@ assert(not Providers.available(player, toolEntry, 106))
 Providers.execute(player, toolEntry)
 assert(hotbar.equips == 1, "broken items must fail dispatch revalidation")
 tool.broken = false
-local axeEntry = slot(held, 6)
 duplicateAxe.maxDamage = 0.4
 assert(not Providers.available(player, axeEntry, 106),
     "low damage must also invalidate an existing fallback")
@@ -115,18 +117,18 @@ local handFork = F.item("Base.HandFork", "HandWeapon", "ToolWeapon")
 pen.maxDamage, pencil.maxDamage, fork.maxDamage, handFork.maxDamage = 0.1, 0.1, 0.1, 0.4
 local empty = F.player(1, { junk, pen, pencil, fork, handFork })
 local emptyEntries = Providers.build(empty, 110)
-for value = 6, 8 do
+for value = 5, 8 do
     assert(slot(emptyEntries, value).enabled == false and not slot(emptyEntries, value).item,
-        "low-damage carried items must leave slots 6–8 unassigned")
+        "low-damage carried items must leave slots 5–8 unassigned")
 end
 local screwdriver = F.item("Base.Screwdriver", "HandWeapon", "ToolWeapon")
 screwdriver.maxDamage = 0.7
 local mixed = F.player(1, { pen, pencil, fork, handFork, screwdriver })
 F.hotbars[1].attachedItems[7] = pen
 local mixedEntries = Providers.build(mixed, 111)
-assert(slot(mixedEntries, 6).item == screwdriver and slot(mixedEntries, 6).fallback
+assert(slot(mixedEntries, 5).item == screwdriver and slot(mixedEntries, 5).fallback
     and slot(mixedEntries, 7).item == pen and not slot(mixedEntries, 7).fallback
-    and not slot(mixedEntries, 8).item,
+    and not slot(mixedEntries, 6).item and not slot(mixedEntries, 8).item,
     "a useful carried tool must fill the first blank while saved low-damage gear stays accessible")
 F.hotbars[1] = nil
 assert(#Providers.build(empty, 112) == #emptyEntries,

@@ -1,5 +1,6 @@
 local Inventory = require "RadialReach/Inventory"
 local EquipmentFallback = {}
+local FIRST_SLOT, LAST_SLOT = 5, 8
 local MIN_FALLBACK_MAX_DAMAGE = 0.5
 
 local function usable(item)
@@ -42,7 +43,7 @@ function EquipmentFallback.fill(entries, player, state)
         return left:getID() < right:getID()
     end)
     local nextCandidate = 1
-    for slot = 6, 8 do
+    for slot = FIRST_SLOT, LAST_SLOT do
         for index, entry in ipairs(entries) do
             if entry.slot == slot and entry.enabled == false and not entry.action
                 and not hotbar.attachedItems[slot] then
@@ -64,8 +65,8 @@ function EquipmentFallback.fill(entries, player, state)
 end
 
 function EquipmentFallback.available(player, entry, state)
-    if not entry.fallback or entry.slot < 6 or entry.slot > 8 or not state.items[entry.item]
-        or not usable(entry.item) then return false end
+    if not entry.fallback or entry.slot < FIRST_SLOT or entry.slot > LAST_SLOT
+        or not state.items[entry.item] or not usable(entry.item) then return false end
     local hotbar = getPlayerHotbar(player:getPlayerNum())
     return hotbar and not hotbar.attachedItems[entry.slot]
         and not assignedTypes(hotbar)[entry.item:getFullType()]
