@@ -1,11 +1,14 @@
-# Optional RV API integration
+# Optional Nomad Wheels integration
 
-The Y entry/exit shortcuts use RVInteriorAPI v1 capability checks, copied room and
-vehicle identities and fresh eligibility. Dispatch repeats eligibility through
-RV-owned request methods; server validation is unchanged. X retains the loaded
-room switch and native light action. Missing providers/capabilities omit these
-shortcuts. Native vehicle actions are still imported normally, including the
-upstream RV radial; no callback/texture matching is used for shortcut discovery.
+Nomad Wheels retains the mod ID `RVInteriorRepair` and exposes `RVInteriorAPI` v1.
+Knox Deck shows **Nomad Wheels** in the wheel center. **Y** enters or exits an RV
+and **X** toggles an available light in the current room.
+
+Knox Deck checks capabilities, copies room and vehicle identities and rechecks
+eligibility before calling the provider's request methods. Server validation
+stays unchanged. The light shortcut uses the native action. Missing capabilities
+hide the corresponding shortcuts. Native vehicle actions remain available
+independently of these shortcuts.
 Native SP/MP, Deck Y/X, mouse/controller focus and 1280×800 acceptance remain
 pending for this migration.
 

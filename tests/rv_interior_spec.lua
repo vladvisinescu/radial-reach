@@ -39,6 +39,7 @@ ISVehicleMenu.showRadialMenu = function() builds = builds + 1; radial.slices = {
 local y, x = CenterAction.forOpening(player)
 assert(y and y.kind == "rvEnter" and not x and entered == 0,
     "an actually offered RV action must become Y without dispatch or duplicate capture")
+assert(y.label == "Nomad Wheels" and y.hint == "Y: Enter RV")
 assert(CenterAction.prepare(player, y))
 CenterAction.execute(player, y)
 assert(entered == 1, "enter through the freshly captured native RV callback")
@@ -77,6 +78,7 @@ y, x = CenterAction.forOpening(player)
 assert(y.kind == "rvExit" and x.kind == "rvRoomLight" and x.target == near
     and x.hint == "X: Light on" and exited == 0 and toggled == 0,
     "inside an RV, Y exits and X targets the nearest switch in the loaded room without needing adjacent objects")
+assert(y.label == "Nomad Wheels" and x.label == y.label and y.hint == "Y: Exit RV")
 assert(CenterAction.prepare(player, x))
 CenterAction.execute(player, x)
 assert(toggled == 1 and near.active and not CenterAction.prepare(player, x),

@@ -14,6 +14,7 @@ description=[*]Item details and subtle equipped-item, low-ammo, charge and condi
 description=[*]A compact status display beside your character, or beside the mouse cursor while aiming. Choose which indicators to show.
 description=[*]Small green dots in loot lists identify item types you already carry, including items inside carried bags.
 description=[*]Suggested actions for eligible nearby targets. Optional integrations work only when their corresponding mods are present.
+description=[*]With Nomad Wheels enabled, use Y to enter or exit a supported RV and X to toggle a nearby room light when available.
 description=[/list]
 description=
 description=[h1]Keyboard and mouse[/h1]

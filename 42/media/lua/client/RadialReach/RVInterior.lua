@@ -1,6 +1,7 @@
--- Optional integration: the RV mod owns entry/exit rules and server requests.
+-- Nomad Wheels still exposes RVInteriorAPI and owns entry/exit rules and server requests.
 -- No RV state is persisted here; all targets live only while the wheel is open.
 local Actions = {}
+local MOD_NAME = "Nomad Wheels"
 
 local function api()
     local provider = RVInteriorAPI
@@ -46,13 +47,13 @@ function Actions.forOpening(player, opening)
     local current = rv.getExitEligibility(player)
     if current then
         opening.rvPrimary = { kind = "rvExit", rvInteriorAction = true,
-            label = "RV interior", hint = "Y: Exit RV", provider = rv,
+            label = MOD_NAME, hint = "Y: Exit RV", provider = rv,
             vehicleName = current.vehicleName, interiorInstance = current.interiorInstance }
         local light = roomSwitch(player)
         if light and ISWorldObjectContextMenu.onToggleLight then
             local active = light:isActivated()
             opening.rvSecondary = { kind = "rvRoomLight", rvInteriorAction = true,
-                label = "RV interior", hint = active and "X: Light off" or "X: Light on",
+                label = MOD_NAME, hint = active and "X: Light off" or "X: Light on",
                 target = light, state = active, callback = ISWorldObjectContextMenu.onToggleLight,
                 provider = rv, vehicleName = current.vehicleName, interiorInstance = current.interiorInstance }
         end
@@ -60,7 +61,7 @@ function Actions.forOpening(player, opening)
         local target = rv.getEntryEligibility(player)
         if target then
             opening.rvPrimary = { kind = "rvEnter", rvInteriorAction = true,
-                label = "Enter RV interior", hint = "Y: Enter RV", provider = rv, target = target }
+                label = MOD_NAME, hint = "Y: Enter RV", provider = rv, target = target }
         end
     end
     return opening.rvPrimary, opening.rvSecondary

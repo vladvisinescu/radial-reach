@@ -1494,8 +1494,8 @@ local savedOpening, savedExecute = centerProvider.forOpening, centerProvider.exe
 local savedYTexture, savedXTexture = Joypad.Texture.YButton, Joypad.Texture.XButton
 local rvDispatched = {}
 centerProvider.forOpening = function()
-    return {kind = "rvExit", rvInteriorAction = true, label = "RV interior", hint = "Y: Exit RV"},
-        {kind = "rvRoomLight", rvInteriorAction = true, label = "RV interior", hint = "X: Light off"}
+    return {kind = "rvExit", rvInteriorAction = true, label = "Nomad Wheels", hint = "Y: Exit RV"},
+        {kind = "rvRoomLight", rvInteriorAction = true, label = "Nomad Wheels", hint = "X: Light off"}
 end
 centerProvider.execute = function(_, action) rvDispatched[#rvDispatched + 1] = action.kind end
 for _, style in ipairs({"Xbox", "PlayStation", "Nintendo"}) do
@@ -1529,14 +1529,15 @@ for _, style in ipairs({"Xbox", "PlayStation", "Nintendo"}) do
     assert(#actionIcons == 2, "both RV suggestions must display their own action icon")
     assert(#badges == 2 and badges[1].y + badges[1].height < badges[2].y,
         "both controller-specific RV glyphs must be visible without overlap")
-    local textCount = 0
+    local textCount, hasTitle = 0, false
     for _, text in ipairs(wheel.textRecords) do
+        if text.value == "Nomad Wheels" then hasTitle = true end
         if text.value == "Exit RV" or text.value == "Light off" then
             assert(text.font == UIFont.Medium and text.alpha == 0.55)
             textCount = textCount + 1
         end
     end
-    assert(textCount == 2, "each enlarged RV control must retain its action label")
+    assert(hasTitle and textCount == 2, "the Nomad Wheels title and both action labels must render")
     controller:onPressButton(Joypad.XButton)
     assert(not wheel.open and rvDispatched[#rvDispatched] == "rvRoomLight" and F.buttonsActive,
         "the left face button must toggle the room light and restore gameplay")
