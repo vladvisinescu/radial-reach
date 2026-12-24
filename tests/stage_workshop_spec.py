@@ -34,11 +34,11 @@ with tempfile.TemporaryDirectory() as directory:
     destination = base / "Workshop/KnoxDeck"
 
     stage(source, destination)
-    # A new item has no Steam ID yet. Missing or unknown visibility defaults
-    # to public in the Build 42 uploader, so require exactly one private value.
+    # A clean staging folder must target the existing public item even if
+    # the previous local upload folder is gone.
     listing = (destination / "workshop.txt").read_text().splitlines()
-    assert [line for line in listing if line.startswith("visibility=")] == ["visibility=private"]
-    assert not any(line.startswith("id=") for line in listing)
+    assert [line for line in listing if line.startswith("visibility=")] == ["visibility=public"]
+    assert [line for line in listing if line.startswith("id=")] == ["id=3862454272"]
     assert "title=Knox Deck [B42]" in listing
     assert (destination / "preview.png").read_bytes() == (source / "workshop/preview.png").read_bytes()
     mod = destination / "Contents/mods/KnoxDeck"

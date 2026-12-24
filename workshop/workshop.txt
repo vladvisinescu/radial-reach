@@ -1,4 +1,5 @@
 version=1
+id=3862454272
 title=Knox Deck [B42]
 description=Switch weapons, bandage a wound or check the car without hunting through menus. Knox Deck puts your hotbar and nearby actions on a radial wheel and keeps ammo, condition and other details in a compact HUD.
 description=
@@ -33,4 +34,4 @@ description=Multiplayer and individual mod combinations are unverified. When rep
 description=
 description=Mod ID: KnoxDeck
 tags=Build 42;Interface;QoL;WIP
-visibility=private
+visibility=public
