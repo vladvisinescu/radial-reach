@@ -2,6 +2,8 @@ require "ISUI/ISInventoryPaneContextMenu"
 local Inventory = require "RadialReach/Inventory"
 local EquipmentFallback = require "RadialReach/EquipmentFallback"
 local Options = require "RadialReach/Options"
+local Dismantle = require "RadialReach/Dismantle"
+local Shortcuts = require "RadialReach/Shortcuts"
 local Context = require "RadialReach/Context"
 local Vehicle = require "RadialReach/Vehicle"
 local CamperActions = require "RadialReach/CamperVan"
@@ -183,6 +185,9 @@ function Providers.available(player, entry, now)
         local prompts = getButtonPrompts(player:getPlayerNum())
         return prompts and prompts:getInteractOptionsButtonObjects(nil) ~= nil or false
     end
+    if entry.action == "dismantleAll" then
+        return Dismantle.prepare(entry, Shortcuts.collect(player))
+    end
     if entry.action == "contextOption" then return Context.prepare(player, entry) end
     if entry.action == "food" or entry.action == "smoke" or entry.action == "essentialsOption" then
         return Essentials.available(player, entry, now)
@@ -226,6 +231,8 @@ function Providers.execute(player, entry)
             and hotbar.attachedItems[entry.slot] == entry.item then
             hotbar:activateSlot(entry.slot)
         end
+    elseif entry.action == "dismantleAll" then
+        Dismantle.execute(player, entry)
     elseif entry.action == "contextOption" then
         Context.execute(player, entry)
     elseif entry.action == "vehicleOption" then

@@ -13,7 +13,11 @@ end
 local function callback() return function() end end
 ISWorldObjectContextMenu = { onClimbThroughWindow = callback(), onToggleLight = callback(),
     onActivateGenerator = callback(), onTakeWater = callback() }
-ISDisassembleMenu = { disassemble = callback() }
+local dismantled = {}
+ISDisassembleMenu = { disassemble = function(who, data)
+    assert(who == player)
+    dismantled[#dismantled + 1] = data.object
+end }
 ISVehiclePartMenu = { onTakeFuelNew = callback(), onTakeGasoline = callback(), onPumpGasoline = callback() }
 Perks = { Electricity = 1, Woodwork = 2, MetalWelding = 3 }
 ISMoveableDefinitions = { getInstance = function() return {
@@ -28,6 +32,11 @@ end
 local function scrap(name, perk, x, tools)
     local data = { object = object(x), moveProps = { material = perk, scrapUseTool = true },
         resultScrap = { canScrap = tools ~= false, haveTool = tools ~= false, haveTool2 = tools ~= false } }
+    data.square = data.object:getSquare()
+    data.square.getObjects = function() return { contains = function(_, obj) return obj == data.object and not data.removed end } end
+    data.object.props = data.moveProps
+    data.resultScrap.craftValid = true
+    data.moveProps.canScrapObject = function() return data.resultScrap end
     return entry(name, ISDisassembleMenu.disassemble, player, data), data
 end
 local fridge, fridgeData = scrap("Fridge", Perks.Electricity, 10)
@@ -39,15 +48,16 @@ end
 chairData.moveProps.spriteName = "furniture_seating_indoor_01_0"
 local nativeChairIcon = { path = "native-chair-icon" }
 chair.texture = nativeChairIcon
-local metal = scrap("Metal fence", Perks.MetalWelding, 10)
+local metal = scrap("Metal fence", Perks.MetalWelding, 12)
 local missing = scrap("Missing saw", Perks.Woodwork, 10, false)
 local disabled = scrap("Disabled parent", Perks.Woodwork, 10)
-entries = { fridge, chair, metal, missing, { enabled = false, children = { disabled } } }
+local masonry = scrap("Wall", 4, 10)
+entries = { fridge, chair, metal, missing, masonry, { enabled = false, children = { disabled } } }
 local collected = Shortcuts.collect(player)
-assert(#collected == 2, "only enabled, tool-ready electrical and carpentry objects qualify")
+assert(#collected == 3, "only enabled, tool-ready electrical, carpentry and welding objects qualify")
 assert(not Shortcuts.pick(player), "dismantling must never leak onto Y")
 local x = Shortcuts.pick(player, nil, true)
-assert(x.children and #x.children == 2 and x.hint == "X: Choose item")
+assert(x.children and #x.children == 3 and x.children[3].label == "Metal fence" and x.hint == "X: Choose item")
 assert(x.children[1].label == "Fridge" and x.children[2].label == "Chair")
 assert(x.children[1].texture.path == "appliances_refrigeration_01_1",
     "a north-facing fridge uses the east-facing sprite in the wheel")
@@ -104,14 +114,77 @@ getTexture = function(path)
         getOffsetX = function() return 10 end, getOffsetY = function() return 100 end,
         getWidth = function() return 100 end, getHeight = function() return 80 end }
 end
-entries = { couch }
+local couchEnd, endData = scrap("Red Comfy Couch", Perks.Woodwork, 11)
+local function join(first, second)
+    local function gridInfo()
+        if first.removed or second.removed then return nil end
+        return { { object = first.object }, { object = second.object } }
+    end
+    for _, data in ipairs({ first, second }) do
+        data.moveProps.isMultiSprite, data.moveProps.getSpriteGridInfo = true, gridInfo
+    end
+end
+join(endData, couchData)
+entries = { couchEnd, couch }
 local single = Shortcuts.pick(player, nil, true)
 local preview = single.entry.dismantlePreview
-assert(single.target == couchData.object and #preview.parts == 2
+assert(single.target == endData.object and single.entry == couch and not single.children,
+    "two tiles give one direct X action using the nearer tile even when the far tile was listed first")
+assert(#preview.parts == 2
     and preview.parts[1].texture.path == eastCouch and preview.parts[2].texture.path == eastCouchEnd,
     "a north-facing world couch uses both tiles from the east-facing grid")
 assert(preview.width == 164 and preview.height == 112, "tile offsets contribute to the combined bounds")
 getTexture = originalGetTexture
+
+do
+    local Providers = require "RadialReach/Providers"
+    local other, otherData = scrap("Red Comfy Couch", Perks.Woodwork, 11)
+    local otherEnd, otherEndData = scrap("Red Comfy Couch", Perks.Woodwork, 12)
+    join(otherData, otherEndData)
+    local lamp, lampData = scrap("Lamp", Perks.Electricity, 10)
+    local radio, radioData = scrap("Radio", Perks.Electricity, 11)
+    local sink, sinkData = scrap("Sink", Perks.MetalWelding, 10)
+    local fence, fenceData = scrap("Fence", Perks.MetalWelding, 11)
+    entries = { couchEnd, couch, other, otherEnd, lamp, radio, sink, fence }
+    local selection = Shortcuts.pick(player, nil, true)
+    assert(Shortcuts.refresh(player, selection) and #selection.choices == 6)
+    local page = selection.children
+    assert(page[1].label == "All electrical" and page[2].label == "All carpentry"
+        and page[3].label == "All welding" and page[2].count == 2,
+        "distinct identical couches each count once, including after X refresh")
+    assert(#page == 8 and #page[8].children == 2, "groups keep every individual target reachable")
+    local queue = {}
+    ISTimedActionQueue = { queueActions = function(who, callback, ...)
+        local args = { ... }
+        queue[#queue + 1] = function() callback(who, unpack(args)) end
+    end }
+    ISMoveableSpriteProps = { fromObject = function(obj) return obj.props end }
+    function player:isSitting() return false end
+    local extra = scrap("New chair", Perks.Woodwork, 10)
+    entries[#entries + 1] = extra
+    assert(Providers.available(player, page[2], 100))
+    Providers.execute(player, page[2])
+    assert(#queue == 1 and #dismantled == 0)
+    table.remove(queue, 1)()
+    assert(#dismantled == 1 and dismantled[1] == couchData.object and #queue == 1)
+    table.remove(queue, 1)()
+    assert(#dismantled == 2 and dismantled[2] == otherData.object and #queue == 0,
+        "only confirmed furniture is queued and each physical object goes to vanilla once")
+    assert(Providers.available(player, page[3], 100))
+    Providers.execute(player, page[3])
+    sinkData.removed = true
+    table.remove(queue, 1)()
+    fenceData.resultScrap.haveTool2 = false
+    table.remove(queue, 1)()
+    assert(#dismantled == 2 and #queue == 0, "missing objects and lost welding gear are rechecked individually")
+    assert(Providers.available(player, page[1], 100))
+    Providers.execute(player, page[1])
+    table.remove(queue, 1)()
+    table.remove(queue, 1)()
+    assert(#dismantled == 4 and dismantled[3] == lampData.object and dismantled[4] == radioData.object)
+    entries = { extra }
+    assert(not Providers.available(player, page[1], 100), "an empty group must reject confirmation")
+end
 
 local near, far = object(10), object(11)
 for _, light in ipairs({ near, far }) do

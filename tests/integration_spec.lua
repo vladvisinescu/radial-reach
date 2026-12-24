@@ -1372,7 +1372,9 @@ centerProvider.dismantle = function() return { kind = "shortcutChoices", label =
         { label = "Wall Lamp", action = "contextOption", dismantleTarget = true,
             texture = { path = "lamp-sprite" } },
         { label = "Mahogany Double Bed", action = "contextOption", dismantleTarget = true },
-        { label = "Couch", action = "contextOption", dismantleTarget = true, dismantlePreview = couchPreview } } } end
+        { label = "Couch", action = "contextOption", dismantleTarget = true, dismantlePreview = couchPreview },
+        { label = "All carpentry", action = "dismantleAll", skill = "carpentry", count = 2,
+            displayLabel = "All carpentry (2)" } } } end
 local beforeFastX = suggestionBuilds
 controller:onPressLeft()
 wheel = F.joypad.focus
@@ -1423,7 +1425,7 @@ for _, draw in ipairs(wheel.textureDraws) do
 end
 wheel.centerAction = previousCenterAction
 controller:onPressButton(Joypad.XButton)
-assert(wheel.open and #wheel.session.pages == 2 and #wheel.session.pages[2].entries == 3
+assert(wheel.open and #wheel.session.pages == 2 and #wheel.session.pages[2].entries == 4
     and centerCalls == 3, "X opens only the dismantle chooser without dispatching Y")
 wheel.drawnTexts, wheel.textureDraws = {}, {}
 wheel:prerender()
@@ -1444,6 +1446,8 @@ assert(couchBack and couchFront and couchBack.x > couchFront.x and couchBack.y <
     and math.abs(couchFront.x + 28 - couchPoint.x) < 0.01,
     "the couch is drawn as two tiles with shared scale, centered in one wedge")
 local targetNames = table.concat(wheel.drawnTexts, "|")
+assert(targetNames:find("All (2)", 1, true) and targetNames:find("carpentry", 1, true),
+    "batch wedges identify the skill and number of physical targets")
 assert(not targetNames:find("Wall Lamp", 1, true) and not targetNames:find("Mahogany Double Bed", 1, true),
     "dismantle wedges are icon-only, even when a target lacks a sprite")
 wheel.session.selected, wheel.session.needsCenter = 1, false

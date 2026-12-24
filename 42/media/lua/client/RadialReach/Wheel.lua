@@ -643,6 +643,11 @@ function Wheel:prerender()
                 self:drawTextCentre(entry.label, iconX, iconY + 12,
                     DETAIL[1], DETAIL[2], DETAIL[3], opacity(enabled and 0.68 or 0.20), UIFont.Small)
             end
+        elseif entry.action == "dismantleAll" then
+            self:drawTextCentre("All (" .. entry.count .. ")", iconX, iconY - 17,
+                GREEN[1], GREEN[2], GREEN[3], opacity(0.95), UIFont.Small)
+            self:drawTextCentre(entry.skill, iconX, iconY,
+                Theme.light3[1], Theme.light3[2], Theme.light3[3], opacity(0.95), UIFont.Small)
         elseif entry.dismantleTarget then
             local alpha = opacity(enabled and 0.95 or 0.11)
             if entry.dismantlePreview then

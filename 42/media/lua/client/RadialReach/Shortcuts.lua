@@ -2,6 +2,7 @@ require "ISUI/ISDisassembleMenu"
 local Context = require "RadialReach/Context"
 local Vehicle = require "RadialReach/Vehicle"
 local Inventory = require "RadialReach/Inventory"
+local Dismantle = require "RadialReach/Dismantle"
 local DismantlePreview = require "RadialReach/DismantlePreview"
 local Shortcuts = {}
 
@@ -11,7 +12,8 @@ end
 
 local function same(left, right)
     return left and right and left.kind == right.kind and left.target == right.target
-        and left.item == right.item and left.state == right.state and left.source == right.source
+        and left.skill == right.skill and left.item == right.item
+        and left.state == right.state and left.source == right.source
 end
 
 local function distance(player, target)
@@ -90,15 +92,7 @@ function Shortcuts.describe(player, description)
                 target = generator, state = enable }
         end
     elseif matches(command, ISDisassembleMenu, "disassemble") then
-        local data = args[1]
-        if data and data.moveProps and data.resultScrap and data.resultScrap.canScrap
-            and (not data.moveProps.scrapUseTool or (data.resultScrap.haveTool and data.resultScrap.haveTool2))
-            and ISMoveableDefinitions and Perks then
-            local definition = ISMoveableDefinitions:getInstance().getScrapDefinition(data.moveProps.material)
-            if definition and (definition.perk == Perks.Electricity or definition.perk == Perks.Woodwork) then
-                return { kind = "dismantle", label = "Dismantle nearby item", target = data.object }
-            end
-        end
+        return Dismantle.describe(args[1])
     elseif matches(command, world, "onTakeWater") then
         -- Never dispatch Fill All: its list can include pots or other unwanted vessels.
         local item = args[3]
@@ -139,9 +133,16 @@ function Shortcuts.collect(player, opening)
         if not description then return end
         local candidate = Shortcuts.describe(player, description)
         if not candidate then return end
-        candidate.distance = distance(player, candidate.target)
+        local tile = candidate.kind == "dismantle" and description.args[1].object or candidate.target
+        candidate.distance = distance(player, tile)
         if not candidate.distance then return end
-        for _, existing in ipairs(found) do if same(existing, candidate) then return end end
+        for index, existing in ipairs(found) do
+            if same(existing, candidate) then
+                if existing.distance <= candidate.distance then return end
+                table.remove(found, index)
+                break
+            end
+        end
         if candidate.kind == "dismantle" and not entry.texture then
             entry.texture, entry.dismantlePreview = DismantlePreview.resolve(description.args[1].moveProps)
         end
@@ -197,7 +198,7 @@ local function pages(entries)
 end
 
 function Shortcuts.menu(candidates)
-    local entries = {}
+    local entries = candidates[1] and candidates[1].kind == "dismantle" and Dismantle.groups(candidates) or {}
     for _, candidate in ipairs(candidates) do
         local entry = candidate.entry
         entry.displayLabel = candidate.optionLabel
@@ -229,7 +230,7 @@ function Shortcuts.pick(player, found, dismantle)
             grouped[kind], nearest[kind] = {}, candidate.target
             order[#order + 1] = kind
         end
-        -- Electrical/carpentry disassembly explicitly lists every eligible nearby object.
+        -- Disassembly lists every eligible nearby furnishing.
         -- Other shortcuts choose the nearest target, retaining container choices.
         if kind == "dismantle" or candidate.target == nearest[kind] then
             grouped[kind][#grouped[kind] + 1] = candidate
