@@ -15,3 +15,4 @@ for spec in "${ROOT}"/tests/*_spec.lua; do
 done
 "${PYTHON_BIN:-python3}" "${ROOT}/tests/activate_default_mod_spec.py" "${ROOT}"
 "${PYTHON_BIN:-python3}" "${ROOT}/tests/stage_workshop_spec.py" "${ROOT}"
+bash "${ROOT}/tests/deck_preview_spec.sh" "${ROOT}"

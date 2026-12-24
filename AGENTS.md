@@ -34,12 +34,15 @@ APIs. Automated checks run on the Mac with `/opt/homebrew/bin/lua` and
 `./scripts/validate.sh` before payload synchronization.
 Always commit and push working code after validation. The user has explicitly
 approved this for future changes; do not wait for a separate commit/push request.
-Sync `42/` to both the Mac local mod and the known Steam Deck Proton destination
-using `./scripts/sync-previews.sh`, then confirm checksum parity. The user has
-explicitly approved automatic Deck sync for future changes, including removing
-stale files within this mod’s deployed `42/` folder; do not ask again. The separate
-`./scripts/activate-previews.sh` enables `KnoxDeck` in each device's
-global `default.txt` with backups. Run activation with the game stopped.
+Sync `42/` to the Mac local mod and the Steam Deck's Living World 42.23 instance
+using `./scripts/sync-previews.sh`, then confirm checksum parity. The only Deck
+development target is `/home/deck/PZ-Instances/LivingWorld-42.23/UserHome/Zomboid/mods/RadialReach/42/`.
+The regular Steam game uses Workshop item `3862454272`. Never recreate its local
+copy or write to the Workshop download. If Living World is missing, stop the Deck
+sync without falling back to another installation. The user has approved automatic
+sync and stale file removal within the Living World mod's `42/` folder.
+The separate `./scripts/activate-previews.sh` enables `KnoxDeck` in the Mac and
+Living World `default.txt` files with backups. Run activation with the game stopped.
 Never copy tests/docs/scripts to the Deck payload. Do not launch or control
 Project Zomboid or Steam without the user's explicit request. The user performs
 in-game tests.
