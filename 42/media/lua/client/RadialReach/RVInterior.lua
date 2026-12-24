@@ -1,10 +1,10 @@
--- Nomad Wheels still exposes RVInteriorAPI and owns entry/exit rules and server requests.
+-- Nomad Wheels exposes NomadWheelsAPI and owns entry/exit rules and server requests.
 -- No RV state is persisted here; all targets live only while the wheel is open.
 local Actions = {}
 local MOD_NAME = "Nomad Wheels"
 
 local function api()
-    local provider = RVInteriorAPI
+    local provider = NomadWheelsAPI
     if provider and provider.hasCapability and provider.hasCapability("transitions.request") then return provider end
 end
 local function interior(player)

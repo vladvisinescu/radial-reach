@@ -20,12 +20,12 @@ local radial = { slices = {}, isReallyVisible = function() return false end,
     clear = function(self) self.slices = {} end }
 getPlayerRadialMenu = function() return radial end
 setJoypadFocus = function() error("capturing a native menu must not take focus") end
-RVInteriorAPI = {
+NomadWheelsAPI = {
     hasCapability = function() return true end,
     getPlayerContext = function()
         if selectedMap and inside then return {vehicleName=canonical, interiorInstance=instance} end
     end,
-    getExitEligibility = function() return RVInteriorAPI.getPlayerContext() end,
+    getExitEligibility = function() return NomadWheelsAPI.getPlayerContext() end,
     getEntryEligibility = function()
         if selectedMap and not inside and offered and not disabled then
             return {vehicleId=42, scriptName="Base.VanChevy", interiorInstance=instance}
@@ -111,6 +111,6 @@ assert(not CenterAction.prepare(player, y))
 player.dead, player.blockedMovement = false, true
 assert(not CenterAction.prepare(player, y))
 player.blockedMovement = false
-RVInteriorAPI = nil
+NomadWheelsAPI = nil
 assert(not CenterAction.forOpening(player), "optional integration must disappear completely without the RV mod")
 print("[RadialReach test] optional RV entry/exit, room light, fresh eligibility and native dispatch passed")

@@ -1,6 +1,6 @@
 # Optional Nomad Wheels integration
 
-Nomad Wheels retains the mod ID `RVInteriorRepair` and exposes `RVInteriorAPI` v1.
+Nomad Wheels uses the mod ID `NomadWheels` and exposes `NomadWheelsAPI` v2.
 Knox Deck shows **Nomad Wheels** in the wheel center. **Y** enters or exits an RV
 and **X** toggles an available light in the current room.
 

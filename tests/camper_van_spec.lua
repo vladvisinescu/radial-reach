@@ -48,12 +48,12 @@ assert(not CenterAction.prepare(player, action) and not CenterAction.forOpening(
 player.blockedMovement, player.dead = false, true
 assert(not CenterAction.prepare(player, action) and not CenterAction.forOpening(player))
 player.dead, player.vehicle = false, nil
-RVInteriorAPI = {
+NomadWheelsAPI = {
     hasCapability = function() return true end,
     getExitEligibility = function() return nil end,
     getEntryEligibility = function() return {vehicleId=1, scriptName="Base.Van", interiorInstance=1} end,
 }
 assert(CenterAction.forOpening(player).kind == "rvEnter", "existing RV suggestion retains priority")
-RVInteriorAPI, CamperVanUIAPI = nil, nil
+NomadWheelsAPI, CamperVanUIAPI = nil, nil
 assert(not CenterAction.prepare(player, action) and not CenterAction.forOpening(player))
 print("[RadialReach test] optional camper dashboard, seated access, stale targets and RV priority passed")
